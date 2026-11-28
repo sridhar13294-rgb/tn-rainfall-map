@@ -6030,3 +6030,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   position (no change to the track). On tn-r1-fix-0 (same 42 storms): vortex-relative rms of the MSLP-fix-only and vorticity-fix-only tracks vs
   the 5-fix track. If a single-fix track's rms is <= 2.5 m/s (near the real 2.0) while the 5-fix track stays ~3.6, the TRACKER is named; if all
   are ~3.6, the model vortex wobble is named. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 29 Nov 04:26 IST DAY-10 VERDICT (all 4 parts, 73 starts, cand2, paired with tn-lcm-wx0..3): (a) 0 failed starts - PASS; (b) z500 d10 112.11 m <= 122.6, paired
+  +1.02 +- 1.22 - PASS; (c) tropics t850 d10 -0.40 +- 0.03 - PASS; global mslp d10 +32.15 +- 10.44 Pa -> outside 2 SE - FAIL. Day-10 OPEN on one
+  check (mslp d10, N extratropics, too-active flow). Part 3 alone +12.1 +- 13.6. Per the user (28 Nov 22:28) Tracks has priority; the mslp
+  attribution run (tn-d10-sst-p1, without sl_vcubic) is running. [reg: 25 Nov Day-10 registration + rule 10 | inputs: tn-d10-p0..3 vs tn-lcm-wx0..3, 73 paired starts | fail-5why: 28 Nov 20:2x-20:4x (N extratropics, sf/so 1.1-1.5); attribution pending]
