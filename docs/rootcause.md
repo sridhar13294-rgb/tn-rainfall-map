@@ -6034,3 +6034,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   +1.02 +- 1.22 - PASS; (c) tropics t850 d10 -0.40 +- 0.03 - PASS; global mslp d10 +32.15 +- 10.44 Pa -> outside 2 SE - FAIL. Day-10 OPEN on one
   check (mslp d10, N extratropics, too-active flow). Part 3 alone +12.1 +- 13.6. Per the user (28 Nov 22:28) Tracks has priority; the mslp
   attribution run (tn-d10-sst-p1, without sl_vcubic) is running. [reg: 25 Nov Day-10 registration + rule 10 | inputs: tn-d10-p0..3 vs tn-lcm-wx0..3, 73 paired starts | fail-5why: 28 Nov 20:2x-20:4x (N extratropics, sf/so 1.1-1.5); attribution pending]
+- 29 Nov 04:54 IST tn-r1-dlm-0+1 STEERING RESULT, ALL 83 storms (T170, 318 segments 12-72 h): motion-error rms 3.35 m/s, steering(DLM)-error rms
+  1.84 m/s, corr u 0.14 / v 0.46; steering error explains 1 % of the motion-error variance (rule >= 50 %) -> STEERING FLOW NOT named (confirms
+  the 42-storm half). Vortex-relative motion rms: model 3.31 m/s vs real 1.89 m/s -> the model vortex moves ~1.75x too erratically relative to
+  its steering. Next = registered per-fix test (tn-r1-fix-0, running): single-fix rms <= 2.5 with 5-fix ~3.3 -> TRACKER named; all ~3.3 -> vortex wobble named.
+  [reg: 28 Nov 17:4x steering registration | inputs: tn-r1-dlm-0 h0.json + tn-r1-dlm-1 h1.json + ERA5 dlm_truth | fail-5why: steering ruled out -> per-fix test]
