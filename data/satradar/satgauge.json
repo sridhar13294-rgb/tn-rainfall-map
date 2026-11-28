@@ -1,18 +1,17 @@
 {
- "updated": "2026-11-28T10:16:18.923294+00:00",
+ "updated": "2026-11-28T18:26:42.462667+00:00",
  "method": "satellite day totals vs TN SMART gauges on 0.25 degree squares (same squares as the forecast check)",
  "gauge_fit": {
   "cut": 3,
   "scale": 0.7,
   "mae": 2.5,
-  "bias": 0.9,
-  "ets": 0.34,
-  "pod": 0.49,
-  "far": 0.31
+  "bias": 0.91,
+  "ets": 0.32,
+  "pod": 0.47,
+  "far": 0.32
  },
  "note": null,
  "fit_days": [
-  "2026-11-10",
   "2026-11-11",
   "2026-11-12",
   "2026-11-13",
@@ -25,16 +24,17 @@
   "2026-11-24",
   "2026-11-25",
   "2026-11-26",
-  "2026-11-27"
+  "2026-11-27",
+  "2026-11-28"
  ],
  "radar_cut": 8.94,
  "overall": {
   "radar_matched": {
    "cells": 2576,
-   "mae": 2.3,
-   "bias": 0.18,
+   "mae": 2.2,
+   "bias": 0.19,
    "pod": 0.17,
-   "far": 0.12,
+   "far": 0.11,
    "ets": 0.14,
    "heavy": {
     "hit": 0,
@@ -47,16 +47,16 @@
   "gauge_fitted": {
    "cells": 2576,
    "mae": 2.5,
-   "bias": 0.9,
-   "pod": 0.49,
-   "far": 0.31,
-   "ets": 0.34,
+   "bias": 0.91,
+   "pod": 0.47,
+   "far": 0.32,
+   "ets": 0.32,
    "heavy": {
     "hit": 2,
     "miss": 1,
     "false": 7
    },
-   "sat_mean": 2.3,
+   "sat_mean": 2.2,
    "gauge_mean": 2.5
   }
  },
@@ -944,6 +944,40 @@
     "sat_mean": 1.6,
     "gauge_mean": 5.0
    }
+  },
+  {
+   "day": "2026-11-28",
+   "frames": 96,
+   "radar_matched": {
+    "cells": 184,
+    "mae": 3.3,
+    "bias": 0.01,
+    "pod": 0.02,
+    "far": 0.0,
+    "ets": 0.01,
+    "heavy": {
+     "hit": 0,
+     "miss": 0,
+     "false": 0
+    },
+    "sat_mean": 0.0,
+    "gauge_mean": 3.3
+   },
+   "gauge_fitted": {
+    "cells": 184,
+    "mae": 3.4,
+    "bias": 0.18,
+    "pod": 0.12,
+    "far": 0.42,
+    "ets": 0.05,
+    "heavy": {
+     "hit": 0,
+     "miss": 0,
+     "false": 0
+    },
+    "sat_mean": 0.6,
+    "gauge_mean": 3.3
+   }
   }
  ],
  "candidates": [
@@ -951,109 +985,109 @@
    "cut": 3,
    "scale": 0.7,
    "mae": 2.5,
-   "bias": 0.9,
-   "ets": 0.34,
-   "pod": 0.49,
-   "far": 0.31
+   "bias": 0.91,
+   "ets": 0.32,
+   "pod": 0.47,
+   "far": 0.32
   },
   {
    "cut": 3,
    "scale": 0.85,
    "mae": 2.8,
-   "bias": 1.09,
-   "ets": 0.34,
-   "pod": 0.53,
-   "far": 0.34
+   "bias": 1.11,
+   "ets": 0.32,
+   "pod": 0.5,
+   "far": 0.35
   },
   {
    "cut": 3,
    "scale": 1.0,
    "mae": 3.2,
-   "bias": 1.28,
-   "ets": 0.34,
-   "pod": 0.54,
-   "far": 0.36
+   "bias": 1.3,
+   "ets": 0.32,
+   "pod": 0.51,
+   "far": 0.37
   },
   {
    "cut": 5,
    "scale": 1.0,
    "mae": 2.9,
-   "bias": 1.03,
-   "ets": 0.34,
-   "pod": 0.46,
-   "far": 0.25
+   "bias": 1.05,
+   "ets": 0.32,
+   "pod": 0.44,
+   "far": 0.26
   },
   {
    "cut": 2,
    "scale": 0.5,
-   "mae": 2.3,
-   "bias": 0.73,
-   "ets": 0.33,
+   "mae": 2.2,
+   "bias": 0.75,
+   "ets": 0.31,
+   "pod": 0.48,
+   "far": 0.34
+  },
+  {
+   "cut": 2,
+   "scale": 0.6,
+   "mae": 2.4,
+   "bias": 0.89,
+   "ets": 0.31,
    "pod": 0.5,
-   "far": 0.33
+   "far": 0.38
+  },
+  {
+   "cut": 3,
+   "scale": 0.6,
+   "mae": 2.3,
+   "bias": 0.78,
+   "ets": 0.31,
+   "pod": 0.45,
+   "far": 0.31
   },
   {
    "cut": 5,
    "scale": 0.85,
    "mae": 2.6,
-   "bias": 0.87,
-   "ets": 0.33,
-   "pod": 0.45,
-   "far": 0.25
+   "bias": 0.89,
+   "ets": 0.31,
+   "pod": 0.43,
+   "far": 0.26
+  },
+  {
+   "cut": 1,
+   "scale": 0.4,
+   "mae": 2.2,
+   "bias": 0.69,
+   "ets": 0.3,
+   "pod": 0.49,
+   "far": 0.39
   },
   {
    "cut": 2,
-   "scale": 0.4,
-   "mae": 2.2,
-   "bias": 0.59,
-   "ets": 0.32,
-   "pod": 0.45,
+   "scale": 0.35,
+   "mae": 2.1,
+   "bias": 0.52,
+   "ets": 0.3,
+   "pod": 0.42,
    "far": 0.29
   },
   {
    "cut": 2,
-   "scale": 0.6,
-   "mae": 2.5,
-   "bias": 0.88,
-   "ets": 0.32,
-   "pod": 0.52,
-   "far": 0.37
-  },
-  {
-   "cut": 3,
-   "scale": 0.5,
-   "mae": 2.2,
-   "bias": 0.64,
-   "ets": 0.32,
-   "pod": 0.45,
-   "far": 0.27
-  },
-  {
-   "cut": 3,
-   "scale": 0.6,
-   "mae": 2.3,
-   "bias": 0.77,
-   "ets": 0.32,
-   "pod": 0.47,
+   "scale": 0.4,
+   "mae": 2.1,
+   "bias": 0.6,
+   "ets": 0.3,
+   "pod": 0.44,
    "far": 0.3
   },
   {
-   "cut": 5,
+   "cut": 2,
    "scale": 0.7,
-   "mae": 2.4,
-   "bias": 0.72,
-   "ets": 0.32,
-   "pod": 0.42,
-   "far": 0.22
-  },
-  {
-   "cut": 1,
-   "scale": 0.35,
-   "mae": 2.2,
-   "bias": 0.6,
-   "ets": 0.31,
-   "pod": 0.48,
-   "far": 0.35
+   "mae": 2.6,
+   "bias": 1.04,
+   "ets": 0.3,
+   "pod": 0.52,
+   "far": 0.41
   }
  ]
 }
