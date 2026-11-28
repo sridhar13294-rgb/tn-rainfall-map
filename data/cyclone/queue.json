@@ -1,11 +1,5 @@
 [
  {
-  "slug": "tn-r1-dlm-1",
-  "inputs": "libm_cycL2_fields.npz",
-  "note": "Tracks steering test: storm run with DLM output (cand2 storm config)",
-  "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore hind2.py /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2.json 1 2 /kaggle/working/h1.json > /kaggle/working/h1.log 2>&1; tail -6 /kaggle/working/h1.log"
- },
- {
   "slug": "tn-d10-sst-p1",
   "inputs": "libm_wx2020L2_fields.npz,wx_truth_2020.npz",
   "note": "Day-10 attribution: cand2 without sl_vcubic, part 1",
