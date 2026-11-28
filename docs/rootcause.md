@@ -6012,3 +6012,5 @@ running as a separate test) is NOT adopted on its own result unless this check p
 - REGISTERED (before the result): attribution of the day-10 mslp excess. One part (part 1, 18 starts, 10 days) with cand_sstfill (= cand2 WITHOUT
   sl_vcubic): if its paired mslp d10 vs lc_mix is within 2 SE (excess <= 1/2 of cand2's +39.5), sl_vcubic is named; if it keeps >= 1/2 of the
   excess, the physics package (land set / tofd / cld_prog / sst_fill) is named and gets its own split. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 28 Nov 22:28 IST PRIORITY (user, 22:28): Tracks direction first; Day-10 is less important for Stage 1. Queue reordered: tn-r1-dlm-0/1 before tn-d10-sst-p1.
+  Day-10 stays an open item with its registered gate unchanged.
