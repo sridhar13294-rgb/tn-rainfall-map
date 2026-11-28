@@ -1,6 +1,6 @@
-tn-d10-sst-p1
-libm_wx2020L2_fields.npz,wx_truth_2020.npz
-XLA_FLAGS="--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/sstfill_d10.json 1 4 /kaggle/working/wx_1.json > /kaggle/working/wx_1.log 2>&1; tail -3 /kaggle/working/wx_1.log
+tn-r1-fix-0
+libm_cycL2_fields.npz
+XLA_FLAGS="--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding" python -W ignore hind2.py /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2.json 0 2 /kaggle/working/h0.json > /kaggle/working/h0.log 2>&1; tail -6 /kaggle/working/h0.log
 NvidiaTeslaT4
 1
-#Day-10 attribution: cand2 without sl_vcubic, part 1 2026-11-28T18:59Z
+#Tracks: per-fix positions (tracker vs vortex wobble) 2026-11-28T22:55Z
