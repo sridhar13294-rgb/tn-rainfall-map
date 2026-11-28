@@ -6005,3 +6005,10 @@ running as a separate test) is NOT adopted on its own result unless this check p
   vortices are barely resolved (72-h error 652 km vs 347-393 at T170), so this screen is weak evidence; tn-r1-dlm (T170, 83 storms) decides.
   [reg: 20:1x local steering registration | inputs: ERA5 dlm_truth, model T42 6 storms | fail-5why: if T170 agrees, next = the vortex's own
   propagation (beta drift / vortex size and outer-wind structure after relocation)]
+- 28 Nov 22:09 IST DAY-10 PART 2 (18 starts, 0 failed): z500 d10 113.42 vs 110.88 (+2.54 +- 2.74 PASS); mslp d10 +44.1 +- 29.0 (within 2 SE alone); t850 better.
+  POOLED parts 0-2 (55 starts): z500 d10 112.18 m (<= 122.6), paired +2.11 +- 1.49 PASS; tropics t850 d10 -0.40 +- 0.03 PASS; global mslp d10 +38.7 +-
+  13.1 -> outside 2 SE: FAIL. Part 3 (18 more starts) would need a mean of about -25 Pa to bring the pooled excess inside 2 SE - parts 0-2 were
+  +33/+39/+44, so Day-10 is expected to FAIL (c) on mslp; verdict formally after part 3. [reg: 25 Nov Day-10 registration + rule 10 | inputs: tn-d10-p0..2 vs tn-lcm-wx0..2 | fail-5why: below]
+- REGISTERED (before the result): attribution of the day-10 mslp excess. One part (part 1, 18 starts, 10 days) with cand_sstfill (= cand2 WITHOUT
+  sl_vcubic): if its paired mslp d10 vs lc_mix is within 2 SE (excess <= 1/2 of cand2's +39.5), sl_vcubic is named; if it keeps >= 1/2 of the
+  excess, the physics package (land set / tofd / cld_prog / sst_fill) is named and gets its own split. [reg: this line | inputs: n/a | fail-5why: n/a]
