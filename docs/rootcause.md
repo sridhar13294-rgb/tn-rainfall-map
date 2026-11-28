@@ -6014,3 +6014,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   excess, the physics package (land set / tofd / cld_prog / sst_fill) is named and gets its own split. [reg: this line | inputs: n/a | fail-5why: n/a]
 - 28 Nov 22:28 IST PRIORITY (user, 22:28): Tracks direction first; Day-10 is less important for Stage 1. Queue reordered: tn-r1-dlm-0/1 before tn-d10-sst-p1.
   Day-10 stays an open item with its registered gate unchanged.
+- 28 Nov 23:13 IST tn-r1-cand2 RESULT (83 storms, T170, lib84_cand2 = cand1 + reloc_sub): P3 within +-5 hPa 69/83 (was 68) -> stays CLOSED. Tracks: 72-h mean
+  341 +- 28 km (was 393 +- 60), median 276 -> 341 - 2 SE = 285 <= 290: error part PASS (tol). Trend: 12-h headings 54 % (unchanged); quick-6 0 of 6
+  (Sidr max 52, Titli 54, Phailin 160, Giri 177, Hamoon 133, Nivar 52) -> trend FAIL -> Tracks OPEN. Hour-0 tracked error at T170 96 km (102
+  before): reloc_sub's T85 gain (76 -> 21 km for the MSLP fix) shows only weakly in the 5-fix tracked centre, as the height fixes were
+  predicted to keep it off. reloc_sub kept (defect fix; error part improves). [reg: 28 Nov 12:0x reloc_sub registration (Tracks rules of 07:1x) + rule 10 |
+  inputs: tn-r1-cand2-0/1 h0/h1.json | fail-5why: steering vs vortex-relative test (tn-r1-dlm) running]
