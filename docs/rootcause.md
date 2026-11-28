@@ -6020,3 +6020,13 @@ running as a separate test) is NOT adopted on its own result unless this check p
   before): reloc_sub's T85 gain (76 -> 21 km for the MSLP fix) shows only weakly in the 5-fix tracked centre, as the height fixes were
   predicted to keep it off. reloc_sub kept (defect fix; error part improves). [reg: 28 Nov 12:0x reloc_sub registration (Tracks rules of 07:1x) + rule 10 |
   inputs: tn-r1-cand2-0/1 h0/h1.json | fail-5why: steering vs vortex-relative test (tn-r1-dlm) running]
+- 29 Nov 00:30 IST tn-r1-dlm-0 STEERING RESULT (T170, 42 storms, 158 segments 12-72 h): model motion-error rms 3.55 m/s, steering(DLM)-error rms 1.88 m/s,
+  corr u 0.06 / v 0.44; the steering error explains -4 % (none) of the motion-error variance (rule >= 50 %) -> STEERING FLOW NOT named; the
+  VORTEX-RELATIVE motion is named (T170 agrees with the T42 screen). Size: vortex-relative motion (motion - DLM) rms REAL 2.00 m/s, MODEL 3.64 m/s
+  (1.8x the real wander; means small: model -0.18 E / -0.44 N, real +0.24 / -0.29); model 6-hourly speed std per storm median 2.7 m/s - the model
+  track is JUMPY. [reg: 28 Nov 17:4x steering registration | inputs: tn-r1-dlm-0 h0.json + ERA5 dlm_truth | fail-5why: below]
+- FAIL-5WHY / REGISTERED (before the result): the 1.8x wander is either the TRACKER (5-fix mean; the height fixes sit 130-385 km off for weak
+  systems, so fixes drop in and out of the 225-km keep set step to step) or the MODEL VORTEX itself wobbling. The tracker now stores every fix
+  position (no change to the track). On tn-r1-fix-0 (same 42 storms): vortex-relative rms of the MSLP-fix-only and vorticity-fix-only tracks vs
+  the 5-fix track. If a single-fix track's rms is <= 2.5 m/s (near the real 2.0) while the 5-fix track stays ~3.6, the TRACKER is named; if all
+  are ~3.6, the model vortex wobble is named. [reg: this line | inputs: n/a | fail-5why: n/a]

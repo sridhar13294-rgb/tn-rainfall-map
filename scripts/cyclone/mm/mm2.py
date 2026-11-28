@@ -1614,11 +1614,11 @@ class Model:
         dist = lambda a, b: np.hypot(LA - a, ((LO - b + 180) % 360 - 180) * math.cos(math.radians(a))) * 111.2
         res = []; la, lo = la0, lo0; vel = (0.0, 0.0); weak = 0
         for i in range(out['mslp'].shape[0]):
-            g = (la + 0.75 * vel[0], lo + 0.75 * vel[1]); d = dist(*g); fixes = []
+            g = (la + 0.75 * vel[0], lo + 0.75 * vel[1]); d = dist(*g); fixes = []; fxk = {}
             for key, s_ in (('mslp', -1), ('vo850', sgn), ('vo700', sgn), ('z850', -1), ('z700', -1)):
                 F = ndi.uniform_filter(np.asarray(out[key][i], float), 3) * s_
                 m = np.where(d <= (330 if i else 250), F, -np.inf); j = np.unravel_index(np.argmax(m), m.shape)
-                if np.isfinite(m[j]): fixes.append(subgrid(F, j, LA, LO))
+                if np.isfinite(m[j]): fixes.append(subgrid(F, j, LA, LO)); fxk[key] = (round(float(fixes[-1][0]), 2), round(float(fixes[-1][1]), 2))
             if not fixes: break
             fa = np.array(fixes); mla, mlo = np.median(fa, 0)                                    # median first: one stray fix cannot drag the mean
             keep = [f for f in fixes if math.hypot(f[0] - mla, (f[1] - mlo) * math.cos(math.radians(mla))) * 111.2 <= 225]
@@ -1632,7 +1632,7 @@ class Model:
             pmin = float(np.asarray(out['mslp'][i])[dd <= 200].min()) / 100 if (dd <= 200).any() else None
             vo = float(np.asarray(out['vo850'][i])[dd <= 150].mean()) * sgn * 1e5 if (dd <= 150).any() else 0.0
             weak = weak + 1 if vo < 1.0 else 0
-            res.append((i * every_h, round(la, 2), round(lo, 2), round(wmax, 1), None if pmin is None else round(pmin, 1), round(vo, 1), len(keep)))
+            res.append((i * every_h, round(la, 2), round(lo, 2), round(wmax, 1), None if pmin is None else round(pmin, 1), round(vo, 1), len(keep), fxk))                                       # 29 Nov: per-fix positions kept (Tracks 5-why)
             if weak >= 4 and i * every_h >= keep_h: break                                         # vortex gone for 24 h (after keep_h: a seedling may be weak at first)
         return res
 
