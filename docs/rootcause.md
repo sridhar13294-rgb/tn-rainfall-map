@@ -6180,3 +6180,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   rain sits >= 50 km less far ahead than ERA5 (paired mean, beyond 2 SE) AND corr(model-minus-ERA5 along-offset, model lag) >= 0.3, convective asymmetry
   is named (the model's rain does not lead the storm, so it does not pull it forward). Otherwise -> boundary-layer drag is next.
   [reg: this line | inputs: n/a | fail-5why: n/a]
+- 30 Nov 05:15 IST CONVECTIVE-ASYMMETRY RESULT (tn-r1-rc-0, 42 storms; ERA5 rcen truth): rain centroid offset ALONG the steering, all 199 segments model +19 km,
+  ERA5 +49 km; real-fast (n 46) model +10, ERA5 +55, paired -45 +- 13 km (part 1: >= 50 km less -> within 2 SE, PASS by rule 10); corr(diff, lag) -0.10.
+  CORRECTION (my registration error): less rain ahead should go with MORE lag, i.e. a NEGATIVE correlation; "corr >= 0.3" had the wrong sign. With either
+  sign |corr| 0.10 < 0.3 -> part 2 FAILS -> convective asymmetry NOT named: the model's rain leads the storm ~45 km less than ERA5's (a real, systematic
+  difference, noted), but segment by segment it does not explain the lag. Next by registration: boundary-layer drag.
+  [reg: 30 Nov 02:5x convective-asymmetry registration + rule 10 | inputs: tn-r1-rc-0 h0.json, rcen_truth, dlm_truth | fail-5why: next = boundary-layer drag]
