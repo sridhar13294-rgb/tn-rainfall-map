@@ -6039,3 +6039,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   the 42-storm half). Vortex-relative motion rms: model 3.31 m/s vs real 1.89 m/s -> the model vortex moves ~1.75x too erratically relative to
   its steering. Next = registered per-fix test (tn-r1-fix-0, running): single-fix rms <= 2.5 with 5-fix ~3.3 -> TRACKER named; all ~3.3 -> vortex wobble named.
   [reg: 28 Nov 17:4x steering registration | inputs: tn-r1-dlm-0 h0.json + tn-r1-dlm-1 h1.json + ERA5 dlm_truth | fail-5why: steering ruled out -> per-fix test]
+- 29 Nov 05:53 IST DAY-10 ATTRIBUTION RESULT (tn-d10-sst-p1 = cand2 WITHOUT sl_vcubic, part 1, 18 starts, 0 failed): global mslp d10 965.2 vs lc_mix 987.3,
+  paired -22.1 +- 14.3 (cand2 was +39.5 +- 17.5) -> the excess is gone entirely (< 1/2 of +39.5) -> sl_vcubic is NAMED for the day-10 mslp failure.
+  z500 d10 -4.4 +- 1.6, t850 tropics d10 -0.46 +- 0.05 (both PASS). Mechanism check (same 18 starts): extratropical activity sf/so at d10 falls from
+  1.22/1.24 (mslp N/S) and 1.10/1.11 (z500) with sl_vcubic to 1.10/1.11 and 0.98/0.99 without it -> cubic vertical SL makes extratropical eddies ~10 %
+  too strong by day 10. Conflict: sl_vcubic is what closed P5a (jets) and the tropopause smearing, so dropping it is NOT a fix.
+  [reg: 28 Nov Day-10 attribution registration | inputs: tn-d10-sst-p1 wx_1.json vs tn-lcm-wx1 and tn-d10-p1 | fail-5why: why does cubic vertical SL over-energise eddies -> next (after Tracks, per user priority)]
