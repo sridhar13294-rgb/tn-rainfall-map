@@ -47,7 +47,7 @@ if 'snd_lat' in Z:                                                              
     SF = dict(t=pack16('t', cube('t'), 150, 330), q=pack16('q', cube('q'), 0, 0.03), u=pack16('u', cube('u') / 0.5144, -200, 200), v=pack16('v', cube('v') / 0.5144, -200, 200),
               ps=pack16('ps', np.transpose(np.asarray(Z['snd_ps'], np.float32) / 100.0, (0, 2, 1))[:, so, :], 400, 1100))
     SND = dict(levs=levs, lat=[round(x, 4) for x in slat[so]], lon=[round(x, 4) for x in slon], fields=SF)
-meta = dict(model='MEGAM', grid='T85 (~140 km)', init=init, hours=hours, nlat=len(lat), nlon=len(lon), lat=[round(x, 4) for x in lat[order]],
+meta = dict(model='MEGAM', grid={128: 'T42 (~310 km)', 256: 'T85 (~140 km)', 512: 'T170 (~78 km)'}.get(len(lon), f'{len(lon)} x {len(lat)}'), init=init, hours=hours, nlat=len(lat), nlon=len(lon), lat=[round(x, 4) for x in lat[order]],
             lon0=float(lon[0]), dlon=float(lon[1] - lon[0]), fields=F, snd=SND)
 json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'))
 print('packed', init, len(hours), 'times', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1024, 'KB')
