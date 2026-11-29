@@ -169,7 +169,7 @@ const R = [
  {id:'sio', name:'South Indian Ocean', b:[40,115,-40,0]}, {id:'asia', name:'Asia', b:[40,150,-15,55]}, {id:'globe', name:'Globe', b:[25,135,-20,45]},
 ];
 // ---------- state ----------
-let meta = null, borders = null; const cache = {}; let prod = P[0], reg = R[0], ti = 0, playing = null;
+let meta = null, borders = null, track = null; const cache = {}; let prod = P[0], reg = R[0], ti = 0, playing = null;
 try { const s = JSON.parse(localStorage.getItem('megam-view') || '{}'); prod = P.find(p => p.id === s.p) || prod; reg = R.find(r => r.id === s.r) || reg; } catch (e) {}
 const save = () => { try { localStorage.setItem('megam-view', JSON.stringify({p: prod.id, r: reg.id})); } catch (e) {} };
 // ---------- UI ----------
@@ -238,8 +238,20 @@ async function draw(fast) {
     for (let dj = 0; dj < step && j + dj < H; dj++) for (let di = 0; di < step && i + di < W; di++) { const k = ((j + dj) * W + i + di) * 4; d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255; } }
   ctx.putImageData(img, 0, 0);
   drawLines(); if (C) drawContours(C); if (U && !fast) drawBarbs(U, V); if (prod.hl && C && !fast) drawHL(C);
-  drawFrame(); if (!fast) drawKey(); caption();
+  drawFrame(); drawTrack(); if (!fast) drawKey(); caption();
 }
+// 29 Nov: optional storm track overlay (data/track.json): real best track (black, dot = now) and the model low (red ring = now)
+function drawTrack() { if (!track || !meta) return; const {px, py, dpr} = G; const h = meta.hours[ti];
+  const path = (pts, col, dash) => { if (!pts || !pts.length) return; ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2 * dpr; ctx.setLineDash(dash.map(x => x * dpr)); ctx.beginPath();
+    pts.forEach((p, i) => { const X = px(p[2]), Y = py(p[1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); ctx.setLineDash([]);
+    for (const p of pts) if (p[0] % 24 === 0) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px(p[2]), py(p[1]), 2.4 * dpr, 0, 7); ctx.fill(); } ctx.restore(); };
+  const at = (pts) => { if (!pts) return null; let b = null; for (const p of pts) if (p[0] <= h) b = p; return b && b[0] === h ? b : null; };
+  path(track.real, '#111111', []); path(track.model, '#d1242f', [6, 4]);
+  const r = at(track.real), m = at(track.model); ctx.save();
+  if (r) { ctx.fillStyle = '#111111'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.arc(px(r[2]), py(r[1]), 6 * dpr, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (m) { ctx.strokeStyle = '#d1242f'; ctx.lineWidth = 3 * dpr; ctx.beginPath(); ctx.arc(px(m[2]), py(m[1]), 8 * dpr, 0, 7); ctx.stroke(); }
+  ctx.font = `600 ${12 * dpr}px IBM Plex Sans, sans-serif`; const lx = 60 * dpr, ly = 16 * dpr; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(lx - 6 * dpr, ly - 12 * dpr, 300 * dpr, 34 * dpr);
+  ctx.fillStyle = '#111111'; ctx.fillText(`● ${track.name || 'Storm'} real track (IMD/IBTrACS)`, lx, ly); ctx.fillStyle = '#d1242f'; ctx.fillText('◯ MEGAM low (pressure minimum)', lx, ly + 15 * dpr); ctx.restore(); }
 function cssHex(v) { const s = css(v); return s.startsWith('#') ? s : '#ffffff'; }
 function drawLines() { if (!borders) return; const {px, py, dpr, x0, x1} = G; const shifts = []; for (let sh = -1080; sh <= 1080; sh += 360) if (sh + 180 >= x0 && sh - 180 <= x1) shifts.push(sh); const sets = [['states', css('--state'), 0.7], ['countries', css('--border'), 0.9], ['coast', css('--coast'), 1.1]];
   for (const [k, col, w] of sets) { const L = borders[k]; if (!L) continue; ctx.strokeStyle = col; ctx.lineWidth = w * dpr; ctx.beginPath();
@@ -442,6 +454,8 @@ $('sprev').onclick = () => { setT(ti - 1); drawSounding(); }; $('snext').onclick
   try {
     meta = await (await fetch('data/meta.json')).json(); LAT = meta.lat; NLAT = meta.nlat; NLON = meta.nlon; LON0 = meta.lon0; DLON = meta.dlon; PLANE = NLAT * NLON;
     try { borders = await (await fetch('data/borders.json')).json(); } catch (e) { borders = null; }
+    try { const tr = await fetch('data/track.json'); track = tr.ok ? await tr.json() : null; } catch (e) { track = null; }
+    if (track && track.region) { const rr = R.find(x => x.id === track.region); if (rr) { reg = rr; if (typeof syncUI === 'function') syncUI(); } }
     $('hour').max = meta.hours.length - 1; const init = new Date(meta.init.replace(/T(\d\d)$/, 'T$1:00:00Z'));
     $('runline').textContent = `Run ${String(init.getUTCHours()).padStart(2, '0')}z ${fmt(init)} · ${meta.grid} · ${meta.hours[meta.hours.length - 1] / 24} days`;
     ti = 0; setView(); draw();
