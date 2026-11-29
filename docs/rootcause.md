@@ -6062,3 +6062,13 @@ running as a separate test) is NOT adopted on its own result unless this check p
   DLM 2.96 m/s (real 1.77). A shallower layer fits better (-0.42 m/s vs DLM) but on this half misses both parts of the rule (<= 2.5 and >= 0.5 below DLM).
   The rule is read against the DLM of the SAME sample (the 3.64 in the registration was the half-0 DLM value). Verdict waits for tn-r1-lay-0 (account 4, queued).
   [reg: 29 Nov 06:4x steering-depth registration | inputs: tn-r1-lay-1 h1.json + dlm_truth | fail-5why: pending pooled verdict]
+- 29 Nov 11:34 IST STEERING DEPTH RESULT, ALL 83 storms (tn-r1-lay-0 + lay-1, 318 segments, 75 storms with segments): model vortex-relative rms vs ring
+  wind: 850 2.96 | 700 2.86 | 500 3.79 | 300 5.76 | 200 9.03 | 850-700 2.75 +- 0.15 | 850-500 2.70 +- 0.18 | 850-300 3.04 | DLM 3.31 m/s (real vs ERA5 DLM 1.89).
+  Rule: (a) <= 2.5: 850-500 2.70 - 2 SE = 2.35 -> within (rule 10); (b) >= 0.5 below DLM: -0.61 +- 0.10 -> PASS. STEERING DEPTH NAMED - but PARTIAL:
+  the best layer still leaves 2.70 vs real 1.89 m/s (the residual is mostly random, westward bias ~0.5 m/s; half-1 check).
+  [reg: 29 Nov 06:4x steering-depth registration + rule 10 | inputs: tn-r1-lay-0 h0.json + tn-r1-lay-1 h1.json + dlm_truth | fail-5why: is shallow steering a MODEL defect? test registered below]
+- REGISTERED (before the result): is the shallow steering a model defect? Fetch ERA5 ring winds per level along the BEST tracks (dlay truth, 83 storms).
+  (1) If REAL storms also fit ERA5 850-500 (or 850-700) better than the ERA5 DLM by >= 0.3 m/s, real storms are shallow-steered too -> depth is NOT a
+  model defect; the model's error is then its own 850-500 ring wind vs ERA5 (named if that error explains >= 50 % of the variance of the model
+  motion error) or, failing that, the vortex propagation. (2) If real storms fit the DLM best (within 0.3), the model vortex is too SHALLOW -> fix =
+  vortex depth at start (relocation keeps ERA5's own vortex). [reg: this line | inputs: n/a | fail-5why: n/a]
