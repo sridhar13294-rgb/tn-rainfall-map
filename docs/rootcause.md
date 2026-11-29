@@ -6045,3 +6045,15 @@ running as a separate test) is NOT adopted on its own result unless this check p
   1.22/1.24 (mslp N/S) and 1.10/1.11 (z500) with sl_vcubic to 1.10/1.11 and 0.98/0.99 without it -> cubic vertical SL makes extratropical eddies ~10 %
   too strong by day 10. Conflict: sl_vcubic is what closed P5a (jets) and the tropopause smearing, so dropping it is NOT a fix.
   [reg: 28 Nov Day-10 attribution registration | inputs: tn-d10-sst-p1 wx_1.json vs tn-lcm-wx1 and tn-d10-p1 | fail-5why: why does cubic vertical SL over-energise eddies -> next (after Tracks, per user priority)]
+- 29 Nov 06:41 IST PER-FIX RESULT (tn-r1-fix-0, 42 storms, the registered 158 segments, same run as tn-r1-dlm-0 - tracks identical): vortex-relative rms
+  real 2.00 | 5-fix 3.64 | mslp 3.54 | vo850 3.98 | vo700 4.08 | z850 8.89 | z700 8.44 m/s. No single fix is <= 2.5 -> TRACKER NOT named; the
+  MODEL VORTEX's own motion relative to its DLM is named. (An all-segments count of 210 also includes segments after the real storm died: 7.3 m/s; not the registered set.)
+  5-why next level (no new run, dlm-0+1, 318 segments): NOT jitter - lag-12h autocorrelation of the model vortex-relative motion east 0.51 (real 0.44),
+  24-h rms 2.78 vs real 1.63; excess mainly east-west (std 2.66 vs 1.47 m/s). Stronger model storms track better (wmax >= 30 m/s: 2.19 m/s rms, n 24;
+  20-30: 3.52; < 20: 3.25). Lead time, fix count do not matter (corr <= 0.03).
+  [reg: 28 Nov per-fix registration | inputs: tn-r1-fix-0 h0.json, tn-r1-dlm-0/1 + dlm_truth | fail-5why: steering-depth test registered below]
+- REGISTERED (before the result): STEERING DEPTH. Hypothesis: the T170 model vortex is weaker/shallower than the real storm, so it is carried by a
+  shallower layer than the 850-200 DLM. Output the model ring-mean (200-600 km) wind at sigma 0.85/0.70/0.50/0.30/0.20 (tn-r1-lay-0 + tn-r1-lay-1, all 83 storms, same
+  cand2 config, output only). Rule: if a layer mean of shallower depth (850-700 or 850-500) gives model vortex-relative rms <= 2.5 m/s AND >= 0.5 m/s
+  below the DLM value (3.64), STEERING DEPTH is named (fix = vortex depth: relocation/bogus vertical structure). Otherwise the vortex's own
+  propagation (beta drift / convective asymmetry) is named. [reg: this line | inputs: n/a | fail-5why: n/a]
