@@ -6119,3 +6119,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   while it starts within 0.1 at hour 0, the model fails to KEEP the upper vortex (physics: convection depth/heating) -> named. If the model R is
   already >= 0.2 lower at hour 0, the start is named (ERA5 vortex at T170 resolution). Otherwise vortex depth is not named.
   [reg: this line | inputs: n/a | fail-5why: n/a]
+- 29 Nov 15:58 IST ERA5 VORTEX PROFILE (vtan truth, 100-300 km azimuthal-mean tangential wind along best track): vt 850 8.8 -> 13.8 m/s (0 -> 72 h),
+  500 5.7 -> 8.9, 300 1.2 -> 3.0; R = vt500/vt850 median 0.65 / 0.68 / 0.68 / 0.65 / 0.68 at 0/12/24/48/72 h -> real storms keep a STEADY depth.
+  Model side: tn-r1-vt-0 (42 storms, cand2 + reloc_vo 2, hind2 vtan output) queued on account 4 behind tn-r1-vo2-1; the registered vortex-depth rule
+  is applied on these 42 storms (sample fixed now, before the result). [reg: 29 Nov 15:2x vortex-depth registration | inputs: vtan_truth.json | fail-5why: n/a]
