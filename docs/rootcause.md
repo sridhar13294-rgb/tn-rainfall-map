@@ -6139,3 +6139,15 @@ running as a separate test) is NOT adopted on its own result unless this check p
   segment, 54 km). All 83 storms: mean speed real 3.55 vs model 3.90 m/s (jitter inflates the model), but for fast real motion (> 5 m/s, n 81) model/real
   0.85 (vo2) / 0.92 (cand2): the model storm lags when the real storm moves fast - consistent with shallow steering (model 850-500 ring wind 3.35 m/s vs
   ERA5 DLM 3.65). [reg: descriptive check, no gate | inputs: tn-r1-vo2-0/1, tn-r1-lay-0/1, dlm/dlay truth | fail-5why: feeds the vortex-depth test]
+- 29 Nov 21:43 IST VORTEX-DEPTH RESULT (tn-r1-vt-0, 42 storms, cand2 + reloc_vo 2; 100-300 km azimuthal-mean tangential wind): R = vt500/vt850 median
+  model vs ERA5: 0.72/0.66 (0 h), 0.61/0.66 (12 h), 0.68/0.64 (24 h), 0.72/0.57 (36 h), 0.73/0.59 (48 h), 0.74/0.68 (72 h); paired diff +0.05 +- 0.03 (0 h),
+  -0.04 +- 0.03 (12 h), -0.02 +- 0.04 (24 h). Rule: start within 0.1 (yes) and drop >= 0.2 by 24 h (no) -> VORTEX DEPTH NOT NAMED (neither physics nor start).
+  The model vortex is as deep as the ERA5 one (vt850 slightly weaker: 7.8-10.2 vs 8.3-11.7 m/s).
+  [reg: 29 Nov 15:2x vortex-depth registration | inputs: tn-r1-vt-0 h0.json, vtan_truth.json | fail-5why: below]
+- 29 Nov 21:43 IST STALL CHECK (descriptive, 83 storms vo2, 400 segments): real fast (> 5 m/s, n 81): storm speed real 6.4 / model 5.5; DLM speed ERA5 5.3 /
+  model 5.8; storm motion ALONG its own DLM: real 6.2, model 5.0. Real slow (< 3 m/s, n 169): along-DLM real 1.6, model 2.3 (speed 1.9 vs 3.2 incl. jitter).
+  -> the model environment flow is not slow; the model storm does not keep pace with its own steering when the flow is fast and runs ahead/jitters
+  when it is weak = an error in the vortex's own PROPAGATION relative to its environment (not steering, tilt, depth or shear).
+  Open 5-why branches (none tested): tracker lag in fast motion (5-fix centre, 6-h search); beta-drift difference from the weaker model outer
+  vortex (vt850 ~1-1.5 m/s weaker); semi-Lagrangian damping of the moving vortex. (A print-label swap in my check script was caught before recording.)
+  [reg: descriptive, no gate | inputs: tn-r1-vo2-0/1, dlm_truth | fail-5why: this line]
