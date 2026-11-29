@@ -6105,3 +6105,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   within 2 SE, PASS by rule 10); SLP-to-vo700 tilt 73.5 -> 18.9 km (gate >= 30 % drop; the registered "<= 39" used my wrong 56 baseline; the correct
   limit is <= 51.5; passes either way) -> SCREEN PASS (by rule 10 on the offset). -> 83-storm Kaggle test tn-r1-vo2-0/1 (cand2 + reloc_vo 2 + lay_out),
   gates as registered at 12:2x. [reg: 29 Nov 12:3x reloc_vo 2 registration + rule 10 | inputs: libm_cycL2, lib84_cand2 set, 10 storms T85 | fail-5why: n/a]
+- 29 Nov 15:18 IST reloc_vo 2 FIRST HALF (tn-r1-vo2-0, 42 storms, 0 failed; HALF only - verdict on 83): vs cand2 same 42 (tn-r1-lay-0):
+  72-h error 347 -> 337 +- 39 km (median 334 -> 289); 12-h headings within 30 deg 51 % -> 61 % (98 -> 117 of 191); hour-0 offset 91 -> 56 km (median 98 -> 67);
+  P3 within +-5 hPa 36 -> 40 of 42; quick-6 storms are all in half 1 (pending). Steering depth: model 850-300 minus 850-500 fit +0.47 -> +0.43 m/s
+  (DLM 3.64 -> 3.26) -> still SHALLOW-steered: the depth gate (<= 0) fails on this half. So the aligned start fixes the hour-0 position and part of the
+  heading error but NOT the shallow steering -> the shallow steering is not caused by the start tilt alone.
+  [reg: 29 Nov 12:2x reloc_vo registration + 12:3x reloc_vo 2 | inputs: tn-r1-vo2-0 h0.json vs tn-r1-lay-0 h0.json, dlay/dlm truth | fail-5why: pending half 2]
