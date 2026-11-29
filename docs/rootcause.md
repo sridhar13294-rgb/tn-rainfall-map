@@ -6123,3 +6123,14 @@ running as a separate test) is NOT adopted on its own result unless this check p
   500 5.7 -> 8.9, 300 1.2 -> 3.0; R = vt500/vt850 median 0.65 / 0.68 / 0.68 / 0.65 / 0.68 at 0/12/24/48/72 h -> real storms keep a STEADY depth.
   Model side: tn-r1-vt-0 (42 storms, cand2 + reloc_vo 2, hind2 vtan output) queued on account 4 behind tn-r1-vo2-1; the registered vortex-depth rule
   is applied on these 42 storms (sample fixed now, before the result). [reg: 29 Nov 15:2x vortex-depth registration | inputs: vtan_truth.json | fail-5why: n/a]
+- 29 Nov 19:26 IST reloc_vo 2 RESULT, ALL 83 storms (tn-r1-vo2-0/1, 0 failed) vs cand2 (tn-r1-lay-0/1, same storms): Tracks error 72-h 341 +- 28 -> 329 +- 27 km
+  (median 276 -> 260; 329 - 2 SE = 275 <= 290 PASS tol); 12-h headings within 30 deg 54 % -> 61 % (202 -> 226 of 372); quick-6 0 of 6 (Sidr 51, Titli 64,
+  Giri 174, Phailin 156, Nivar 145, Hamoon 128 deg max) -> TREND FAIL; P3 69 -> 70 of 83 within +-5 hPa (PASS); hour-0 offset 95 -> 53 km;
+  steering depth: model 850-300 minus 850-500 +0.34 -> +0.32 m/s (DLM fit 3.31 -> 3.02) -> DEPTH GATE FAIL (needs <= 0).
+  VERDICT: reloc_vo 2 FAILS its registered gates (trend, depth) -> HELD; Tracks stays OPEN. It improves every measured number (start, headings,
+  error, P3) - it is not rejected; it may enter a later candidate only through a new registered test.
+  FAIL-5WHY: (1) why still shallow-steered with an aligned start? -> the vortex loses or never builds its upper part DURING the run (start tilt
+  was a contributor, not the root) -> vortex-depth test (tn-r1-vt-0, queued) decides physics vs start. (2) why quick-6 0/6 while overall headings
+  rose to 61 %? -> the per-storm gate takes the MAX over 4-6 segments; single 120-175 deg segments (Giri 0-12 h, Phailin 12-24 h, Nivar 0-12 h,
+  Hamoon 12-36 h) are slow-motion or loop segments where a small position error flips the heading. Measurement note only - the gate is unchanged.
+  [reg: 29 Nov 12:2x reloc_vo + 12:3x reloc_vo 2 registrations + rule 10 | inputs: tn-r1-vo2-0/1, tn-r1-lay-0/1, dlay/dlm truth, peak_targets | fail-5why: this line]
