@@ -6134,3 +6134,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   rose to 61 %? -> the per-storm gate takes the MAX over 4-6 segments; single 120-175 deg segments (Giri 0-12 h, Phailin 12-24 h, Nivar 0-12 h,
   Hamoon 12-36 h) are slow-motion or loop segments where a small position error flips the heading. Measurement note only - the gate is unchanged.
   [reg: 29 Nov 12:2x reloc_vo + 12:3x reloc_vo 2 registrations + rule 10 | inputs: tn-r1-vo2-0/1, tn-r1-lay-0/1, dlay/dlm truth, peak_targets | fail-5why: this line]
+- 29 Nov 19:26 IST CORRECTION (my error) to the reloc_vo 2 fail-5why (2): the worst quick-6 segments are NOT slow REAL storms - mostly the MODEL stalls:
+  Phailin 12-48 h real 120-133 km/12 h vs model 15-38; Nivar 0-12 h real 173 vs model 13; Hamoon 0-12 h real 205 vs 27 (Giri 0-12 h is the one slow real
+  segment, 54 km). All 83 storms: mean speed real 3.55 vs model 3.90 m/s (jitter inflates the model), but for fast real motion (> 5 m/s, n 81) model/real
+  0.85 (vo2) / 0.92 (cand2): the model storm lags when the real storm moves fast - consistent with shallow steering (model 850-500 ring wind 3.35 m/s vs
+  ERA5 DLM 3.65). [reg: descriptive check, no gate | inputs: tn-r1-vo2-0/1, tn-r1-lay-0/1, dlm/dlay truth | fail-5why: feeds the vortex-depth test]
