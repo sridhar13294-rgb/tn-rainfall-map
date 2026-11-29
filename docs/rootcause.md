@@ -6169,3 +6169,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   T85 instead of T170. Measure: in real-fast segments (> 5 m/s) the model storm's along-DLM speed. If T85 is >= 0.5 m/s slower than T170 (5.04), the lag
   is resolution-dependent -> numerical damping of the vortex is named; if within 0.5, (c) is not named by resolution and the vortex propagation
   physics (convective asymmetry / boundary-layer drag) is next. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 30 Nov 02:52 IST RESOLUTION RESULT (tn-r1-t85-0 vs tn-r1-vo2-0, same 42 storms and settings; 46 paired real-fast segments): along-DLM speed T170 4.88,
+  T85 4.62 m/s, paired -0.25 +- 0.44 -> within 0.5 -> numerical damping NOT named by resolution (weak test: small sample, SE 0.44).
+  Branches closed so far for the fast-flow lag: steering flow, tracker, start tilt (partly fixed), shear, vortex depth, outer-wind deficit, resolution.
+  Next by registration: vortex propagation physics - convective asymmetry (where the convection sits relative to the motion) and boundary-layer drag.
+  [reg: 30 Nov 01:5x resolution registration | inputs: tn-r1-t85-0 h0.json, tn-r1-vo2-0 h0.json, dlm_truth | fail-5why: next = propagation physics]
