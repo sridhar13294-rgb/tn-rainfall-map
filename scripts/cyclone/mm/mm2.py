@@ -322,7 +322,17 @@ class Model:
             P = ndi.uniform_filter(ps * np.exp(G * zs0 / (RD * T0)), 3, mode='wrap'); near = d <= 350.0
             ja = np.unravel_index(np.argmin(np.where(near, P, np.inf)), P.shape)
             ca_la, ca_lo = float(self.LA[ja]), float(self.LO[ja])
-            if self.S.get('reloc_sub', 0):
+            if self.S.get('reloc_vo', 0):
+                # reloc_vo (29 Nov, Tracks 5-why: at hour 0 the SLP centre sits a median 93 km from the 700 hPa circulation while 850/700
+                # agree within 33 km - in weak, flat lows the SLP minimum is not the vortex centre, so the circulation was moved by the wrong
+                # offset). Analysis centre = the 850 hPa relative-vorticity peak (3-point smoothed, hemisphere-signed) within 350 km, sub-grid.
+                k8 = int(np.argmin(abs(np.asarray(levs, float) - 850.0))); Rm = 6.371e6
+                xr_ = np.radians(self.lon) * Rm; yr_ = np.radians(self.lat) * Rm; cl_ = np.cos(np.radians(self.LA))
+                dvdx = np.gradient(V3[k8], xr_, axis=0) / np.maximum(cl_, 0.05); dudy = np.gradient(U3[k8] * cl_, yr_, axis=1) / np.maximum(cl_, 0.05)
+                Z8 = ndi.uniform_filter((dvdx - dudy) * (1.0 if lat >= 0 else -1.0), 3, mode='wrap')
+                jv = np.unravel_index(np.argmax(np.where(near, Z8, -np.inf)), Z8.shape)
+                ca_la, ca_lo = subgrid_peak(Z8, jv, self.LA, self.LO)
+            elif self.S.get('reloc_sub', 0):
                 # reloc_sub (28 Nov, Tracks 5-why: the moved SLP centre missed best track by ~76 km at T85): take the analysis centre to sub-grid
                 # precision (the tracker's own subgrid_peak on -P), so the vortex is shifted by the true offset, not by a grid-point estimate.
                 ca_la, ca_lo = subgrid_peak(-P, ja, self.LA, self.LO)

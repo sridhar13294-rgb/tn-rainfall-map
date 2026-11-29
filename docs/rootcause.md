@@ -6072,3 +6072,24 @@ running as a separate test) is NOT adopted on its own result unless this check p
   model defect; the model's error is then its own 850-500 ring wind vs ERA5 (named if that error explains >= 50 % of the variance of the model
   motion error) or, failing that, the vortex propagation. (2) If real storms fit the DLM best (within 0.3), the model vortex is too SHALLOW -> fix =
   vortex depth at start (relocation keeps ERA5's own vortex). [reg: this line | inputs: n/a | fail-5why: n/a]
+- 29 Nov 12:03 IST REAL-STORM DEPTH RESULT (dlay truth, ERA5 ring wind per level along BEST tracks, 318 segments): REAL storms vs ERA5 850 3.47 | 700 2.44 |
+  500 2.47 | 850-700 2.81 | 850-500 2.21 | 850-300 1.79 | DLM 1.89 m/s -> real storms follow the DEEP layer (850-500 is 0.32 WORSE than DLM).
+  Rule (2) -> the MODEL VORTEX IS TOO SHALLOW-STEERED (a model defect). Matched segments by lead: model deep-minus-shallow +0.50/+0.42/+0.44/+0.12/+0.49/+0.14,
+  real -0.43/-0.53/-0.32/-0.33/-0.42/-0.50 (0-12 ... 60-72 h) -> present from the FIRST 12 h, not growing -> the START. The model's own 850-500 wind
+  error explains only 9 % of its motion error (not the wind). [reg: 29 Nov 11:4x real-depth registration | inputs: dlay_truth.json, tn-r1-lay-0/1 | fail-5why: start-vortex check below]
+  START CHECK (tn-r1-fix-0 per-fix, hour 0): SLP centre to 700 hPa vorticity centre median 93 km, while 850 and 700 vorticity agree within 33 km ->
+  the relocation centre (SLP minimum; reloc_sub) is NOT the circulation centre in these weak, flat lows; the circulation is moved by the wrong offset
+  (matches the unexplained ~100 km hour-0 error). Starts with SLP-vo700 >= 50 km have larger 0-24 h vortex-relative error (3.18 vs 2.66 m/s).
+  [reg: this line | inputs: tn-r1-fix-0 h0.json fxk | fail-5why: fix test below]
+- REGISTERED (before the result): FIX reloc_vo = relocation centre from the 850 hPa relative-vorticity peak (sub-grid) instead of SLP (input fix).
+  (a) Local hour-0 check (T85, first 10 storms, h0vo.py): passes if the mean hour-0 offset from best track falls by >= 30 % vs the SLP centre.
+  (b) Then the 83-storm Kaggle test tn-r1-vo-0/1 (cand2 + reloc_vo): Tracks gate unchanged (72-h error <= 290 km + 2 SE; 12-h headings within 30 deg
+  for >= 5 of the 6 quick storms) AND P3 must stay closed (>= 59/83 within +-5 hPa) AND the model deep-minus-shallow fit turns <= 0.
+  [reg: this line | inputs: n/a | fail-5why: n/a]
+- 29 Nov 12:04 IST reloc_vo HOUR-0 CHECK RESULT (T85, 10 storms, h0vo.py): mean offset from best track SLP-centre 60 km | vo-centre 73 km (needs >= 30 % drop)
+  -> FAIL, reloc_vo HELD. SLP-to-vo700 offset after relocation 56 -> 83 km (not reduced). Per storm: better in 4 (90->27, 92->59, 52->27 km), worse in 5.
+  FAIL-5WHY: why does a better analysis centre not help? (1) a single shift of the whole column can align either the pressure low OR the 850
+  circulation with best track, not both, when the ERA5 vortex itself is incoherent (SLP-vo700 up to 156-214 km in the same starts); (2) the
+  0.25 deg 850 vorticity in weak lows has several maxima (trough/shear-line), so its peak jumps between them; (3) T85 vs T170: the job tracker at
+  T170 gave 77 km for the same 10 - the T85 check is a screen only. Root of the start problem = vertical INCOHERENCE of the ERA5 analysis vortex, not
+  its centre estimate. [reg: 29 Nov 12:2x reloc_vo registration | inputs: libm_cycL2 (ERA5), lib84_cand2 set, 10 storms, T85 | fail-5why: this line]
