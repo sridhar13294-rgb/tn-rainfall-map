@@ -6174,3 +6174,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   Branches closed so far for the fast-flow lag: steering flow, tracker, start tilt (partly fixed), shear, vortex depth, outer-wind deficit, resolution.
   Next by registration: vortex propagation physics - convective asymmetry (where the convection sits relative to the motion) and boundary-layer drag.
   [reg: 30 Nov 01:5x resolution registration | inputs: tn-r1-t85-0 h0.json, tn-r1-vo2-0 h0.json, dlm_truth | fail-5why: next = propagation physics]
+- REGISTERED (before the result): propagation branch - CONVECTIVE ASYMMETRY. 12-h rain centroid offset within 400 km of the centre (model: hind2 rcen,
+  tn-r1-rc-0, the same 42 storms, cand2 + reloc_vo 2; truth: ERA5 total precipitation around the best track, rcen truth - note ERA5 rain is itself a
+  short-range model forecast). Measure in real-fast segments (> 5 m/s): offset ALONG the motion (projected on the steering direction). If the model
+  rain sits >= 50 km less far ahead than ERA5 (paired mean, beyond 2 SE) AND corr(model-minus-ERA5 along-offset, model lag) >= 0.3, convective asymmetry
+  is named (the model's rain does not lead the storm, so it does not pull it forward). Otherwise -> boundary-layer drag is next.
+  [reg: this line | inputs: n/a | fail-5why: n/a]

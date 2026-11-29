@@ -50,8 +50,17 @@ for i, s in enumerate(storms):
                     dxk = ((LOb - p[2] + 180) % 360 - 180) * np.cos(np.radians(p[1])) * 111.2; dyk = (LAb - p[1]) * 111.2; mt = (dd >= 100) & (dd <= 300); sg = 1.0 if p[1] >= 0 else -1.0
                     if mt.any(): vtan.append((p[0], [round(float((sg * (-out['ulay'][i][k] * dyk + out['vlay'][i][k] * dxk) / np.maximum(dd, 1.0))[mt].mean()), 2) for k in range(out['ulay'].shape[1])]))
                 if m.any() and 'ulay' in out: lay.append((p[0], [[round(float(out['ulay'][i][k][m].mean()), 2), round(float(out['vlay'][i][k][m].mean()), 2)] for k in range(out['ulay'].shape[1])]))   # 29 Nov: ring wind per layer
+            rcen = []                                                                             # 30 Nov (Tracks propagation): 12-h rain centroid offset (km east/north) within 400 km of the centre at mid-time
+            P6 = {q[0]: q for q in trk}
+            for h in range(0, int(C.get('hours', 120)) - 11, 12):
+                i0, i1 = h // 6, (h + 12) // 6
+                if (h + 6) not in P6 or i1 >= out['rain'].shape[0]: continue
+                c = P6[h + 6]; rr = np.asarray(out['rain'][i1] - out['rain'][i0], float)
+                dxk = ((LOb - c[2] + 180) % 360 - 180) * np.cos(np.radians(c[1])) * 111.2; dyk = (LAb - c[1]) * 111.2; mk = np.hypot(dxk, dyk) <= 400
+                w = np.where(mk, np.maximum(rr, 0), 0); tw = float(w.sum())
+                if tw > 0: rcen.append((h, round(float((w * dxk).sum() / tw), 1), round(float((w * dyk).sum() / tw), 1), round(float(rr[mk].mean()), 3)))
             res.append(dict(name=s['name'], season=s['season'], basin=s.get('basin', 'BB'), var=var['name'], t0=key, real=[((p[0] - g).total_seconds() / 3600, p[1], p[2], p[3]) for p in P0],
-                            truth=O.segment(*s['lf']) if s['lf'] else 'no landfall', truth_lf=s['lf'], trk=trk, dlm=dlm, lay=lay, vtan=vtan, sec=round(time.time() - t)))
+                            truth=O.segment(*s['lf']) if s['lf'] else 'no landfall', truth_lf=s['lf'], trk=trk, dlm=dlm, lay=lay, vtan=vtan, rcen=rcen, sec=round(time.time() - t)))
             if C.get('systems'):                                                                  # test #9: every system the model holds, vs every real storm alive then
                 res[-1]['systems'] = mm2.track_all(M, out, **C.get('sys_kw', {}))
                 g1 = g + dt.timedelta(hours=C.get('hours', 120))
