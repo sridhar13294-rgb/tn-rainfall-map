@@ -6057,3 +6057,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   cand2 config, output only). Rule: if a layer mean of shallower depth (850-700 or 850-500) gives model vortex-relative rms <= 2.5 m/s AND >= 0.5 m/s
   below the DLM value (3.64), STEERING DEPTH is named (fix = vortex depth: relocation/bogus vertical structure). Otherwise the vortex's own
   propagation (beta drift / convective asymmetry) is named. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 29 Nov 09:05 IST STEERING DEPTH - FIRST LOOK, half 1 only (tn-r1-lay-1, 41 storms, 160 segments; NOT the verdict, which is on all 83): model
+  vortex-relative rms vs ring wind at 850 3.01 | 700 2.72 | 500 3.43 | 300 5.04 | 200 8.03; layer means 850-700 2.69 | 850-500 2.54 | 850-300 2.73 |
+  DLM 2.96 m/s (real 1.77). A shallower layer fits better (-0.42 m/s vs DLM) but on this half misses both parts of the rule (<= 2.5 and >= 0.5 below DLM).
+  The rule is read against the DLM of the SAME sample (the 3.64 in the registration was the half-0 DLM value). Verdict waits for tn-r1-lay-0 (account 4, queued).
+  [reg: 29 Nov 06:4x steering-depth registration | inputs: tn-r1-lay-1 h1.json + dlm_truth | fail-5why: pending pooled verdict]
