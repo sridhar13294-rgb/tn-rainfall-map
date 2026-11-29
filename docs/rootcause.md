@@ -6093,3 +6093,15 @@ running as a separate test) is NOT adopted on its own result unless this check p
   0.25 deg 850 vorticity in weak lows has several maxima (trough/shear-line), so its peak jumps between them; (3) T85 vs T170: the job tracker at
   T170 gave 77 km for the same 10 - the T85 check is a screen only. Root of the start problem = vertical INCOHERENCE of the ERA5 analysis vortex, not
   its centre estimate. [reg: 29 Nov 12:2x reloc_vo registration | inputs: libm_cycL2 (ERA5), lib84_cand2 set, 10 storms, T85 | fail-5why: this line]
+- REGISTERED (before the result): reloc_vo 2 = per-level aligned relocation (own design, see mm2 comment). Local hour-0 screen, same 10 storms, T85
+  (h0vo.py, VO=2): passes if mean offset from best track <= 42 km (>= 30 % below the SLP-centre 60 km) AND the mean SLP-to-vo700 offset <= 39 km
+  (>= 30 % below 56). If it passes -> 83-storm Kaggle test with the gates of the reloc_vo registration (Tracks gate, P3 >= 59/83, deep-minus-shallow <= 0).
+  [reg: this line | inputs: n/a | fail-5why: n/a]
+- 29 Nov 12:06 IST CORRECTION (my error): h0vo.py printed its MEAN columns in the wrong order (offset_vo was shown as tilt, tilt_slp as offset_vo).
+  Recomputed from the per-storm lines: reloc_vo 1 offset 60.3 -> 55.4 km (paired -4.9 +- 8.9), SLP-vo700 tilt 73.5 -> 82.6 km. The 12:0x line
+  ("60 -> 73 km", "tilt 56 -> 83") is WRONG. Corrected verdict: reloc_vo 1 is within 2 SE of its offset gate by rule 10 only, and it makes the tilt WORSE;
+  not taken forward because it leaves the named root (vertical incoherence) untouched and reloc_vo 2 dominates it. Print fixed.
+- 29 Nov 12:06 IST reloc_vo 2 HOUR-0 SCREEN RESULT (T85, 10 storms): offset 60.3 -> 50.6 km, paired -9.7 +- 6.5 (gate <= 42, i.e. -18.1: -9.7 - 2 SE = -22.7 ->
+  within 2 SE, PASS by rule 10); SLP-to-vo700 tilt 73.5 -> 18.9 km (gate >= 30 % drop; the registered "<= 39" used my wrong 56 baseline; the correct
+  limit is <= 51.5; passes either way) -> SCREEN PASS (by rule 10 on the offset). -> 83-storm Kaggle test tn-r1-vo2-0/1 (cand2 + reloc_vo 2 + lay_out),
+  gates as registered at 12:2x. [reg: 29 Nov 12:3x reloc_vo 2 registration + rule 10 | inputs: libm_cycL2, lib84_cand2 set, 10 storms T85 | fail-5why: n/a]

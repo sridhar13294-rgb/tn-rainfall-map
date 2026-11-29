@@ -322,7 +322,7 @@ class Model:
             P = ndi.uniform_filter(ps * np.exp(G * zs0 / (RD * T0)), 3, mode='wrap'); near = d <= 350.0
             ja = np.unravel_index(np.argmin(np.where(near, P, np.inf)), P.shape)
             ca_la, ca_lo = float(self.LA[ja]), float(self.LO[ja])
-            if self.S.get('reloc_vo', 0):
+            if self.S.get('reloc_vo', 0) == 1:
                 # reloc_vo (29 Nov, Tracks 5-why: at hour 0 the SLP centre sits a median 93 km from the 700 hPa circulation while 850/700
                 # agree within 33 km - in weak, flat lows the SLP minimum is not the vortex centre, so the circulation was moved by the wrong
                 # offset). Analysis centre = the 850 hPa relative-vorticity peak (3-point smoothed, hemisphere-signed) within 350 km, sub-grid.
@@ -352,7 +352,29 @@ class Model:
                 if ug: A = np.where(below, 0.0, A)
                 return E_ + ndi.shift(A, ((0,) if X.ndim == 3 else ()) + sh, order=1, mode='nearest')
             slp = ps * np.exp(G * zs_ / (RD * Tlow))
-            T3, Q3, U3, V3 = move(T3, True), np.maximum(move(Q3, True), 0.0), move(U3, True), move(V3, True)
+            if self.S.get('reloc_vo', 0) == 2:
+                # reloc_vo 2 (29 Nov, Tracks 5-why, own design - not a published method): the ERA5 vortex is vertically incoherent (SLP to
+                # 700 hPa circulation up to ~200 km), so ONE shift cannot put both on best track. Shift each level's anomaly from that level's
+                # own vorticity centre (levels >= 500 hPa; above 500 the 500 hPa offset) to the observed centre -> a stacked vortex;
+                # surface pressure keeps the SLP-centre shift.
+                Rm = 6.371e6; xr_ = np.radians(self.lon) * Rm; yr_ = np.radians(self.lat) * Rm; cl_ = np.maximum(np.cos(np.radians(self.LA)), 0.05)
+                lvf = np.asarray(levs, float); sg = 1.0 if lat >= 0 else -1.0; cen = {}
+                for k in np.argsort(-lvf):
+                    if lvf[k] < 500: continue
+                    Zk = ndi.uniform_filter((np.gradient(V3[k], xr_, axis=0) - np.gradient(U3[k] * cl_, yr_, axis=1)) / cl_ * sg, 3, mode='wrap')
+                    jk = np.unravel_index(np.argmax(np.where(d <= 350.0, Zk, -np.inf)), Zk.shape); cen[k] = subgrid_peak(Zk, jk, self.LA, self.LO)
+                k5 = min(cen, key=lambda k: abs(lvf[k] - 500))
+                def move_lv(X, ug=True):
+                    X = X.copy()
+                    for k in range(X.shape[0]):
+                        cla, clo = cen.get(k, cen[k5]); dak = np.hypot(self.LA - cla, ((self.LO - clo + 180) % 360 - 180) * cosl) * 111.2
+                        E_ = fill(X[k][None], dd=dak)[0]; A = X[k] - E_
+                        if ug: A = np.where(below[k], 0.0, A)
+                        X[k] = E_ + ndi.shift(A, ((((lon - clo + 180) % 360) - 180) / dx, (lat - cla) / dy), order=1, mode='nearest')
+                    return X
+                T3, Q3, U3, V3 = move_lv(T3), np.maximum(move_lv(Q3), 0.0), move_lv(U3), move_lv(V3)
+            else:
+                T3, Q3, U3, V3 = move(T3, True), np.maximum(move(Q3, True), 0.0), move(U3, True), move(V3, True)
             ps = ps * move(slp[None])[0] / slp
             return T3, Q3, U3, V3, ps
         U3, V3 = fill(U3), fill(V3)

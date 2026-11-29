@@ -18,7 +18,7 @@ for s in storms:
     k=TT.index(key); st0=at(O.path_of(s),g)
     f3={v:np.asarray(F3[k,V3.index(v)]) for v in V3}
     for bog in ('slp','vo'):
-        M.S['reloc_vo']=1 if bog=='vo' else 0
+        M.S['reloc_vo']=int(os.environ.get('VO',1)) if bog=='vo' else 0
         state,carry=M.init(f3,LEV,LAT,LON,F2[k,V2.index('surface_pressure')],F2[k,V2.index('geopotential_at_surface')]/9.80616,F2[k,V2.index('sea_surface_temperature')],F2[k,V2.index('land_sea_mask')],storm=dict(lat=st0[0],lon=st0[1],vmax_kt=st0[2] or 25.0),when=g,**landinit.land_kwargs(F2[k],V2))
         M.build(g)
         out=M.run(state,carry,0,box=tuple(C.get('box',(30.0,120.0,-42.0,35.0))))
@@ -30,4 +30,4 @@ for s in storms:
     tj=J[(s['name'],key)]['trk'][0]; e_job=hv(st0[0],st0[1],tj[1],tj[2])
     rows.append((e_slp,e_vo,t_slp,t_vo,e_job)); print(s['name'],key,'SLP-centre reloc %.0f (mslp-vo700 %.0f) | vo-centre reloc %.0f (mslp-vo700 %.0f) | T170 job h0 %.0f km'%(e_slp,t_slp,e_vo,t_vo,e_job),flush=True)
     if len(rows)>=N: break
-a=np.array(rows); print('MEAN SLP-centre %.0f (tilt %.0f) | vo-centre %.0f (tilt %.0f) | T170 job %.0f km'%tuple(np.nanmean(a,0)))
+a=np.array(rows); m=np.nanmean(a,0); print('MEAN offset SLP-centre %.0f vo-centre %.0f | tilt SLP-centre %.0f vo-centre %.0f | T170 job %.0f km'%tuple(m))
