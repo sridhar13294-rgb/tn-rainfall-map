@@ -6111,3 +6111,11 @@ running as a separate test) is NOT adopted on its own result unless this check p
   (DLM 3.64 -> 3.26) -> still SHALLOW-steered: the depth gate (<= 0) fails on this half. So the aligned start fixes the hour-0 position and part of the
   heading error but NOT the shallow steering -> the shallow steering is not caused by the start tilt alone.
   [reg: 29 Nov 12:2x reloc_vo registration + 12:3x reloc_vo 2 | inputs: tn-r1-vo2-0 h0.json vs tn-r1-lay-0 h0.json, dlay/dlm truth | fail-5why: pending half 2]
+- 29 Nov 15:19 IST SHEAR CHECK (no run; ring 200-600 km, model at model centre vs ERA5 at best track): 850-200 hPa shear model 7.6-9.3 vs ERA5 8.1-10.2 m/s
+  (0-72 h, cand2 and vo2 half 0) -> the model environment is NOT more sheared (if anything slightly less) -> SHEAR NOT named.
+  [reg: this line (descriptive check, no gate) | inputs: tn-r1-lay-0/1, tn-r1-vo2-0, dlay_truth | fail-5why: vortex-depth test registered below]
+- REGISTERED (before the result): VORTEX DEPTH during the run. ERA5 azimuthal-mean tangential wind 100-300 km around best track (vtan truth) vs the same
+  in the model around its tracked centre (hind2 vtan, next run). Ratio R = vt(500) / vt(850). If the model R falls below ERA5's by >= 0.2 within 24 h
+  while it starts within 0.1 at hour 0, the model fails to KEEP the upper vortex (physics: convection depth/heating) -> named. If the model R is
+  already >= 0.2 lower at hour 0, the start is named (ERA5 vortex at T170 resolution). Otherwise vortex depth is not named.
+  [reg: this line | inputs: n/a | fail-5why: n/a]
