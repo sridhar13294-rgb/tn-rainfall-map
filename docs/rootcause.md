@@ -6155,3 +6155,10 @@ running as a separate test) is NOT adopted on its own result unless this check p
   segments (> 5 m/s): model storm motion along its own DLM for the 5-fix track vs single-fix tracks (mslp, vo850, vo700). If a single-fix track moves
   >= 0.8 m/s faster along the DLM than the 5-fix track (closing most of the 1.2 m/s gap to the real 6.2), the TRACKER is named (fix: centre
   definition); otherwise the model vortex itself lags (branches b/c). [reg: this line | inputs: n/a | fail-5why: n/a]
+- 30 Nov 01:21 IST TRACKER-LAG RESULT (tn-r1-vo2-0/1, 81 real-fast segments): along-DLM speed 5-fix 5.04 +- 0.31 | mslp 5.03 | vo850 4.90 | vo700 5.08 |
+  z850 4.93 | z700 4.83 m/s (real 6.2). No single fix is >= 0.8 faster -> TRACKER NOT named; the model vortex itself lags its steering in fast flow.
+  [reg: 30 Nov 01:5x tracker-lag registration | inputs: tn-r1-vo2-0/1 fxk, dlm_truth | fail-5why: branches b/c below]
+- REGISTERED (before the result): branch (b) outer-wind deficit vs (c) numerical damping. On tn-r1-vt-0 (42 storms), per 12-h segment where the real storm
+  moves > 4 m/s: lag = real along-ERA5-DLM speed minus model along-model-DLM speed; deficit = ERA5 vt850 minus model vt850 (100-300 km). If corr(lag,
+  deficit) >= 0.4, the weaker model outer circulation is named (b); if |corr| < 0.2, (b) is not named and (c) numerical damping is next; between -> unresolved.
+  [reg: this line | inputs: n/a | fail-5why: n/a]
