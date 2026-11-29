@@ -6186,3 +6186,12 @@ running as a separate test) is NOT adopted on its own result unless this check p
   sign |corr| 0.10 < 0.3 -> part 2 FAILS -> convective asymmetry NOT named: the model's rain leads the storm ~45 km less than ERA5's (a real, systematic
   difference, noted), but segment by segment it does not explain the lag. Next by registration: boundary-layer drag.
   [reg: 30 Nov 02:5x convective-asymmetry registration + rule 10 | inputs: tn-r1-rc-0 h0.json, rcen_truth, dlm_truth | fail-5why: next = boundary-layer drag]
+- 30 Nov 05:16 IST GATE-FEASIBILITY CHECK (INPUT/SIZE check of the Tracks trend gate; no gate changed). The same per-storm rule (every 12-h heading within
+  30 deg) applied to TIGGE operational tracks (data/cyclone/tigge_tracks.json, lag-aligned): Titli ECMWF ens 3 of 15 members pass (median worst 52 deg),
+  Nivar ECMWF 6 of 46 (deterministic det0 fails, 83 deg), Nivar GEFS 1 of 31, Hamoon ECMWF 0 of 50 (median worst 84 deg), Giri GEFS 1 of 1 (27 deg);
+  Sidr/Phailin have no tracks. Same 25 storms with ECMWF tracks and a MEGAM start: 12-h headings within 30 deg ECMWF ensemble 62 % (n 4420) vs MEGAM
+  (cand2 + reloc_vo 2) 60 % (n 119); 72-h error ECMWF ens 270 km mean / 233 median (n 678) vs MEGAM 251 / 220 (n 18).
+  FINDING: the quick-6 rule (>= 5 of 6 storms with EVERY 12-h heading within 30 deg) is passed by only 0-20 % of ECMWF ensemble members per storm, so
+  "5 of 6" is far beyond operational skill on these weak, slow storms; on the like-for-like share MEGAM matches ECMWF. Caveats: TIGGE members include
+  perturbed runs (worse than ECMWF's own deterministic), older ECMWF cycles for the early storms, and MEGAM n is small. Gate unchanged - the user decides.
+  [reg: descriptive feasibility check, no gate | inputs: tigge_tracks.json, tn-r1-vo2-0/1 | fail-5why: n/a]
