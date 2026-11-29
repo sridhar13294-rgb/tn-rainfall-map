@@ -6151,3 +6151,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   Open 5-why branches (none tested): tracker lag in fast motion (5-fix centre, 6-h search); beta-drift difference from the weaker model outer
   vortex (vt850 ~1-1.5 m/s weaker); semi-Lagrangian damping of the moving vortex. (A print-label swap in my check script was caught before recording.)
   [reg: descriptive, no gate | inputs: tn-r1-vo2-0/1, dlm_truth | fail-5why: this line]
+- REGISTERED (before the result): propagation branch (a) TRACKER LAG in fast motion. On tn-r1-vo2-0/1 (83 storms, per-fix positions kept), real-fast
+  segments (> 5 m/s): model storm motion along its own DLM for the 5-fix track vs single-fix tracks (mslp, vo850, vo700). If a single-fix track moves
+  >= 0.8 m/s faster along the DLM than the 5-fix track (closing most of the 1.2 m/s gap to the real 6.2), the TRACKER is named (fix: centre
+  definition); otherwise the model vortex itself lags (branches b/c). [reg: this line | inputs: n/a | fail-5why: n/a]
