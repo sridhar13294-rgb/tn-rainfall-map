@@ -6162,3 +6162,10 @@ running as a separate test) is NOT adopted on its own result unless this check p
   moves > 4 m/s: lag = real along-ERA5-DLM speed minus model along-model-DLM speed; deficit = ERA5 vt850 minus model vt850 (100-300 km). If corr(lag,
   deficit) >= 0.4, the weaker model outer circulation is named (b); if |corr| < 0.2, (b) is not named and (c) numerical damping is next; between -> unresolved.
   [reg: this line | inputs: n/a | fail-5why: n/a]
+- 30 Nov 01:21 IST OUTER-WIND RESULT (tn-r1-vt-0, 80 segments with real motion > 4 m/s): mean lag 1.20 m/s, mean vt850 deficit 1.28 m/s, corr(lag, deficit) 0.17
+  -> < 0.2 -> branch (b) NOT named. Remaining: (c) numerical damping of the moving vortex. (departure_iterations 1 with warm-started trajectories =
+  two cold iterations per the dinosaur docs - not a likely cause.) [reg: 30 Nov 01:5x b/c registration | inputs: tn-r1-vt-0, dlm/vtan truth | fail-5why: below]
+- REGISTERED (before the result): branch (c) by RESOLUTION (no setting changed): tn-r1-t85-0 = the same 42 storms, same cand2 + reloc_vo 2 settings, grid
+  T85 instead of T170. Measure: in real-fast segments (> 5 m/s) the model storm's along-DLM speed. If T85 is >= 0.5 m/s slower than T170 (5.04), the lag
+  is resolution-dependent -> numerical damping of the vortex is named; if within 0.5, (c) is not named by resolution and the vortex propagation
+  physics (convective asymmetry / boundary-layer drag) is next. [reg: this line | inputs: n/a | fail-5why: n/a]
