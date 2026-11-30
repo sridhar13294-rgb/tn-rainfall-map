@@ -6199,3 +6199,10 @@ running as a separate test) is NOT adopted on its own result unless this check p
   speed minus model along-model-DLM speed, grouped by the model centre's distance to land at mid-segment (ERA5 land-sea mask >= 0.5): near (< 200 km) vs
   open sea (>= 200 km). If the near-land lag exceeds the open-sea lag by >= 1 m/s (beyond 2 SE), LAND drag/terrain is named; if the open-sea lag alone is
   >= 1 m/s, a sea-surface/boundary-layer cause stays open over water; otherwise unresolved. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 1 Dec 03:41 IST LAND/SEA SPLIT RESULT (tn-r1-vo2-0/1, 81 real-fast segments; ERA5 lsm at 1.5 deg): lag near land (< 200 km, n 15) 1.20 +- 0.92 m/s,
+  open sea (n 66) 1.22 +- 0.29; difference -0.02 +- 0.97 -> LAND drag/terrain NOT named. The open-sea lag (1.22) stays >= 1 m/s, so a sea-surface/
+  boundary-layer cause stays open over water - but the sea drag already follows IFS CY47r1 (Charnock 0.018, z0M = 0.11 nu/u* + 0.018 u*^2/g, M-O,
+  sfc_mo, 22 Nov), so the formula checks out; by method rule the INPUTS to it come next (lowest-level wind / gustiness).
+  Lag branches closed: steering, tracker, start tilt (partly fixed), shear, vortex depth, outer wind, resolution, convective asymmetry, land drag.
+  Tracks gate: awaiting the user's decision (keep quick-6 vs match-ECMWF), asked 30 Nov 07:00; no reply yet, gate unchanged.
+  [reg: 1 Dec 03:4x land/sea registration | inputs: tn-r1-vo2-0/1, dlm_truth, libm_cycL2 lsm | fail-5why: this line]
