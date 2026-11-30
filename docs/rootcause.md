@@ -6213,3 +6213,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   an implicit vertical smoothing that hid this gap; cubic removes it. Candidate (to be registered only after the IFS constants are taken from the
   document, not from memory): IFS free-atmosphere local-Ri diffusion. Not run - it is a physics change touching closed items (P5a jets), so the user
   decides before GPU is spent. [reg: descriptive (code reading), no gate | inputs: mm2.py lines 820-900, 1382-1398 | fail-5why: this line]
+- 1 Dec 03:43 IST REFERENCE TAKEN (IFS CY47r1 Part IV sec. 3.3.2, eqs. 3.52-3.56, ECMWF elibrary 81189): stable layers K = |dU/dz| l^2 f_LTG(Ri), local Ri (3.52),
+  1/l = 1/(kappa z) + 1/lambda (3.53); lambda = 30 m ABOVE the BL (10 % of h_BL inside a stable BL); f_M = 1/(1 + 2b Ri (1 + d Ri)^-1/2), f_H = 1/(1 + 2b Ri
+  (1 + d Ri)^1/2), b = 5, d = 1 (3.56); unstable layers above the mixed layer: M-O functions with zeta = Ri, lambda = 150 m (3.54). Size: l ~ 30 m,
+  shear 3e-3 /s, Ri ~ 1 -> K ~ 0.3 m2/s (~700 m mixing depth over 10 days): modest, so it may only partly replace the linear-SL implicit smoothing.
+  Candidate option fa_ltg (not coded, not run - awaiting the user's decision). [reg: reference record, no gate | inputs: ECMWF CY47r1 Part IV pdf | fail-5why: n/a]
