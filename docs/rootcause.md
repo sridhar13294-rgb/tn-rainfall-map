@@ -6195,3 +6195,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   "5 of 6" is far beyond operational skill on these weak, slow storms; on the like-for-like share MEGAM matches ECMWF. Caveats: TIGGE members include
   perturbed runs (worse than ECMWF's own deterministic), older ECMWF cycles for the early storms, and MEGAM n is small. Gate unchanged - the user decides.
   [reg: descriptive feasibility check, no gate | inputs: tigge_tracks.json, tn-r1-vo2-0/1 | fail-5why: n/a]
+- REGISTERED (before the result): boundary-layer drag, first split by place (no run). On tn-r1-vo2-0/1 real-fast segments (> 5 m/s), lag = real along-ERA5-DLM
+  speed minus model along-model-DLM speed, grouped by the model centre's distance to land at mid-segment (ERA5 land-sea mask >= 0.5): near (< 200 km) vs
+  open sea (>= 200 km). If the near-land lag exceeds the open-sea lag by >= 1 m/s (beyond 2 SE), LAND drag/terrain is named; if the open-sea lag alone is
+  >= 1 m/s, a sea-surface/boundary-layer cause stays open over water; otherwise unresolved. [reg: this line | inputs: n/a | fail-5why: n/a]
