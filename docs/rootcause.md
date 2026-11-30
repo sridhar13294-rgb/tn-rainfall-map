@@ -6206,3 +6206,10 @@ running as a separate test) is NOT adopted on its own result unless this check p
   Lag branches closed: steering, tracker, start tilt (partly fixed), shear, vortex depth, outer wind, resolution, convective asymmetry, land drag.
   Tracks gate: awaiting the user's decision (keep quick-6 vs match-ECMWF), asked 30 Nov 07:00; no reply yet, gate unchanged.
   [reg: 1 Dec 03:4x land/sea registration | inputs: tn-r1-vo2-0/1, dlm_truth, libm_cycL2 lsm | fail-5why: this line]
+- 1 Dec 03:42 IST DAY-10 5-WHY (no run; code reading): why does cubic vertical SL over-energise extratropical eddies? Fishbone - Method: Dinosaur applies
+  the cubic order to ALL advected fields (momentum too), quasi-monotone limiter on; Machine: horizontal diffusion order 2, tau 8.6 h / 2.4^log2(N/128)
+  (3.6 h at T170, Dinosaur reference); MISSING PART: the model has NO vertical mixing above the boundary layer (K-profile inside the BL only), while
+  IFS CY47r1 Part IV ch. 3 diffuses the free atmosphere with local-Richardson-number stability functions. Linear vertical SL interpolation supplied
+  an implicit vertical smoothing that hid this gap; cubic removes it. Candidate (to be registered only after the IFS constants are taken from the
+  document, not from memory): IFS free-atmosphere local-Ri diffusion. Not run - it is a physics change touching closed items (P5a jets), so the user
+  decides before GPU is spent. [reg: descriptive (code reading), no gate | inputs: mm2.py lines 820-900, 1382-1398 | fail-5why: this line]
