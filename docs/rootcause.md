@@ -6260,3 +6260,12 @@ running as a separate test) is NOT adopted on its own result unless this check p
   1987; Fiorino & Elsberry 1989: ~2.5 m/s). PASS (dynamical core propagates correctly) if drift speed >= 1.0 m/s and heading 270-360 deg (W to N);
   then the START VORTEX / initial state is named. FAIL if speed < 0.5 m/s or heading outside 225-360 -> the DYNAMICAL CORE is named. Between -> unresolved.
   Grid T85 (local), with T42 only as a code check. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 1 Dec 21:34 IST BETA-DRIFT RESULT (beta_test.py, T85, 72 h, bogus vmax 60 kt at 15N 150E, resting atmosphere, physics off): drift 12-72 h 1.60 m/s toward 334 deg
+  (east -0.70, north +1.44) -> within the textbook 1-3 m/s north-westward -> PASS: the DYNAMICAL CORE propagates a vortex correctly; by the registration the
+  START VORTEX / initial state is named for the backward propagation. Caveats: positions are T85 grid points (~1.4 deg), so the drift is coarse; the
+  idealised bogus vortex collapses (pmin 1000.8 -> 1009.6 hPa in 12 h, 1012.7 at 72 h) - an unbalanced bogus in a resting atmosphere. The hindcast start
+  (relocated ERA5 vortex) does NOT collapse: mean pmin 1006.0 / 1005.7 / 1005.5 / 1005.6 hPa at 0/6/12/24 h (full physics; dry 1006.0 -> 1009.3 at 24 h).
+  T42 code check (24 h): vortex only ~2.5 hPa deep at 2.8 deg - not usable, as registered.
+  Next 5-why: which property of the start vortex makes it lag? Candidates: outer-circulation size/strength (300-1000 km; sets beta-drift speed),
+  the start ring wind contains the vortex's own asymmetric flow, and the ERA5 vortex's vertical/horizontal structure at T170.
+  [reg: 1 Dec 21:3x beta-drift registration | inputs: beta_test.py T85 run, libm_cycL2 (orography only), tn-r1-vo2-0/dry-0 pmin | fail-5why: this line]
