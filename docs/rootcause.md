@@ -6289,3 +6289,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   hindcast therefore starts from a vortex smoothed at 1.5 deg (and relocation moves that smoothed vortex). Next registered step: a 0.25-deg ERA5 patch
   around each storm at its start time, blended into the 1.5-deg global start (rebuild of the start only; no physics change).
   [reg: 1 Dec 21:4x advection registration | inputs: beta_test.py U=0/6 flat T85 runs; libm_cycL2 lats/lons shapes | fail-5why: this line]
+- REGISTERED (before the result): INPUT FIX patch25 = 0.25-deg ERA5 boxes (20 x 20 deg) around each storm start, blended (2-deg rim) into the start after the
+  global 1.5-deg fields are interpolated to 0.5 deg (hind2 option patch25; cyc_patch.py; plumbing checked at T42 with a synthetic patch made from the
+  library itself: identical track). Test tn-r1-p25-0/1 = cand2 + reloc_vo 2 + patch25, all 83 storms. Gates: the Tracks gate unchanged (72-h error
+  <= 290 km + 2 SE AND quick-6 >= 5 of 6), P3 stays >= 59/83, and the mechanism check: model propagation along its own DLM in real-fast segments
+  rises from -0.77 to >= -0.2 m/s. [reg: this line | inputs: n/a | fail-5why: n/a]

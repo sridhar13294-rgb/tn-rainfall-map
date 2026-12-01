@@ -7,6 +7,7 @@ LIB, CFG, CH, NCH, OUT = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.arg
 C = json.load(open(CFG)); NCH = C.get('nchunk', NCH)
 if CH >= NCH: json.dump([], open(OUT, 'w')); sys.exit(0)
 Z = {k: np.load(os.path.join(LIB, k + ".npy"), mmap_mode="r") for k in ("f2","f3","lats","lons","levs","times","v2","v3") if os.path.exists(os.path.join(LIB, k + ".npy"))}; TT = [str(t) for t in Z["times"]]; V3 = [str(v) for v in Z["v3"]]; V2 = [str(v) for v in Z["v2"]]
+PATCH = (dict(np.load(C['patch25'])) if (C.get('patch25') and os.path.exists(C['patch25'])) else None)            # 1 Dec: 0.25-deg storm boxes (cyc_patch.py)
 def at(P0, t, k=None):
     for a, b in zip(P0, P0[1:]):
         if a[0] <= t <= b[0]:
@@ -24,6 +25,28 @@ for i, s in enumerate(storms):
     k = TT.index(key); P0 = O.path_of(s); st0 = at(P0, g)
     if not st0: continue
     f3 = {v: Z['f3'][k, V3.index(v)] for v in V3}
+    LATS_, LONS_, F2k = Z['lats'], Z['lons'], Z['f2'][k]
+    PK = s['name'] + '|' + key
+    if C.get('patch25') and PATCH is not None and (PK + '|f3') in PATCH:
+        # patch25 (1 Dec, Tracks 5-why INPUT: the library is ERA5 at 1.5 deg): global start interpolated to 0.5 deg, then the 0.25-deg ERA5 box around
+        # the storm (cyc_patch.py) blended in with a 2-deg linear rim; surface pressure and surface geopotential from the same box, other 2-D fields from 1.5 deg
+        from scipy.interpolate import RegularGridInterpolator as RGI
+        la5 = np.arange(-90.0, 90.01, 0.5); lo5 = np.arange(0.0, 360.0, 0.5); L5a, L5o = np.meshgrid(la5, lo5, indexing='ij')
+        la1 = np.asarray(Z['lats'], float); lo1 = np.asarray(Z['lons'], float); lo1w = np.concatenate([lo1, [lo1[0] + 360.0]])
+        def up(X):                                                                                # [..., lat, lon] 1.5 deg -> 0.5 deg (bilinear, periodic lon)
+            X = np.asarray(X, np.float32); Xw = np.concatenate([X, X[..., :1]], -1); sh = X.shape[:-2]; Xf = Xw.reshape((-1,) + Xw.shape[-2:])
+            return np.stack([RGI((la1, lo1w), x)(np.stack([L5a.ravel(), L5o.ravel()], -1)).reshape(L5a.shape) for x in Xf]).reshape(sh + L5a.shape).astype(np.float32)
+        pf3 = PATCH[PK + '|f3']; pla = PATCH[PK + '|lat'].astype(float); plo = PATCH[PK + '|lon'].astype(float)
+        i0 = int(round((pla[0] + 90.0) / 0.5)); j0 = int(round((plo[0] % 360.0) / 0.5)); nn = (len(pla) + 1) // 2
+        ii = i0 + np.arange(nn); jj = (j0 + np.arange(nn)) % len(lo5)
+        dd = np.minimum.outer(np.minimum(np.arange(nn), nn - 1 - np.arange(nn)), np.minimum(np.arange(nn), nn - 1 - np.arange(nn))) * 0.5
+        wb = np.clip(dd / 2.0, 0.0, 1.0).astype(np.float32)                                     # 0 at the box edge -> 1 at 2 deg inside
+        def blend(X5, P25):
+            X5 = X5.copy(); sub = X5[..., ii[:, None], jj[None, :]]; X5[..., ii[:, None], jj[None, :]] = wb * P25[..., ::2, ::2] + (1 - wb) * sub; return X5
+        f3 = {v: blend(up(f3[v]), pf3[n]) for n, v in enumerate(V3)}
+        F2k = up(F2k); F2k[V2.index('surface_pressure')] = blend(F2k[V2.index('surface_pressure')], PATCH[PK + '|ps'])
+        F2k[V2.index('geopotential_at_surface')] = blend(F2k[V2.index('geopotential_at_surface')], PATCH[PK + '|zs'])
+        LATS_, LONS_ = la5, lo5; print('patch25 blended', PK, flush=True)
     for var in (C.get('variants') or [dict(name='control')]):
         try:
             t = time.time()
@@ -31,9 +54,9 @@ for i, s in enumerate(storms):
                 MODELS[var['name']] = mm2.Model(var.get('grid', C.get('grid', 'T170')), var.get('layers', 32), var.get('dt_min', C.get('dt_min', 30.0)), var.get('set'))
             M = MODELS[var['name']]
             storm = dict(lat=st0[0], lon=st0[1], vmax_kt=st0[2] or 25.0) if var.get('bogus', True) else None
-            state, carry = M.init(f3, Z['levs'], Z['lats'], Z['lons'], Z['f2'][k, V2.index('surface_pressure')], Z['f2'][k, V2.index('geopotential_at_surface')] / 9.80616,
-                                  Z['f2'][k, V2.index('sea_surface_temperature')], Z['f2'][k, V2.index('land_sea_mask')], storm=storm, ocean=C.get('ocean'), when=g,
-                                  **(landinit.land_kwargs(Z['f2'][k], V2) if C.get('land_init', True) else {}))
+            state, carry = M.init(f3, Z['levs'], LATS_, LONS_, F2k[V2.index('surface_pressure')], F2k[V2.index('geopotential_at_surface')] / 9.80616,
+                                  F2k[V2.index('sea_surface_temperature')], F2k[V2.index('land_sea_mask')], storm=storm, ocean=C.get('ocean'), when=g,
+                                  **(landinit.land_kwargs(F2k, V2) if C.get('land_init', True) else {}))
             M.build(g, split=var.get('split', C.get('split', False))); print('built', round(time.time() - t), flush=True)
             if var.get('dfi', True): state = M.dfi(state); print('dfi done', round(time.time() - t), flush=True)
             out = M.run(state, carry, C.get('hours', 120), box=tuple(C.get('box', (30.0, 120.0, -42.0, 35.0))))
