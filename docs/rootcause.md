@@ -6269,3 +6269,14 @@ running as a separate test) is NOT adopted on its own result unless this check p
   Next 5-why: which property of the start vortex makes it lag? Candidates: outer-circulation size/strength (300-1000 km; sets beta-drift speed),
   the start ring wind contains the vortex's own asymmetric flow, and the ERA5 vortex's vertical/horizontal structure at T170.
   [reg: 1 Dec 21:3x beta-drift registration | inputs: beta_test.py T85 run, libm_cycL2 (orography only), tn-r1-vo2-0/dry-0 pmin | fail-5why: this line]
+- 1 Dec 21:34 IST LAG ACROSS PAST CONFIGURATIONS (no run; 83 storms each, 81 real-fast segments; lag = real minus model motion along the ERA5 steering):
+  lc_mix bogus start 0.82 +- 0.29 | b2 1.13 +- 0.34 | b3 1.32 +- 0.40 | relocate (old physics) 0.80 +- 0.31 | reloc2 0.94 +- 0.34 | cand1 (relocate +
+  sl_vcubic) 2.22 +- 0.46 | cand2 (+ reloc_sub, sub-grid centre) 1.32 +- 0.32 | vo2 1.28 +- 0.28 m/s. -> the lag is in EVERY configuration (>= 0.8 m/s,
+  bogus or relocated start, old or new physics): a common element is named - not one package. cand1 -> cand2 (sub-grid start centre) removed 0.9 m/s,
+  the newer physics package adds ~0.4 m/s. With the beta-drift PASS (resting atmosphere), the remaining common suspect is how the dynamical core
+  carries a vortex IN A FLOW (advection of the vortex by the steering), which the resting test cannot see.
+- REGISTERED (before the result): IDEALISED ADVECTION test (beta_test.py with a uniform background wind): the same resting standard atmosphere plus a
+  uniform westerly 6 m/s at all levels (geostrophically balanced at 15N 150E via the pressure field is not needed for a uniform flow on f-plane-like
+  short tests; physics off), bogus vortex vmax 60 kt; drift over 12-72 h compared with the resting-test drift (1.60 m/s toward 334). PASS if the
+  vortex moves with the flow: drift(flow) minus drift(rest) = 6.0 +- 1.0 m/s eastward. If it moves < 5.0 m/s faster east, the dynamical core LAGS the
+  steering flow -> named. [reg: this line | inputs: n/a | fail-5why: n/a]
