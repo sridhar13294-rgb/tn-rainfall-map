@@ -1,24 +1,13 @@
 {
- "run_utc": "2026-11-30T10:04:42+00:00",
+ "run_utc": "2026-11-30T22:44:52+00:00",
  "models": {
   "GFS": {
-   "run": "2026-11-30 00Z",
-   "fields_ok": 1164,
+   "run": "2026-11-30 12Z",
+   "fields_ok": 1135,
    "fields_failed": 0,
-   "seconds": 10,
+   "seconds": 18,
    "errors": [],
    "samples": {
-    "u850": {
-     "shortName": "u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
     "msl": {
      "shortName": "prmsl",
      "units": "Pa",
@@ -28,84 +17,7 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "band850": {
-     "shortName": "u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "u850t": {
-     "shortName": "u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "mslt": {
-     "shortName": "prmsl",
-     "units": "Pa",
-     "gridType": "regular_ll",
-     "typeOfLevel": "meanSea",
-     "level": 0,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "v850": {
-     "shortName": "v",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "v850t": {
-     "shortName": "v",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "tmax": {
-     "shortName": "tmax",
-     "units": "K",
-     "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 2,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "0-6"
-    },
-    "u10": {
-     "shortName": "10u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 10,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
+     "stepRange": "12"
     },
     "tp": {
      "shortName": "tp",
@@ -118,49 +30,71 @@
      "numberOfDataPoints": 1038240,
      "stepRange": "0-6"
     },
-    "cape": {
-     "shortName": "cape",
-     "units": "J kg**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "surface",
-     "level": 0,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "pwat": {
-     "shortName": "pwat",
-     "units": "kg m**-2",
-     "gridType": "regular_ll",
-     "typeOfLevel": "atmosphereSingleLayer",
-     "level": 0,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "t2": {
-     "shortName": "2t",
-     "units": "K",
-     "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 2,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "6"
-    },
-    "v10": {
-     "shortName": "10v",
+    "v850": {
+     "shortName": "v",
      "units": "m s**-1",
      "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 10,
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "6"
+     "stepRange": "12"
+    },
+    "v850t": {
+     "shortName": "v",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "12"
+    },
+    "u850": {
+     "shortName": "u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "12"
+    },
+    "mslt": {
+     "shortName": "prmsl",
+     "units": "Pa",
+     "gridType": "regular_ll",
+     "typeOfLevel": "meanSea",
+     "level": 0,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "12"
+    },
+    "band850": {
+     "shortName": "u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "12"
+    },
+    "u850t": {
+     "shortName": "u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "12"
     },
     "tmin": {
      "shortName": "tmin",
@@ -171,31 +105,21 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "0-6"
+     "stepRange": "6-12"
     },
-    "olr": {
-     "shortName": "sulwrf",
-     "units": "W m**-2",
+    "cape": {
+     "shortName": "cape",
+     "units": "J kg**-1",
      "gridType": "regular_ll",
-     "typeOfLevel": "nominalTop",
+     "typeOfLevel": "surface",
      "level": 0,
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "0-6"
-    }
-   },
-   "days_with_rain": 16
-  },
-  "ECMWF": {
-   "run": "2026-11-30 00Z",
-   "fields_ok": 759,
-   "fields_failed": 0,
-   "seconds": 492,
-   "errors": [],
-   "samples": {
+     "stepRange": "12"
+    },
     "tmax": {
-     "shortName": "mx2t3",
+     "shortName": "tmax",
      "units": "K",
      "gridType": "regular_ll",
      "typeOfLevel": "heightAboveGround",
@@ -203,29 +127,7 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "12-15"
-    },
-    "u10": {
-     "shortName": "10u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 10,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "24"
-    },
-    "v850": {
-     "shortName": "v",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "24"
+     "stepRange": "6-12"
     },
     "t2": {
      "shortName": "2t",
@@ -236,7 +138,105 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "9"
+     "stepRange": "12"
+    },
+    "u10": {
+     "shortName": "10u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 10,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "12"
+    },
+    "olr": {
+     "shortName": "sulwrf",
+     "units": "W m**-2",
+     "gridType": "regular_ll",
+     "typeOfLevel": "nominalTop",
+     "level": 0,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "6-12"
+    },
+    "pwat": {
+     "shortName": "pwat",
+     "units": "kg m**-2",
+     "gridType": "regular_ll",
+     "typeOfLevel": "atmosphereSingleLayer",
+     "level": 0,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "12"
+    },
+    "v10": {
+     "shortName": "10v",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 10,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "12"
+    }
+   },
+   "days_with_rain": 15
+  },
+  "ECMWF": {
+   "run": "2026-11-30 12Z",
+   "fields_ok": 732,
+   "fields_failed": 0,
+   "seconds": 518,
+   "errors": [],
+   "samples": {
+    "tmin": {
+     "shortName": "mn2t3",
+     "units": "K",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 2,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "27-30"
+    },
+    "t2": {
+     "shortName": "2t",
+     "units": "K",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 2,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "30"
+    },
+    "u10": {
+     "shortName": "10u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 10,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "30"
+    },
+    "tmax": {
+     "shortName": "mx2t3",
+     "units": "K",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 2,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "27-30"
     },
     "tp": {
      "shortName": "tp",
@@ -249,16 +249,38 @@
      "numberOfDataPoints": 1038240,
      "stepRange": "0-24"
     },
-    "tmin": {
-     "shortName": "mn2t3",
-     "units": "K",
+    "msl": {
+     "shortName": "msl",
+     "units": "Pa",
      "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 2,
+     "typeOfLevel": "meanSea",
+     "level": 0,
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "21-24"
+     "stepRange": "24"
+    },
+    "mslt": {
+     "shortName": "msl",
+     "units": "Pa",
+     "gridType": "regular_ll",
+     "typeOfLevel": "meanSea",
+     "level": 0,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "24"
+    },
+    "v850": {
+     "shortName": "v",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "24"
     },
     "v10": {
      "shortName": "10v",
@@ -271,12 +293,23 @@
      "numberOfDataPoints": 1038240,
      "stepRange": "24"
     },
-    "msl": {
-     "shortName": "msl",
-     "units": "Pa",
+    "u850": {
+     "shortName": "u",
+     "units": "m s**-1",
      "gridType": "regular_ll",
-     "typeOfLevel": "meanSea",
-     "level": 0,
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "24"
+    },
+    "band850": {
+     "shortName": "u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
@@ -291,40 +324,7 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "0-24"
-    },
-    "mslt": {
-     "shortName": "msl",
-     "units": "Pa",
-     "gridType": "regular_ll",
-     "typeOfLevel": "meanSea",
-     "level": 0,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "24"
-    },
-    "u850": {
-     "shortName": "u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "54"
-    },
-    "band850": {
-     "shortName": "u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "54"
+     "stepRange": "0-36"
     }
    },
    "mirrors": [
@@ -382,59 +382,24 @@
     "z",
     "zos"
    ],
-   "days_with_rain": 15
+   "days_with_rain": 14
   },
   "ECMWF AI": {
-   "run": "2026-11-30 00Z",
-   "fields_ok": 549,
-   "fields_failed": 0,
-   "seconds": 327,
-   "errors": [],
+   "run": "2026-11-30 12Z",
+   "fields_ok": 502,
+   "fields_failed": 25,
+   "seconds": 373,
+   "errors": [
+    "360h v: all mirrors failed: time budget used up",
+    "360h msl: all mirrors failed: time budget used up",
+    "360h 10u: all mirrors failed: time budget used up",
+    "360h 10v: all mirrors failed: time budget used up",
+    "360h 2t: all mirrors failed: time budget used up",
+    "354h tp: all mirrors failed: time budget used up",
+    "354h u: all mirrors failed: time budget used up",
+    "354h v: all mirrors failed: time budget used up"
+   ],
    "samples": {
-    "t2": {
-     "shortName": "2t",
-     "units": "K",
-     "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 2,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "54"
-    },
-    "u10": {
-     "shortName": "10u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 10,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "30"
-    },
-    "u850": {
-     "shortName": "u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "96"
-    },
-    "band850": {
-     "shortName": "u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "isobaricInhPa",
-     "level": 850,
-     "Ni": 1440,
-     "Nj": 721,
-     "numberOfDataPoints": 1038240,
-     "stepRange": "96"
-    },
     "v850": {
      "shortName": "v",
      "units": "m s**-1",
@@ -444,7 +409,18 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "30"
+     "stepRange": "60"
+    },
+    "t2": {
+     "shortName": "2t",
+     "units": "K",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 2,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "60"
     },
     "tp": {
      "shortName": "tp",
@@ -455,7 +431,29 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "0-96"
+     "stepRange": "0-48"
+    },
+    "u850": {
+     "shortName": "u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "60"
+    },
+    "band850": {
+     "shortName": "u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "isobaricInhPa",
+     "level": 850,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "60"
     },
     "msl": {
      "shortName": "msl",
@@ -466,7 +464,7 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "30"
+     "stepRange": "48"
     },
     "mslt": {
      "shortName": "msl",
@@ -477,7 +475,18 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "30"
+     "stepRange": "48"
+    },
+    "u10": {
+     "shortName": "10u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 10,
+     "Ni": 1440,
+     "Nj": 721,
+     "numberOfDataPoints": 1038240,
+     "stepRange": "48"
     },
     "v10": {
      "shortName": "10v",
@@ -488,7 +497,7 @@
      "Ni": 1440,
      "Nj": 721,
      "numberOfDataPoints": 1038240,
-     "stepRange": "30"
+     "stepRange": "60"
     }
    },
    "mirrors": [
@@ -522,15 +531,33 @@
     "tp",
     "z"
    ],
-   "days_with_rain": 15
+   "days_with_rain": 14
   },
   "ICON": {
-   "run": "2026-11-30 00Z",
-   "fields_ok": 215,
+   "run": "2026-11-30 12Z",
+   "fields_ok": 202,
    "fields_failed": 0,
-   "seconds": 25,
+   "seconds": 56,
    "errors": [],
    "samples": {
+    "msl": {
+     "shortName": "prmsl",
+     "units": "Pa",
+     "gridType": "unstructured_grid",
+     "typeOfLevel": "meanSea",
+     "level": 0,
+     "numberOfDataPoints": 2949120,
+     "stepRange": "12"
+    },
+    "mslt": {
+     "shortName": "prmsl",
+     "units": "Pa",
+     "gridType": "unstructured_grid",
+     "typeOfLevel": "meanSea",
+     "level": 0,
+     "numberOfDataPoints": 2949120,
+     "stepRange": "12"
+    },
     "tp": {
      "shortName": "tp",
      "units": "kg m**-2",
@@ -538,34 +565,7 @@
      "typeOfLevel": "surface",
      "level": 0,
      "numberOfDataPoints": 2949120,
-     "stepRange": "0-6"
-    },
-    "msl": {
-     "shortName": "prmsl",
-     "units": "Pa",
-     "gridType": "unstructured_grid",
-     "typeOfLevel": "meanSea",
-     "level": 0,
-     "numberOfDataPoints": 2949120,
-     "stepRange": "0"
-    },
-    "mslt": {
-     "shortName": "prmsl",
-     "units": "Pa",
-     "gridType": "unstructured_grid",
-     "typeOfLevel": "meanSea",
-     "level": 0,
-     "numberOfDataPoints": 2949120,
-     "stepRange": "0"
-    },
-    "t2": {
-     "shortName": "2t",
-     "units": "K",
-     "gridType": "unstructured_grid",
-     "typeOfLevel": "heightAboveGround",
-     "level": 2,
-     "numberOfDataPoints": 2949120,
-     "stepRange": "0"
+     "stepRange": "0-18"
     },
     "v10": {
      "shortName": "10v",
@@ -574,7 +574,7 @@
      "typeOfLevel": "heightAboveGround",
      "level": 10,
      "numberOfDataPoints": 2949120,
-     "stepRange": "12"
+     "stepRange": "18"
     },
     "u10": {
      "shortName": "10u",
@@ -583,17 +583,26 @@
      "typeOfLevel": "heightAboveGround",
      "level": 10,
      "numberOfDataPoints": 2949120,
-     "stepRange": "0"
+     "stepRange": "24"
+    },
+    "t2": {
+     "shortName": "2t",
+     "units": "K",
+     "gridType": "unstructured_grid",
+     "typeOfLevel": "heightAboveGround",
+     "level": 2,
+     "numberOfDataPoints": 2949120,
+     "stepRange": "18"
     }
    },
    "cells": 2949120,
    "days_with_rain": 7
   },
   "GEM": {
-   "run": "2026-11-30 00Z",
-   "fields_ok": 285,
+   "run": "2026-11-30 12Z",
+   "fields_ok": 272,
    "fields_failed": 0,
-   "seconds": 57,
+   "seconds": 113,
    "errors": [],
    "samples": {
     "msl": {
@@ -605,7 +614,7 @@
      "Ni": 2400,
      "Nj": 1201,
      "numberOfDataPoints": 2882400,
-     "stepRange": "6"
+     "stepRange": "12"
     },
     "mslt": {
      "shortName": "prmsl",
@@ -616,18 +625,7 @@
      "Ni": 2400,
      "Nj": 1201,
      "numberOfDataPoints": 2882400,
-     "stepRange": "6"
-    },
-    "u10": {
-     "shortName": "10u",
-     "units": "m s**-1",
-     "gridType": "regular_ll",
-     "typeOfLevel": "heightAboveGround",
-     "level": 10,
-     "Ni": 2400,
-     "Nj": 1201,
-     "numberOfDataPoints": 2882400,
-     "stepRange": "6"
+     "stepRange": "12"
     },
     "t2": {
      "shortName": "2t",
@@ -638,7 +636,18 @@
      "Ni": 2400,
      "Nj": 1201,
      "numberOfDataPoints": 2882400,
-     "stepRange": "9"
+     "stepRange": "15"
+    },
+    "u10": {
+     "shortName": "10u",
+     "units": "m s**-1",
+     "gridType": "regular_ll",
+     "typeOfLevel": "heightAboveGround",
+     "level": 10,
+     "Ni": 2400,
+     "Nj": 1201,
+     "numberOfDataPoints": 2882400,
+     "stepRange": "24"
     },
     "v10": {
      "shortName": "10v",
@@ -649,7 +658,7 @@
      "Ni": 2400,
      "Nj": 1201,
      "numberOfDataPoints": 2882400,
-     "stepRange": "12"
+     "stepRange": "24"
     },
     "tp": {
      "shortName": "unknown",
@@ -660,30 +669,30 @@
      "Ni": 2400,
      "Nj": 1201,
      "numberOfDataPoints": 2882400,
-     "stepRange": "0-6"
+     "stepRange": "0-18"
     }
    },
-   "dir": "https://dd.weather.gc.ca/20261130/WXO-DD/model_gdps/15km/00/{h:03d}/",
+   "dir": "https://dd.weather.gc.ca/20261130/WXO-DD/model_gdps/15km/12/{h:03d}/",
    "files_240": {
-    "tp": "20261130T00Z_MSC_GDPS_Precip-Accum_Sfc_LatLon0.15_PT240H.grib2",
-    "t2": "20261130T00Z_MSC_GDPS_AirTemp_AGL-2m_LatLon0.15_PT240H.grib2",
-    "u10": "20261130T00Z_MSC_GDPS_WindU_AGL-10m_LatLon0.15_PT240H.grib2",
-    "v10": "20261130T00Z_MSC_GDPS_WindV_AGL-10m_LatLon0.15_PT240H.grib2",
-    "msl": "20261130T00Z_MSC_GDPS_Pressure_MSL_LatLon0.15_PT240H.grib2"
+    "tp": "20261130T12Z_MSC_GDPS_Precip-Accum_Sfc_LatLon0.15_PT240H.grib2",
+    "t2": "20261130T12Z_MSC_GDPS_AirTemp_AGL-2m_LatLon0.15_PT240H.grib2",
+    "u10": "20261130T12Z_MSC_GDPS_WindU_AGL-10m_LatLon0.15_PT240H.grib2",
+    "v10": "20261130T12Z_MSC_GDPS_WindV_AGL-10m_LatLon0.15_PT240H.grib2",
+    "msl": "20261130T12Z_MSC_GDPS_Pressure_MSL_LatLon0.15_PT240H.grib2"
    },
    "listing_sample": null,
-   "days_with_rain": 10
+   "days_with_rain": 9
   }
  },
  "verify": {
   "gauge_cells": 184,
-  "days": 26,
+  "days": 27,
   "weights": {
    "GFS": 0.197,
    "ECMWF": 0.198,
    "ECMWF AI": 0.204,
    "GEM": 0.139,
-   "ICON": 0.261
+   "ICON": 0.262
   },
   "note": null,
   "archived_days": 5
@@ -756,77 +765,62 @@
     "days": 30
    }
   },
-  "latest_obs_day": "2026-11-30",
-  "latest_partial": false
+  "latest_obs_day": "2026-12-01",
+  "latest_partial": true
  },
  "mslp": {
-  "GFS": 65,
-  "ECMWF": 61,
-  "ECMWF AI": 61,
-  "GEM": 41,
-  "ICON": 31
+  "GFS": 63,
+  "ECMWF": 59,
+  "ECMWF AI": 55,
+  "GEM": 39,
+  "ICON": 29
  },
- "wind": "ok (29 frames)",
- "steer": "ok (11 times)",
- "anom850": "16 days, climatology {var}.mon.ltm.1991-2020.nc",
+ "wind": "ok (27 frames)",
+ "steer": "ok (9 times)",
+ "anom850": "15 days, climatology {var}.mon.ltm.1991-2020.nc",
  "sst_file_anom_note": "Daily sea surface temperature anomalies | ",
  "sst": "latest 2026-11-28, history 90 days, base 1991-2020",
  "mjo_bom": "unavailable: 403 https://www.bom.gov.au/clim_data/IDCKGEM000/rmm.74toRealtime.txt",
- "mjo": "romi, latest 2026-11-25",
+ "mjo": "romi, latest 2026-11-26",
  "outlook": {
   "cycles": [
+   "30 Nov 12Z",
+   "30 Nov 06Z",
    "30 Nov 00Z",
    "29 Nov 18Z",
    "29 Nov 12Z",
    "29 Nov 06Z",
    "29 Nov 00Z",
-   "28 Nov 18Z",
-   "28 Nov 12Z",
-   "28 Nov 06Z"
+   "28 Nov 18Z"
   ],
   "members": 32,
   "errors": [],
-  "seconds": 30,
+  "seconds": 42,
   "t_bias": {
-   "tmax": -0.4,
-   "tmin": -0.7
+   "tmax": -0.9,
+   "tmin": -0.2
   }
  },
  "systems": {
+  "GFS": 2,
+  "ECMWF": 1,
   "GEM": 2
  },
  "circulations": [
   [
-   "2026-11-30",
-   [
-    [
-     19.41,
-     68.96,
-     3,
-     1362
-    ],
-    [
-     4.21,
-     90.95,
-     2,
-     1430
-    ]
-   ]
-  ],
-  [
    "2026-12-01",
    [
     [
-     3.4,
-     87.85,
+     10.2,
+     72.14,
      2,
-     1185
+     577
     ],
     [
-     8.5,
-     91.46,
+     8.68,
+     91.9,
      3,
-     1300
+     1343
     ]
    ]
   ],
@@ -834,28 +828,22 @@
    "2026-12-02",
    [
     [
-     7.63,
-     87.06,
+     9.95,
+     69.39,
      3,
-     868
+     860
     ],
     [
-     9.89,
-     69.15,
+     8.2,
+     87.28,
      2,
-     885
+     866
     ],
     [
-     3.48,
-     87.16,
+     23.24,
+     91.0,
      2,
-     1117
-    ],
-    [
-     23.16,
-     90.84,
-     2,
-     1526
+     1544
     ]
    ]
   ],
@@ -863,22 +851,28 @@
    "2026-12-03",
    [
     [
-     6.67,
+     7.36,
      84.01,
-     3,
-     630
+     2,
+     596
     ],
     [
-     22.1,
-     91.06,
-     3,
-     1468
+     4.05,
+     86.59,
+     2,
+     1029
     ],
     [
-     4.91,
-     93.03,
+     22.63,
+     90.94,
      3,
-     1598
+     1496
+    ],
+    [
+     5.01,
+     92.52,
+     3,
+     1541
     ]
    ]
   ],
@@ -886,34 +880,45 @@
    "2026-12-04",
    [
     [
-     5.52,
-     77.92,
+     5.07,
+     77.39,
      2,
-     288
+     335
     ],
     [
-     5.82,
-     81.93,
+     4.94,
+     81.79,
      3,
-     513
+     583
     ],
     [
-     4.96,
-     88.6,
+     22.29,
+     90.99,
+     3,
+     1476
+    ],
+    [
+     4.33,
+     92.66,
+     3,
+     1590
+    ]
+   ]
+  ],
+  [
+   "2026-12-05",
+   [
+    [
+     21.24,
+     91.63,
+     3,
+     1460
+    ],
+    [
+     3.35,
+     93.07,
      2,
-     1165
-    ],
-    [
-     21.45,
-     91.2,
-     3,
-     1437
-    ],
-    [
-     4.49,
-     92.73,
-     3,
-     1588
+     1682
     ]
    ]
   ]
@@ -921,36 +926,35 @@
  "ensembles": {
   "GEFS": {
    "wind850_fields": 1240,
-   "run": "2026-11-30 00Z",
-   "fields_ok": 4960,
+   "run": "2026-11-30 12Z",
+   "fields_ok": 4867,
    "fields_failed": 0,
    "errors": [],
-   "seconds": 19
+   "seconds": 40
   },
   "ECMWF ENS": {
    "mirrors": [
     "https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com",
     "https://data.ecmwf.int/forecasts"
    ],
-   "wind850_fields": 2100,
-   "run": "2026-11-30 00Z",
+   "wind850_fields": 2000,
+   "run": "2026-11-30 12Z",
    "members": 50,
-   "fields_ok": 3588,
-   "fields_failed": 1262,
+   "fields_ok": 2749,
+   "fields_failed": 1801,
    "errors": [
-    "24 108h v850: all mirrors failed: time budget used up",
-    "24 108h u850: all mirrors failed: time budget used up",
-    "24 120h v850: all mirrors failed: time budget used up",
-    "24 120h u850: all mirrors failed: time budget used up",
-    "24 132h u850: all mirrors failed: time budget used up"
+    "29 36h v850: all mirrors failed: time budget used up",
+    "29 36h u850: all mirrors failed: time budget used up",
+    "29 48h u850: all mirrors failed: time budget used up",
+    "29 48h v850: all mirrors failed: time budget used up",
+    "29 60h u850: all mirrors failed: time budget used up"
    ],
-   "seconds": 2526
+   "seconds": 2532
   }
  },
  "ourfc4": {
   "version": 4,
   "days": {
-   "2026-11-30": "ens",
    "2026-12-01": "ens",
    "2026-12-02": "ens",
    "2026-12-03": "ens",
@@ -970,216 +974,190 @@
   "members": "GEFS control + 4",
   "seconds": 10,
   "districts": {
-   "2026-11-30": {
-    "Ariyalur": [
-     0.0,
-     0.0,
-     0
-    ],
-    "Chengalpattu": [
-     0.0,
-     0.0,
-     1
-    ],
-    "Chennai": [
-     0.0,
-     0.01,
-     1
-    ],
-    "Coimbatore": [
-     0.0,
-     0.0,
-     0
-    ],
-    "Cuddalore": [
-     0.0,
-     0.0,
-     0
-    ],
-    "Dharmapuri": [
-     0.0,
-     0.0,
-     0
-    ]
-   },
    "2026-12-01": {
     "Nagapattinam": [
-     2.4,
-     0.03,
-     36
+     3.3,
+     0.02,
+     40
     ],
     "Ramanathapuram": [
-     0.8,
-     0.02,
-     37
+     1.5,
+     0.03,
+     40
     ],
     "Thiruvarur": [
-     0.4,
+     1.2,
      0.02,
-     23
-    ],
-    "Chengalpattu": [
-     0.3,
-     0.01,
-     27
-    ],
-    "Chennai": [
-     0.3,
-     0.01,
-     27
+     34
     ],
     "Mayiladuthurai": [
+     0.4,
+     0.01,
+     24
+    ],
+    "Thanjavur": [
+     0.3,
+     0.01,
+     22
+    ],
+    "Chennai": [
      0.2,
      0.01,
-     23
+     20
     ]
    },
    "2026-12-02": {
     "Nagapattinam": [
-     43.0,
-     0.25,
-     101
-    ],
-    "Ramanathapuram": [
-     25.6,
-     0.16,
-     68
-    ],
-    "Mayiladuthurai": [
-     23.4,
-     0.1,
-     75
+     50.8,
+     0.28,
+     114
     ],
     "Thiruvarur": [
-     20.4,
-     0.14,
+     48.3,
+     0.22,
+     103
+    ],
+    "Ramanathapuram": [
+     46.7,
+     0.52,
+     120
+    ],
+    "Mayiladuthurai": [
+     42.2,
+     0.13,
      86
     ],
     "Thanjavur": [
-     20.1,
-     0.17,
-     86
+     29.6,
+     0.2,
+     88
+    ],
+    "Tirunelveli": [
+     14.5,
+     0.22,
+     79
+    ]
+   },
+   "2026-12-03": {
+    "Nagapattinam": [
+     43.8,
+     0.27,
+     104
+    ],
+    "Ramanathapuram": [
+     41.0,
+     0.45,
+     137
+    ],
+    "Thiruvarur": [
+     39.4,
+     0.39,
+     109
+    ],
+    "Mayiladuthurai": [
+     30.6,
+     0.2,
+     82
+    ],
+    "Thanjavur": [
+     24.2,
+     0.21,
+     101
     ],
     "Thoothukudi": [
-     12.9,
-     0.09,
-     63
+     19.4,
+     0.19,
+     78
     ]
    }
   }
  },
  "circ_ens": [
   [
-   "2026-11-30",
-   {
-    "ECMWF ENS": 50
-   },
-   0,
-   [
-    [
-     3.38,
-     92.02,
-     56
-    ],
-    [
-     2.99,
-     88.12,
-     52
-    ],
-    [
-     19.45,
-     68.94,
-     100
-    ]
-   ]
-  ],
-  [
    "2026-12-01",
    {
     "GEFS": 31,
-    "ECMWF ENS": 50
+    "ECMWF ENS": 45
    },
    0,
    [
     [
-     8.66,
-     91.84,
-     93
+     8.54,
+     92.17,
+     75
     ],
     [
-     3.83,
-     87.58,
-     44
+     3.34,
+     89.46,
+     38
     ],
     [
-     11.08,
-     72.05,
-     24
+     3.5,
+     86.07,
+     52
     ],
     [
-     3.44,
-     84.17,
-     25
+     18.37,
+     66.66,
+     30
     ]
    ]
   ],
   [
    "2026-12-02",
    {
-    "GEFS": 31,
-    "ECMWF ENS": 50
+    "GEFS": 31
    },
-   1,
+   3,
    [
     [
-     8.1,
-     89.25,
-     22
+     8.39,
+     87.56,
+     87
     ],
     [
-     7.9,
-     86.62,
-     78
+     23.36,
+     90.77,
+     55
     ],
     [
-     23.11,
-     91.06,
-     79
+     6.7,
+     92.85,
+     26
     ],
     [
-     3.46,
-     85.29,
-     49
+     3.18,
+     83.34,
+     90
     ]
    ]
   ],
   [
    "2026-12-03",
    {
-    "GEFS": 31,
-    "ECMWF ENS": 50
+    "GEFS": 31
    },
-   36,
+   42,
    [
     [
-     7.2,
-     87.78,
-     14
+     6.99,
+     83.77,
+     81
     ],
     [
-     6.57,
-     84.97,
-     45
+     7.7,
+     89.12,
+     32
     ],
     [
-     4.85,
-     83.42,
-     41
+     5.62,
+     92.66,
+     71
     ],
     [
-     7.6,
-     82.03,
-     26
+     22.62,
+     90.79,
+     100
     ]
    ]
   ],
@@ -1188,27 +1166,27 @@
    {
     "GEFS": 31
    },
-   26,
+   23,
    [
     [
-     6.98,
-     84.33,
-     42
+     6.57,
+     83.81,
+     61
     ],
     [
-     4.11,
-     81.74,
+     6.46,
+     79.94,
      52
     ],
     [
-     4.88,
-     77.51,
-     77
+     5.12,
+     92.05,
+     74
     ],
     [
-     8.06,
-     80.48,
-     26
+     4.41,
+     76.67,
+     52
     ]
    ]
   ],
@@ -1217,27 +1195,27 @@
    {
     "GEFS": 31
    },
-   45,
+   35,
    [
     [
-     6.7,
-     82.38,
-     42
+     6.56,
+     84.18,
+     35
     ],
     [
-     5.37,
-     78.08,
+     6.85,
+     79.46,
+     52
+    ],
+    [
+     3.77,
+     80.69,
+     16
+    ],
+    [
+     4.27,
+     75.77,
      45
-    ],
-    [
-     4.05,
-     74.84,
-     45
-    ],
-    [
-     7.96,
-     79.58,
-     23
     ]
    ]
   ],
@@ -1246,27 +1224,27 @@
    {
     "GEFS": 31
    },
-   39,
+   45,
    [
     [
-     9.26,
-     80.88,
-     29
+     7.89,
+     86.27,
+     19
     ],
     [
-     4.66,
-     73.93,
+     8.3,
+     79.5,
+     32
+    ],
+    [
+     4.89,
+     77.84,
+     58
+    ],
+    [
+     5.94,
+     82.79,
      26
-    ],
-    [
-     5.79,
-     78.31,
-     48
-    ],
-    [
-     8.23,
-     74.34,
-     16
     ]
    ]
   ],
@@ -1275,27 +1253,27 @@
    {
     "GEFS": 31
    },
-   35,
+   32,
    [
     [
-     8.98,
-     79.51,
-     26
+     8.15,
+     83.94,
+     23
     ],
     [
-     4.34,
-     73.26,
+     4.78,
+     73.18,
+     32
+    ],
+    [
+     7.75,
+     79.14,
+     23
+    ],
+    [
+     4.36,
+     77.57,
      35
-    ],
-    [
-     7.6,
-     74.87,
-     26
-    ],
-    [
-     4.42,
-     77.87,
-     39
     ]
    ]
   ],
@@ -1304,27 +1282,27 @@
    {
     "GEFS": 31
    },
-   29,
+   23,
    [
     [
-     5.77,
-     70.75,
-     32
-    ],
-    [
-     8.58,
-     79.31,
+     7.04,
+     83.8,
      19
     ],
     [
-     4.76,
-     74.33,
+     3.59,
+     73.71,
+     13
+    ],
+    [
+     5.71,
+     70.95,
+     42
+    ],
+    [
+     5.57,
+     77.0,
      35
-    ],
-    [
-     3.82,
-     78.39,
-     19
     ]
    ]
   ],
@@ -1333,45 +1311,70 @@
    {
     "GEFS": 31
    },
+   23,
+   [
+    [
+     6.16,
+     82.68,
+     26
+    ],
+    [
+     4.64,
+     71.91,
+     42
+    ],
+    [
+     6.97,
+     68.35,
+     26
+    ],
+    [
+     5.83,
+     78.34,
+     19
+    ]
+   ]
+  ],
+  [
+   "2026-12-10",
+   {
+    "GEFS": 31
+   },
    13,
    [
     [
-     5.61,
-     68.2,
-     29
-    ],
-    [
-     8.79,
-     67.42,
-     16
-    ],
-    [
-     5.65,
-     74.02,
-     29
-    ],
-    [
-     3.88,
-     78.05,
+     4.95,
+     78.28,
      23
+    ],
+    [
+     7.49,
+     67.15,
+     13
+    ],
+    [
+     4.41,
+     83.62,
+     29
+    ],
+    [
+     4.62,
+     88.48,
+     26
     ]
    ]
   ]
  ],
  "mjo_sources": {
-  "GFS": 16,
-  "ECMWF": 15,
-  "GFS ensemble mean": "31 members, 10 days",
-  "ECMWF ensemble mean": "50 members, 10 days"
+  "GFS": 15,
+  "ECMWF": 14,
+  "GFS ensemble mean": "31 members, 9 days",
+  "ECMWF ensemble mean": "50 members, 9 days"
  },
  "mjo_obs_grid": "lat 90.0..-90.0, lon 0.0..357.5",
- "mjo_obs_olr": "2026-08-29 to 2026-11-26",
- "mjo_calibration": {
-  "days": 54,
-  "scale": 0.0044,
-  "corr": 0.987
- },
+ "mjo_obs_olr": "2026-08-30 to 2026-11-27",
+ "mjo_fc": "FAILED: time budget used up",
  "points": 231,
- "days": 16,
- "seconds": 3557
+ "days": 15,
+ "seconds": 5106
 }
