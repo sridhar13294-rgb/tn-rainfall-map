@@ -853,6 +853,14 @@ class Model:
         rii = G * (thv[:-1] - thv[1:]) / (thv[1:] * (zc[:-1] - zc[1:])) / jnp.maximum(dUdz ** 2, 1e-6)
         Kfree = 30.0 ** 2 * dUdz * jnp.where(rii > 0, 1.0 / (1 + 10 * rii) ** 2, jnp.sqrt(1 - 18 * jnp.minimum(rii, 0)))
         Kh = jnp.clip(jnp.maximum(Kbl, Kfree), 0.0, 500.0); Km = Kh
+        if self.S.get('fa_ltg', 0) > 0:
+            # fa_ltg (1 Dec, Day-10 5-why; IFS CY47r1 Part IV 3.3.2 eqs. 3.53, 3.56): stable layers above the BL use the revised Louis-Tiedtke-
+            # Geleyn long-tail functions (b 5, d 1) and 1/l = 1/(kappa z) + 1/30 m, momentum and heat separately, instead of the 'sharp'
+            # 1/(1 + 10 Ri)^2 for both (at Ri 1: 0.008 vs IFS 0.124 M / 0.066 H). Unstable layers keep the current form.
+            lfa = 1.0 / (1.0 / (KARM * jnp.maximum(zh, 1.0)) + 1.0 / 30.0); rp_ = jnp.maximum(rii, 0.0)
+            fmf = 1.0 / (1.0 + 10.0 * rp_ / jnp.sqrt(1.0 + rp_)); fhf = 1.0 / (1.0 + 10.0 * rp_ * jnp.sqrt(1.0 + rp_))
+            Kfm = jnp.where(rii > 0, lfa ** 2 * dUdz * fmf, Kfree); Kfh = jnp.where(rii > 0, lfa ** 2 * dUdz * fhf, Kfree)
+            Kh = jnp.clip(jnp.maximum(Kbl, Kfh), 0.0, 500.0); Km = jnp.clip(jnp.maximum(Kbl, Kfm), 0.0, 500.0)
         if self.S.get('sbl_ifs', 0) > 0:
             # sbl_ifs (24 Nov, Land night BL 5-why; IFS Cy47r1 Part IV 3.3.2(b)): where the surface buoyancy flux is <= 0 (stable BL) the
             # K-profile kappa u* z (1 - z/h)^2 has no stability dependence. The IFS uses K = l^2 |dU/dz| f_LTG(Ri) (revised Louis-Tiedtke-
@@ -863,7 +871,7 @@ class Model:
             rip = jnp.maximum(rii, 0.0)
             fm = 1.0 / (1.0 + 10.0 * rip / jnp.sqrt(1.0 + rip)); fh = 1.0 / (1.0 + 10.0 * rip * jnp.sqrt(1.0 + rip))
             inb = stab_c[None] & (zh < hbl[None])
-            Kh = jnp.where(inb, jnp.clip(lmix ** 2 * dUdz * fh, 0.0, 500.0), Kh); Km = jnp.where(inb, jnp.clip(lmix ** 2 * dUdz * fm, 0.0, 500.0), Kh)
+            Kh = jnp.where(inb, jnp.clip(lmix ** 2 * dUdz * fh, 0.0, 500.0), Kh); Km = jnp.where(inb, jnp.clip(lmix ** 2 * dUdz * fm, 0.0, 500.0), Km)
         if self.S.get('bl_entr', 0) > 0:
             # bl_entr (11 Nov, IFS Cy50r1 Part IV eq. 3.50): entrainment at the top of the convective boundary layer, w'thv'_top =
             # -0.2 w'thv'_surface, as a diffusion coefficient on the first interface at/above the BL top: K_e = 0.2 B_s dz / dthv.
@@ -879,7 +887,7 @@ class Model:
         a = -dt * A / mass; c = -dt * C_ / mass; b = 1 - a - c
         def diffuse(X, sfc):
             rhs = X.at[-1].add(dt * sfc / mass[-1]); return (tridiag(a, b, c, rhs) - X) / dt
-        if self.S.get('sbl_ifs', 0) > 0:                                                            # momentum with its own K (f_m), heat/moisture with f_h
+        if self.S.get('sbl_ifs', 0) > 0 or self.S.get('fa_ltg', 0) > 0:                             # momentum with its own K (f_m), heat/moisture with f_h
             coefm = rhoh * Km / jnp.maximum(zc[:-1] - zc[1:], 1.0)
             am = -dt * jnp.concatenate([jnp.zeros_like(coefm[:1]), coefm], 0) / mass; cm_ = -dt * jnp.concatenate([coefm, jnp.zeros_like(coefm[:1])], 0) / mass; bm = 1 - am - cm_
         else:

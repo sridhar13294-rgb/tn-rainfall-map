@@ -6218,3 +6218,13 @@ running as a separate test) is NOT adopted on its own result unless this check p
   (1 + d Ri)^1/2), b = 5, d = 1 (3.56); unstable layers above the mixed layer: M-O functions with zeta = Ri, lambda = 150 m (3.54). Size: l ~ 30 m,
   shear 3e-3 /s, Ri ~ 1 -> K ~ 0.3 m2/s (~700 m mixing depth over 10 days): modest, so it may only partly replace the linear-SL implicit smoothing.
   Candidate option fa_ltg (not coded, not run - awaiting the user's decision). [reg: reference record, no gate | inputs: ECMWF CY47r1 Part IV pdf | fail-5why: n/a]
+- 1 Dec 15:40 IST CORRECTION (my error, 1 Dec 03:5x line): the model DOES mix the free atmosphere - Kfree = 30^2 |dU/dz| f(Ri) above the BL (mm2 ~line 853),
+  lambda 30 m as the IFS. I missed it. What differs from IFS CY47r1 (3.3.2, eq. 3.56) is the STABLE function: model 'sharp' f = 1/(1 + 10 Ri)^2 for
+  momentum and heat alike; IFS LTG f_M = 1/(1 + 10 Ri (1 + Ri)^-1/2), f_H = 1/(1 + 10 Ri (1 + Ri)^1/2), and 1/l = 1/(kappa z) + 1/30 m. At Ri = 1: model 0.008,
+  IFS 0.124 (M) / 0.066 (H) -> the model mixes stable free-atmosphere layers ~8-15x LESS than the IFS. Corrected candidate fa_ltg = IFS LTG functions and
+  mixing length above the BL (momentum and heat separately); unstable layers unchanged. [reg: descriptive correction | inputs: mm2.py 850-860, CY47r1 3.3.2 | fail-5why: n/a]
+- REGISTERED (before the result): Day-10 screen tn-d10-ltg-p1 = cand2 + fa_ltg (all else as tn-d10-p1 / tn-d10-sst-p1), part 1, 18 starts, paired with
+  tn-lcm-wx1. PASS if global mslp d10 paired excess <= +19.8 Pa (half of cand2's +39.5) AND z500 d10 and tropics t850 d10 each no worse than lc_mix + 2 SE,
+  AND 0 failed starts. If it passes -> parts 0, 2, 3 for the full Day-10 gate, plus re-check of the closed items (four rules, P5a jets, P3/Tracks) with
+  fa_ltg, since it changes the physics. If it fails -> fail-5why, HELD. Run unattended: the user was asked 1 Dec 07:00 and had not answered by 15:4x;
+  the test adopts nothing. [reg: this line | inputs: n/a | fail-5why: n/a]
