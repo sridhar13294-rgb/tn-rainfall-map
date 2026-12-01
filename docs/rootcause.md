@@ -6275,8 +6275,17 @@ running as a separate test) is NOT adopted on its own result unless this check p
   bogus or relocated start, old or new physics): a common element is named - not one package. cand1 -> cand2 (sub-grid start centre) removed 0.9 m/s,
   the newer physics package adds ~0.4 m/s. With the beta-drift PASS (resting atmosphere), the remaining common suspect is how the dynamical core
   carries a vortex IN A FLOW (advection of the vortex by the steering), which the resting test cannot see.
+  [reg: descriptive comparison, no gate | inputs: tn-r1-lcm/b2/b3/reloc/reloc2/cand1/cand2/vo2 h0/h1.json, dlm_truth | fail-5why: advection test below]
 - REGISTERED (before the result): IDEALISED ADVECTION test (beta_test.py with a uniform background wind): the same resting standard atmosphere plus a
   uniform westerly 6 m/s at all levels (geostrophically balanced at 15N 150E via the pressure field is not needed for a uniform flow on f-plane-like
   short tests; physics off), bogus vortex vmax 60 kt; drift over 12-72 h compared with the resting-test drift (1.60 m/s toward 334). PASS if the
   vortex moves with the flow: drift(flow) minus drift(rest) = 6.0 +- 1.0 m/s eastward. If it moves < 5.0 m/s faster east, the dynamical core LAGS the
   steering flow -> named. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 1 Dec 21:50 IST ADVECTION RESULT (beta_test.py T85 72 h, flat, physics off, bogus 60 kt at 15N 150E): rest drift (east -0.70, north +1.44) m/s; balanced
+  solid-body flow 6 m/s at 15N: drift (east +5.52, north +1.44) -> flow minus rest = +6.22 m/s east vs the flow at the vortex latitude 5.9-6.0 -> within
+  6.0 +- 1.0 -> PASS: the dynamical core carries a vortex WITH its steering flow (no lag) and gives the textbook beta drift. Caveat: T85 grid-point track.
+  -> Dynamics cleared in both idealised tests; the lag must come from the START STATE common to every configuration.
+  INPUT CHECK (method rule: inputs and size): the storm library libm_cycL2 is ERA5 at 1.5 deg (121 x 240), interpolated to T170 (~0.7 deg). Every
+  hindcast therefore starts from a vortex smoothed at 1.5 deg (and relocation moves that smoothed vortex). Next registered step: a 0.25-deg ERA5 patch
+  around each storm at its start time, blended into the 1.5-deg global start (rebuild of the start only; no physics change).
+  [reg: 1 Dec 21:4x advection registration | inputs: beta_test.py U=0/6 flat T85 runs; libm_cycL2 lats/lons shapes | fail-5why: this line]
