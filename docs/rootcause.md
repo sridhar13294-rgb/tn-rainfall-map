@@ -6228,3 +6228,12 @@ running as a separate test) is NOT adopted on its own result unless this check p
   AND 0 failed starts. If it passes -> parts 0, 2, 3 for the full Day-10 gate, plus re-check of the closed items (four rules, P5a jets, P3/Tracks) with
   fa_ltg, since it changes the physics. If it fails -> fail-5why, HELD. Run unattended: the user was asked 1 Dec 07:00 and had not answered by 15:4x;
   the test adopts nothing. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 1 Dec 15:46 IST USER (17:15 local): "Work on direction" -> the quick-6 gate stays; Tracks direction is the priority again (Day-10 screen continues).
+- 1 Dec 15:46 IST PROPAGATION CHECK (no run; tn-r1-vo2-0/1, storm motion minus its own DLM, in a steering-aligned frame): real storms move AHEAD of their
+  steering in fast flow (+0.94 m/s along, n 81) and behind it in slow flow (-1.03, n 169); the model storm moves BEHIND its steering at every speed
+  (-0.76 fast / -1.09 mid / -0.58 slow; +0.1..+0.35 m/s to the left). Definitions checked: at hour 0 model DLM minus ERA5 DLM (+0.24 E, +0.10 N) m/s,
+  speeds 3.60 vs 3.65 -> the two DLMs agree; the backward propagation is the model's. [reg: descriptive | inputs: tn-r1-vo2-0/1, dlm_truth | fail-5why: split below]
+- REGISTERED (before the result): DYNAMICS vs PHYSICS split. tn-r1-dry-0 = the same 42 storms, cand2 + reloc_vo 2, phys_off 1 (dynamics only: no
+  convection, BL, drag, radiation). Measure: model propagation along its own DLM in real-fast segments (> 5 m/s). If dry propagation >= 0.0 m/s
+  (forward, vs -0.76 with physics), the PHYSICS holds the vortex back -> next split CMT vs BL momentum mixing/drag; if dry stays <= -0.5, the
+  DYNAMICS / start vortex is named. [reg: this line | inputs: n/a | fail-5why: n/a]
