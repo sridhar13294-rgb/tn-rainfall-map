@@ -2566,5 +2566,13 @@
   "note": "Tracks direction: dynamics-only (phys_off) propagation test, 42 storms",
   "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore hind2.py /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_vo2_dry.json 0 2 /kaggle/working/h0.json > /kaggle/working/h0.log 2>&1; tail -6 /kaggle/working/h0.log",
   "at": "2026-12-01T14:33Z"
+ },
+ {
+  "slug": "tn-r1-p25-0",
+  "inputs": "libm_cycL2_fields.npz,patch25_cyc.npz",
+  "account": "4",
+  "note": "Tracks: 0.25-deg storm start (patch25), cand2 + reloc_vo 2",
+  "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore hind2.py /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_vo2_p25.json 0 2 /kaggle/working/h0.json > /kaggle/working/h0.log 2>&1; tail -6 /kaggle/working/h0.log",
+  "at": "2026-12-01T16:52Z"
  }
 ]
