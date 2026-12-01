@@ -6311,3 +6311,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   DLM 75-91 deg vs ERA5 57-62 deg. Sidr: model DLM 0.8-1.7 m/s vs ERA5 1.8-2.4 (too-weak steering).
   -> the quick-6 failures are mostly NOT a vortex defect: type A is beyond steering (and matches ECMWF failing the same rule), type B is large-scale
   forecast skill. [reg: descriptive, no gate | inputs: tn-r1-vo2-0/1, dlm_truth | fail-5why: this line]
+- 2 Dec 02:59 IST ACCOUNT 4 hit the 30 h weekly GPU quota (tn-r1-p25-1 push refused, no GPU used); account 1 already at quota since 29 Nov. Both accounts blocked
+  until the weekly reset (past resets: Sat 14/15 Nov, Sat 28 Nov -> expected ~Sat 5 Dec). No workaround (rule). tn-r1-p25-1 held off the queue (in the
+  scratchpad) and goes first after the reset; the patch25 verdict waits for it (registered on all 83). Account 15 (partner) not yet announced ready.
+  [reg: operational note | inputs: Kaggle push response | fail-5why: n/a]
