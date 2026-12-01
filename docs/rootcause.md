@@ -6294,3 +6294,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   library itself: identical track). Test tn-r1-p25-0/1 = cand2 + reloc_vo 2 + patch25, all 83 storms. Gates: the Tracks gate unchanged (72-h error
   <= 290 km + 2 SE AND quick-6 >= 5 of 6), P3 stays >= 59/83, and the mechanism check: model propagation along its own DLM in real-fast segments
   rises from -0.77 to >= -0.2 m/s. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 1 Dec 22:19 IST INPUT CHECK of the 0.25-deg boxes (patch25_cyc.npz, 83 storms, 101 MB): peak 850-hPa relative vorticity within 2.5 deg of the start 29.6 vs
+  10.2 x 1e-5 /s at 1.5 deg (median ratio 2.6x); peak 850-hPa wind 16.9 vs 14.1 m/s (median +2.3). Surface-pressure minimum differs little (median 0.9 hPa;
+  the mean is distorted by terrain points). -> the 1.5-deg library flattens the starting vortex's inner structure ~2.6x: a real input defect. Test runs
+  tn-r1-p25-0/1 released to the queue (account 4). [reg: descriptive input check | inputs: patch25_cyc.npz vs libm_cycL2 | fail-5why: n/a]
