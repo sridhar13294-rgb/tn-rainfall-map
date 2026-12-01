@@ -6303,3 +6303,11 @@ running as a separate test) is NOT adopted on its own result unless this check p
   not reached on this half); P3 outliers 2 -> 1; hour-0 offset mean 56 -> 56 km. The 2.6x sharper starting vortex changes the tracks very little.
   Log check: the kernel log keeps only its last 150 lines; every storm in that window printed 'patch25 blended'. The landinit 'no soil water' warning is
   pre-existing (the baseline log has it too). [reg: 1 Dec 22:0x patch25 registration | inputs: tn-r1-p25-0 h0.json vs tn-r1-vo2-0 | fail-5why: pending the 83-storm verdict]
+- 2 Dec 02:58 IST QUICK-6 SEGMENT ANALYSIS (no run; tn-r1-vo2-0/1, real motion vs ERA5 DLM, model motion vs model DLM): two separate failure types.
+  (A) The REAL storm moves far faster than ERA5's own steering, mostly in the first 12 h: Phailin 0-12 h real 5.2 m/s vs ERA5 DLM 2.2 (model DLM 1.5),
+  Nivar 4.0 vs 2.6 (2.4), Hamoon 4.7 vs 1.0 (1.4). The model's steering agrees with ERA5's, so no steered model can follow these; likely best-track centre
+  jumps of weak, re-forming depressions or strong self-propagation. This is the 'fast-flow lag' seen in aggregate.
+  (B) Environment forecast error: Hamoon 36-72 h model DLM 321-7 deg vs ERA5 9-45 deg (the north-east turn of the steering is missed); Giri 48-72 h model
+  DLM 75-91 deg vs ERA5 57-62 deg. Sidr: model DLM 0.8-1.7 m/s vs ERA5 1.8-2.4 (too-weak steering).
+  -> the quick-6 failures are mostly NOT a vortex defect: type A is beyond steering (and matches ECMWF failing the same rule), type B is large-scale
+  forecast skill. [reg: descriptive, no gate | inputs: tn-r1-vo2-0/1, dlm_truth | fail-5why: this line]
