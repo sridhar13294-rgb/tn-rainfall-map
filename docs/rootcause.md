@@ -6254,3 +6254,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   Next 5-why level (registered next): does the dynamical core give the textbook BETA DRIFT for an idealised vortex at rest (literature ~2-3 m/s
   toward the north-west, e.g. Fiorino & Elsberry 1989)? If it does, the start vortex/initial state is named; if not, the dynamical core is named.
   [reg: 1 Dec 17:2x dynamics-vs-physics registration | inputs: tn-r1-dry-0 h0.json, tn-r1-vo2-0 h0.json, dlm_truth | fail-5why: this line]
+- REGISTERED (before the result): IDEALISED BETA-DRIFT test (beta_test.py; rest_test.py base): horizontally uniform standard atmosphere at rest, no moisture,
+  physics OFF, no DFI, one bogus vortex (vmax 60 kt, default bogus profile) at 15N 150E (open Pacific). Track = sea-level-pressure minimum, 6-hourly to 72 h;
+  drift = mean motion over 12-72 h. Reference: beta drift of a TC-like vortex on a resting beta plane is ~1-3 m/s toward the north-west (Chan & Williams
+  1987; Fiorino & Elsberry 1989: ~2.5 m/s). PASS (dynamical core propagates correctly) if drift speed >= 1.0 m/s and heading 270-360 deg (W to N);
+  then the START VORTEX / initial state is named. FAIL if speed < 0.5 m/s or heading outside 225-360 -> the DYNAMICAL CORE is named. Between -> unresolved.
+  Grid T85 (local), with T42 only as a code check. [reg: this line | inputs: n/a | fail-5why: n/a]
