@@ -6298,3 +6298,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   10.2 x 1e-5 /s at 1.5 deg (median ratio 2.6x); peak 850-hPa wind 16.9 vs 14.1 m/s (median +2.3). Surface-pressure minimum differs little (median 0.9 hPa;
   the mean is distorted by terrain points). -> the 1.5-deg library flattens the starting vortex's inner structure ~2.6x: a real input defect. Test runs
   tn-r1-p25-0/1 released to the queue (account 4). [reg: descriptive input check | inputs: patch25_cyc.npz vs libm_cycL2 | fail-5why: n/a]
+- 2 Dec 02:58 IST patch25 FIRST LOOK (tn-r1-p25-0, 42 storms, 0 failed; NOT the verdict, which is on 83) vs the same 42 with the 1.5-deg start (tn-r1-vo2-0):
+  72-h error 337 +- 39 -> 331 +- 35 km; 12-h headings 61 -> 62 %; propagation along own DLM, fast -0.77 +- 0.50 -> -0.93 +- 0.54 m/s (mechanism gate >= -0.2:
+  not reached on this half); P3 outliers 2 -> 1; hour-0 offset mean 56 -> 56 km. The 2.6x sharper starting vortex changes the tracks very little.
+  Log check: the kernel log keeps only its last 150 lines; every storm in that window printed 'patch25 blended'. The landinit 'no soil water' warning is
+  pre-existing (the baseline log has it too). [reg: 1 Dec 22:0x patch25 registration | inputs: tn-r1-p25-0 h0.json vs tn-r1-vo2-0 | fail-5why: pending the 83-storm verdict]
