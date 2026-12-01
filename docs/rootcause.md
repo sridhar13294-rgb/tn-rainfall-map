@@ -6237,3 +6237,12 @@ running as a separate test) is NOT adopted on its own result unless this check p
   convection, BL, drag, radiation). Measure: model propagation along its own DLM in real-fast segments (> 5 m/s). If dry propagation >= 0.0 m/s
   (forward, vs -0.76 with physics), the PHYSICS holds the vortex back -> next split CMT vs BL momentum mixing/drag; if dry stays <= -0.5, the
   DYNAMICS / start vortex is named. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 1 Dec 20:02 IST DAY-10 fa_ltg SCREEN RESULT (tn-d10-ltg-p1, part 1, 18 starts, 0 failed, paired with tn-lcm-wx1): global mslp d10 paired +38.0 +- 16.0 Pa
+  (cand2 +39.5 +- 17.5); z500 d10 +1.2 +- 2.4 m and tropics t850 d10 -0.35 +- 0.05 K PASS. The registered limit was <= +19.8 (half of cand2). Rule 10
+  arithmetic (38.0 - 2 SE = 6.0) would pass it, but the same arithmetic passes cand2 itself (39.5 - 2 SE = 4.5): the screen measures an IMPROVEMENT
+  over cand2 and there is none (-1.5 Pa), so rule 10 is not applied -> FAIL, fa_ltg HELD (no effect, adopts nothing).
+  FAIL-5WHY: (1) why no effect? -> at the sizes involved (l ~ 30 m, K ~ 0.3 m2/s) the free-atmosphere mixing is too weak to replace the smoothing the
+  linear vertical SL interpolation gave; the sharp-vs-LTG difference is real but small in absolute K. (2) so the Day-10 excess is not from missing
+  turbulent mixing; open branches: the cubic interpolation itself (non-damping SL in a model tuned with linear), horizontal diffusion strength.
+  Day-10 stays OPEN; per the user (1 Dec 17:15 "Work on direction") Tracks direction comes first.
+  [reg: 1 Dec 15:4x Day-10 screen registration | inputs: tn-d10-ltg-p1 wx_1.json vs tn-lcm-wx1, cand2 tn-d10-p1 | fail-5why: this line]
