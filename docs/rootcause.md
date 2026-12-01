@@ -6246,3 +6246,11 @@ running as a separate test) is NOT adopted on its own result unless this check p
   turbulent mixing; open branches: the cubic interpolation itself (non-damping SL in a model tuned with linear), horizontal diffusion strength.
   Day-10 stays OPEN; per the user (1 Dec 17:15 "Work on direction") Tracks direction comes first.
   [reg: 1 Dec 15:4x Day-10 screen registration | inputs: tn-d10-ltg-p1 wx_1.json vs tn-lcm-wx1, cand2 tn-d10-p1 | fail-5why: this line]
+- 1 Dec 21:24 IST DYNAMICS-vs-PHYSICS RESULT (tn-r1-dry-0, the same 42 storms, phys_off, 0 failed): model propagation along its own DLM, dry vs full physics:
+  fast (n 46) -0.94 +- 0.70 vs -0.77 +- 0.50; mid (n 87) -0.44 +- 0.32 vs -1.30 +- 0.21; slow (n 66) -0.38 +- 0.56 vs -0.65 +- 0.24 m/s. Rule (fast
+  segments): dry <= -0.5 -> the DYNAMICS / START VORTEX is named for the fast-flow lag (physics not needed for it). Side finding: in mid-speed flow the
+  physics adds ~0.9 m/s of backward drag (difference ~2 SE) - a second, smaller contributor. Caveat: the dry vortex decays without fluxes (72-h error
+  824 km vs 337, headings 49 % vs 61 %), so dry tracks are rough; the left-of-motion drift grows dry (+1.3 m/s fast).
+  Next 5-why level (registered next): does the dynamical core give the textbook BETA DRIFT for an idealised vortex at rest (literature ~2-3 m/s
+  toward the north-west, e.g. Fiorino & Elsberry 1989)? If it does, the start vortex/initial state is named; if not, the dynamical core is named.
+  [reg: 1 Dec 17:2x dynamics-vs-physics registration | inputs: tn-r1-dry-0 h0.json, tn-r1-vo2-0 h0.json, dlm_truth | fail-5why: this line]
