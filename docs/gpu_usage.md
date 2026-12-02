@@ -183,3 +183,9 @@ attempt 7 (19:07Z): Sridhar topped up Rs 40 (shown balance 4,324); relaunch, sam
   Prediction: gate passes; 70-110 s per start (true float32 may be slower than the emulation); P5 base2 d3 u850 within
   0.5 m/s of the T4 value -4.04.
 - Spend so far on E2E: 3 + 12 + 8 + 34 = 57 billed min (~Rs 171 + GST); usable result: speed only.
+
+## 2 Dec 2026 15:42 IST - E2E plan discovery (no GPU, no cost) for an L4 runner
+Sridhar plans a Rs 2,000 recharge. The launch check (balance >= 24 h of the plan) rules out the A100 80 GB (~Rs 4,540) at that balance; the L4 (~Rs 49/h
++ GST, ~Rs 1,180-1,390 for 24 h) fits. Discovery run 46858516482: every E2E API call answered HTTP 401 -> the stored E2E_API_TOKEN (9 Nov) no longer
+authorises. 0 GPU min, nothing billed. Needed from Sridhar: a new API token (and key if regenerated) in GitHub secrets E2E_API_KEY / E2E_API_TOKEN /
+E2E_PROJECT_ID - never in chat. Then: discover -> set the L4 sku_item_price_id in ids.json -> precision gate (one start, day-1 z500 within 0.5 m of T4).
