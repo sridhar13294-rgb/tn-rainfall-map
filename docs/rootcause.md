@@ -6315,3 +6315,5 @@ running as a separate test) is NOT adopted on its own result unless this check p
   until the weekly reset (past resets: Sat 14/15 Nov, Sat 28 Nov -> expected ~Sat 5 Dec). No workaround (rule). tn-r1-p25-1 held off the queue (in the
   scratchpad) and goes first after the reset; the patch25 verdict waits for it (registered on all 83). Account 15 (partner) not yet announced ready.
   [reg: operational note | inputs: Kaggle push response | fail-5why: n/a]
+- 4 Dec 09:43 IST quota test: tn-r1-p25-1 pushed to account 1 -> refused ("Maximum weekly GPU quota of 30.00 hours reached"); no GPU used. Held again for the
+  weekly reset (expected ~Sat 5 Dec). [reg: operational note | inputs: Kaggle push response | fail-5why: n/a]
