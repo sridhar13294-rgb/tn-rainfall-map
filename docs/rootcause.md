@@ -6372,3 +6372,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   it? the gate storms are a mix of both types, so no single cause holds for >= 60 %. (3) consequence for Tracks: part of the quick-6 failure is not
   reachable by any steered model (ECMWF also fails quick-6); the reachable part is the real-propagation share. -> the Tracks gate decision (A keep
   quick-6 / B match ECMWF on the same storms) stays with the user; no gate is relaxed here.
+- 05 Dec 21:42 IST RESULT Day-10 full gate, winds-only cubic (vc_fields uv), parts 0+1+2 (55 starts, 0 failed), paired with tn-lcm-wx0..2: z500 d10 109.2 m
+  (<= 122.6; paired -0.90 +- 1.05 PASS), global mslp d10 paired +10.50 +- 9.26 PASS (all-cubic cand2 on the same 55: +38.73 +- 13.06 FAIL), tropics
+  t850 d10 -0.46 +- 0.03 PASS. Per part all PASS (p0 mslp +10.7, p1 +6.8, p2 +14.0). VERDICT (interim): Day-10 gate PASS on 3 of 4 parts; final
+  needs part 3 (tn-d10-vcuv-p3, account 4 behind tn-d10-vct-p1) and the P5a jets re-check (tn-p5-dyn-vcuv) before adoption.
+  [reg: 25 Nov Day-10 gate (line ~5364) + 5 Dec field-split fix-candidate rule | inputs: tn-d10-vcuv-p0/1/2 wx_*.json vs tn-lcm-wx0/1/2 | fail-5why: n/a (pass so far)]
