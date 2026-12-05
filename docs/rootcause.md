@@ -6360,3 +6360,15 @@ running as a separate test) is NOT adopted on its own result unless this check p
   the ERA5 centre is the 850 hPa relative-vorticity centroid (positive vorticity, within 200 km of the MSLP-v1 centre, after 1-2-1 smoothing, iterated
   3 times). Validity condition, checked first: on segments where best track is within 1 m/s of the DLM, the v2 centre must agree with the best track
   in >= 70 % (better than v1's 61 %); if not, the v2 centre is no better and the test stays unresolved. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 05 Dec 19:14 IST RESULT ANALYSIS-TRACK CHECK v2 (850 hPa vorticity centroid, anavo_truth, same 400 segments): VALIDITY where best track is within 1 m/s of
+  the DLM: 78/112 = 69.6 % (needed >= 70 %; v1 MSLP 60.7 %) -> the validity condition is NOT met (not rounded up). Rule value for information:
+  off-steering segments 53/122 = 43.4 % (between 30 and 60 in any case). Quick-6 0-12 h: Phailin best track 5.2 / analysis 4.4 m/s (agree, real),
+  Hamoon 4.7 / 1.5 (disagree, analysis follows its DLM within 0.5).
+  VERDICT: UNRESOLVED by both v1 (30.3 %) and v2 (43.4 %, validity 69.6 %). Taken together the off-steering early motion is MIXED: about 40 % is
+  present in the ERA5 analysis (a real propagation the model would need) and about 60 % is not (best-track centre definition). Neither side is named;
+  this branch is closed as a measurement (no more centre definitions tried - a third would be fitting the test to the answer).
+  [reg: 5 Dec 18:5x v2 registration | inputs: anavo_truth.json (83 keys), dlm_truth.json, tn-r1-cand1 real tracks | fail-5why: below]
+  FAIL-5WHY: (1) why unresolved? the analysis itself splits: some fast starts are real (Phailin), some are not (Hamoon). (2) why can't one test name
+  it? the gate storms are a mix of both types, so no single cause holds for >= 60 %. (3) consequence for Tracks: part of the quick-6 failure is not
+  reachable by any steered model (ECMWF also fails quick-6); the reachable part is the real-propagation share. -> the Tracks gate decision (A keep
+  quick-6 / B match ECMWF on the same storms) stays with the user; no gate is relaxed here.
