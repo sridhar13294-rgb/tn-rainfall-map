@@ -6392,3 +6392,4 @@ running as a separate test) is NOT adopted on its own result unless this check p
   72-h error 18 km higher on these 18 cases (within 2 SE); "matches ECMWF" means statistically indistinguishable on this sample, not better.
   Quick-6 (old gate) still 0 of 6 - recorded, no longer the gate. [reg: 05 Dec 21:51 gate-B registration (this evening) + 28 Nov 72-h gate + rule 10 |
   inputs: tn-r1-cand2-0/1 h0/h1.json, tigge_tracks.json | fail-5why: n/a (pass)]
+- 05 Dec 22:50 IST USER: Day-10 can complete later; show Michaung, Nivar, Vardah, Gaja tracks in the animation. QUEUED tn-maps4-{michaung,nivar,vardah,gaja}: maps_run.py 5-day T170 on the ADOPTED cand2 (reloc_sub; reloc_vo removed - the 29 Nov Michaung map run used the held reloc_vo 2), storm relocated at the best-track hour-0 position/intensity, account 1. Display only, no gate. [reg: n/a (display) | inputs: libm_cycL2_fields.npz (all 4 starts present) | fail-5why: n/a]
