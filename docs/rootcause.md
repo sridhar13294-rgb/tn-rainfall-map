@@ -6317,3 +6317,12 @@ running as a separate test) is NOT adopted on its own result unless this check p
   [reg: operational note | inputs: Kaggle push response | fail-5why: n/a]
 - 4 Dec 09:43 IST quota test: tn-r1-p25-1 pushed to account 1 -> refused ("Maximum weekly GPU quota of 30.00 hours reached"); no GPU used. Held again for the
   weekly reset (expected ~Sat 5 Dec). [reg: operational note | inputs: Kaggle push response | fail-5why: n/a]
+- 5 Dec 12:29 IST patch25 RESULT, ALL 83 storms (tn-r1-p25-0/1, 0 failed) vs the 1.5-deg start (tn-r1-vo2-0/1, same settings): 72-h error 329 +- 27 -> 330 +- 27 km
+  (median 260 -> 310); 12-h headings within 30 deg 61 -> 62 % (226 -> 232 of 372); quick-6 0 -> 1 of 6 (Titli passes at 29 deg; Sidr 49, Giri 55, Phailin 160,
+  Nivar 135, Hamoon 167 still fail); propagation along own DLM, fast -0.76 -> -1.07 +- 0.38 m/s (mechanism gate >= -0.2: FAIL); P3 70 -> 72 of 83 within +-5 hPa (PASS).
+  VERDICT: Tracks gate FAIL (quick-6 1 of 6 < 5) and mechanism gate FAIL -> patch25 HELD. The 2.6x sharper starting vortex does not change the tracks or the lag.
+  FAIL-5WHY: (1) the start resolution is not the cause of the fast-flow lag -> with dynamics cleared (beta drift and advection tests) and start
+  resolution cleared, the remaining explanation is the one from the quick-6 segment analysis: early real motion beyond ERA5's own steering (best-track
+  centre jumps / self-propagation of weak re-forming depressions) plus large-scale forecast errors later - neither a vortex defect.
+  (2) Phailin, Nivar and Hamoon fail on their FIRST segment (160 / 135 / 0-then-167 deg), where real motion is 2-5x the ERA5 steering.
+  [reg: 1 Dec 22:0x patch25 registration | inputs: tn-r1-p25-0/1 h0/h1.json vs tn-r1-vo2-0/1, dlm_truth | fail-5why: this line]
