@@ -6338,3 +6338,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   ERA5 DLM by >= 2 m/s: if the ERA5 analysis centre's motion is within 1.5 m/s of the best-track motion in >= 60 % of them, the fast motion is REAL in
   the analysis (a model propagation gap, open); if in <= 30 %, the best track moves where the analysed vortex does not (centre jumps / definition),
   i.e. not reachable by a steered model. Between -> unresolved. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 05 Dec 18:36 IST RESULT tn-d10-vcuv-p1 (cubic vertical SL for WINDS only, part 1, 18 starts, 0 failed, paired with tn-lcm-wx1): global mslp d10 +6.78 +- 13.68
+  (cand2 all-cubic +39.5, all-linear -22.1) -> f(uv) = (6.78 + 22.1) / 61.6 = 0.47. z500 d10 -1.77 +- 1.58 PASS, tropics t850 d10 -0.43 +- 0.05 PASS,
+  z500 d5 -3.30, t850 d5 -0.43 (better than lc_mix). Naming waits for tn-d10-vct-p1 (f(uv) 0.47 is between 0.33 and 0.67 on its own).
+  VERDICT: winds-only cubic MEETS the registered fix-candidate rule (mslp d10 +6.78 <= +19.8, z500/t850 within lc_mix + 2 SE, 0 failed) -> goes on to
+  the full Day-10 gate (parts 0, 2, 3 queued: tn-d10-vcuv-p0/p2/p3) and the P5a jets re-check (temperature is now linear, so the tropopause part of the
+  P5a fix may be lost - that is the risk to check, not assumed). [reg: 5 Dec field-split registration | inputs: tn-d10-vcuv-p1 wx_1.json vs tn-lcm-wx1 | fail-5why: n/a (candidate passes this step)]
