@@ -2598,5 +2598,21 @@
   "note": "Tracks: 0.25-deg storm start (patch25), cand2 + reloc_vo 2",
   "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore hind2.py /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_vo2_p25.json 1 2 /kaggle/working/h1.json > /kaggle/working/h1.log 2>&1; tail -6 /kaggle/working/h1.log",
   "at": "2026-12-05T04:12Z"
+ },
+ {
+  "slug": "tn-d10-vct-p1",
+  "inputs": "libm_wx2020L2_fields.npz,wx_truth_2020.npz",
+  "account": "4",
+  "note": "Day-10 field split: cubic vertical SL for t only",
+  "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_vct_d10.json 1 4 /kaggle/working/wx_1.json > /kaggle/working/wx_1.log 2>&1; tail -3 /kaggle/working/wx_1.log",
+  "at": "2026-12-05T10:18Z"
+ },
+ {
+  "slug": "tn-d10-vcuv-p1",
+  "inputs": "libm_wx2020L2_fields.npz,wx_truth_2020.npz",
+  "account": "1",
+  "note": "Day-10 field split: cubic vertical SL for uv only",
+  "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_vcuv_d10.json 1 4 /kaggle/working/wx_1.json > /kaggle/working/wx_1.log 2>&1; tail -3 /kaggle/working/wx_1.log",
+  "at": "2026-12-05T10:19Z"
  }
 ]
