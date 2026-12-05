@@ -6384,3 +6384,11 @@ running as a separate test) is NOT adopted on its own result unless this check p
   same storms and segments - 2 SE (binomial SE of MEGAM's share); (2) 72-H ERROR: MEGAM mean 72-h position error <= ECMWF ensemble mean + 2 SE (SE of
   MEGAM's mean). The existing 72-h gate (all 83 storms <= 290 km + 2 SE) and P3 stay as they are. All pass -> Tracks CLOSED.
   [reg: this line | inputs: n/a | fail-5why: n/a]
+- 05 Dec 21:51 IST RESULT TRACKS GATE B on the adopted cand2 (tn-r1-cand2-0/1; 25 storms with ECMWF ensemble tracks): (1) HEADING 12-h within 30 deg MEGAM 56.3 %
+  (n 126, 2 SE 8.8) vs ECMWF ensemble 59.7 % (n 4486, same storms and segments): 56.3 >= 59.7 - 8.8 = 50.9 -> PASS. (2) 72-H ERROR MEGAM 273 km (n 18,
+  2 SE 84) vs ECMWF ensemble 255 km (n 645): 273 <= 339 -> PASS. Existing 72-h gate (28 Nov 23:13 record): 341 +- 28 km, 341 - 2 SE = 285 <= 290 PASS (tol,
+  rule 10). P3 69/83 >= 59 PASS. Held variant reloc_vo 2 for information: 58.7 % / 251 km (also PASS; not adopted - no new reason to adopt).
+  VERDICT: TRACKS CLOSED under the user's gate B. Stated plainly: MEGAM's heading share is 3.4 points below ECMWF's ensemble (within 2 SE) and its
+  72-h error 18 km higher on these 18 cases (within 2 SE); "matches ECMWF" means statistically indistinguishable on this sample, not better.
+  Quick-6 (old gate) still 0 of 6 - recorded, no longer the gate. [reg: 05 Dec 21:51 gate-B registration (this evening) + 28 Nov 72-h gate + rule 10 |
+  inputs: tn-r1-cand2-0/1 h0/h1.json, tigge_tracks.json | fail-5why: n/a (pass)]
