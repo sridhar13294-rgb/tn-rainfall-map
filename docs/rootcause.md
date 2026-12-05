@@ -6344,3 +6344,4 @@ running as a separate test) is NOT adopted on its own result unless this check p
   VERDICT: winds-only cubic MEETS the registered fix-candidate rule (mslp d10 +6.78 <= +19.8, z500/t850 within lc_mix + 2 SE, 0 failed) -> goes on to
   the full Day-10 gate (parts 0, 2, 3 queued: tn-d10-vcuv-p0/p2/p3) and the P5a jets re-check (temperature is now linear, so the tropopause part of the
   P5a fix may be lost - that is the risk to check, not assumed). [reg: 5 Dec field-split registration | inputs: tn-d10-vcuv-p1 wx_1.json vs tn-lcm-wx1 | fail-5why: n/a (candidate passes this step)]
+- 05 Dec 18:37 IST QUEUED tn-p5-dyn-vcuv: the 28 Nov P5a job (p5_geo.py, 12 starts, T170) on cand2 + vc_fields uv, judged by the same registered P5a rule (no jet feature with >= 7 same-sign failures on days 1-5). [reg: 28 Nov 07:1x P5a registration | inputs: same starts/library as tn-p5-dyn-cand2 | fail-5why: n/a]

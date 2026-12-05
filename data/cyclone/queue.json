@@ -19,5 +19,12 @@
   "account": "4",
   "note": "Day-10 full gate: winds-only cubic (fix candidate)",
   "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_vcuv_d10.json 3 4 /kaggle/working/wx_3.json > /kaggle/working/wx_3.log 2>&1; tail -3 /kaggle/working/wx_3.log"
+ },
+ {
+  "slug": "tn-p5-dyn-vcuv",
+  "inputs": "libm_wx2020_fields.npz,wx_truth_2020.npz",
+  "account": "1",
+  "note": "P5a jets re-check on winds-only cubic",
+  "cmd": "VARS=\"u200,v200,z500,u850,rain24\" WIN=\"-90,90,0,360\" NDAY=10 PERSTART=1 GR=T170 ONLY=\"cfg\" VAR_CFG=../../../data/cyclone/kaggle_cfg/cand2_vcuv.json STRIDE=1 OUT=/kaggle/working/p5_dyn_vcuv.json XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore p5_geo.py /kaggle/working/libm_wx2020_fields.npz /kaggle/working/wx_truth_2020.npz 12 > /kaggle/working/p5_dyn_vcuv.log 2>&1; tail -4 /kaggle/working/p5_dyn_vcuv.log"
  }
 ]
