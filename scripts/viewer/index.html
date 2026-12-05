@@ -104,7 +104,7 @@ table.idx td.cape { color: #c0392b; } table.idx td.cin { color: #2c4fc4; }
 <div class="wrap">
   <nav class="rail" id="rail" aria-label="Products"></nav>
   <section class="main">
-    <div class="pick"><select id="selProd" aria-label="Product"></select><select id="selReg" aria-label="Region"></select></div>
+    <div class="pick"><select id="selProd" aria-label="Product"></select><select id="selReg" aria-label="Region"></select><select id="selStorm" aria-label="Storm" hidden></select></div>
     <div class="regions" id="regions" role="group" aria-label="Region"></div>
     <div class="card">
       <div class="cap"><span><b id="ttl">—</b><br><span class="sub" id="valid">—</span></span><span class="sub" id="lead2"></span></div>
@@ -188,7 +188,7 @@ syncUI();
 async function getField(name) {
   if (cache[name]) return cache[name];
   const m = meta.fields[name]; if (!m) return null;
-  const blob = await (await fetch(`data/field_${name}.png`)).blob(); const bmp = await createImageBitmap(blob, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
+  const blob = await (await fetch(`${DB}field_${name}.png`)).blob(); const bmp = await createImageBitmap(blob, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
   const oc = document.createElement('canvas'); oc.width = bmp.width; oc.height = bmp.height; const ox = oc.getContext('2d', {willReadFrequently: true}); ox.drawImage(bmp, 0, 0);
   const px = ox.getImageData(0, 0, bmp.width, bmp.height).data; const n = bmp.width * bmp.height; const out = new Float32Array(n);
   if (m.bits === 16) for (let i = 0; i < n; i++) out[i] = m.offset + m.scale * (px[i * 4] * 256 + px[i * 4 + 1]);
@@ -342,7 +342,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', d
 const SND = {cache: {}, pt: null};
 async function sndField(name) {
   if (SND.cache[name]) return SND.cache[name]; const m = meta.snd.fields[name];
-  const blob = await (await fetch(`data/snd_${name}.png`)).blob(); const bmp = await createImageBitmap(blob, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
+  const blob = await (await fetch(`${DB}snd_${name}.png`)).blob(); const bmp = await createImageBitmap(blob, {colorSpaceConversion: 'none', premultiplyAlpha: 'none'});
   const oc = document.createElement('canvas'); oc.width = bmp.width; oc.height = bmp.height; const ox = oc.getContext('2d', {willReadFrequently: true}); ox.drawImage(bmp, 0, 0);
   const px = ox.getImageData(0, 0, bmp.width, bmp.height).data, n = bmp.width * bmp.height, out = new Float32Array(n);
   for (let i = 0; i < n; i++) out[i] = m.offset + m.scale * (px[i * 4] * 256 + px[i * 4 + 1]);
@@ -450,11 +450,17 @@ $('sndwrap').addEventListener('click', e => { if (e.target === $('sndwrap')) $('
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('sndwrap').hidden = true; });
 $('sprev').onclick = () => { setT(ti - 1); drawSounding(); }; $('snext').onclick = () => { setT(ti + 1); drawSounding(); };
 // ---------- boot ----------
+// 5 Dec: several forecasts in one page. Optional data/storms.json = [{id, label}]; each forecast lives in data/<id>/, chosen by #<id>.
+let DB = 'data/';
 (async () => {
   try {
-    meta = await (await fetch('data/meta.json')).json(); LAT = meta.lat; NLAT = meta.nlat; NLON = meta.nlon; LON0 = meta.lon0; DLON = meta.dlon; PLANE = NLAT * NLON;
+    try { const sr = await fetch('data/storms.json'); if (sr.ok) { const SS = await sr.json(); const want = location.hash.slice(1); const cur = SS.find(x => x.id === want) || SS[0];
+      DB = `data/${cur.id}/`; const sel = $('selStorm'); sel.innerHTML = SS.map(x => `<option value="${x.id}"${x.id === cur.id ? ' selected' : ''}>${x.label}</option>`).join(''); sel.hidden = false;
+      sel.onchange = () => { location.hash = sel.value; location.reload(); };
+      window.addEventListener('hashchange', () => { if (location.hash.slice(1) !== cur.id && SS.some(x => x.id === location.hash.slice(1))) location.reload(); }); } } catch (e) { DB = 'data/'; }
+    meta = await (await fetch(`${DB}meta.json`)).json(); LAT = meta.lat; NLAT = meta.nlat; NLON = meta.nlon; LON0 = meta.lon0; DLON = meta.dlon; PLANE = NLAT * NLON;
     try { borders = await (await fetch('data/borders.json')).json(); } catch (e) { borders = null; }
-    try { const tr = await fetch('data/track.json'); track = tr.ok ? await tr.json() : null; } catch (e) { track = null; }
+    try { const tr = await fetch(`${DB}track.json`); track = tr.ok ? await tr.json() : null; } catch (e) { track = null; }
     if (track && track.region) { const rr = R.find(x => x.id === track.region); if (rr) { reg = rr; if (typeof syncUI === 'function') syncUI(); } }
     $('hour').max = meta.hours.length - 1; const init = new Date(meta.init.replace(/T(\d\d)$/, 'T$1:00:00Z'));
     $('runline').textContent = `Run ${String(init.getUTCHours()).padStart(2, '0')}z ${fmt(init)} · ${meta.grid} · ${meta.hours[meta.hours.length - 1] / 24} days`;
