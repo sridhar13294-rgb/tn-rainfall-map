@@ -1,6 +1,6 @@
-tn-d10-vcuv-p0
+tn-d10-vcuv-p2
 libm_wx2020L2_fields.npz,wx_truth_2020.npz
-XLA_FLAGS="--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_vcuv_d10.json 0 4 /kaggle/working/wx_0.json > /kaggle/working/wx_0.log 2>&1; tail -3 /kaggle/working/wx_0.log
+XLA_FLAGS="--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_vcuv_d10.json 2 4 /kaggle/working/wx_2.json > /kaggle/working/wx_2.log 2>&1; tail -3 /kaggle/working/wx_2.log
 NvidiaTeslaT4
 1
-#Day-10 full gate: winds-only cubic (fix candidate) 2026-12-05T13:15Z
+#Day-10 full gate: winds-only cubic (fix candidate) 2026-12-05T13:16Z
