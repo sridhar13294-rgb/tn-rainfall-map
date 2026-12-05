@@ -6332,3 +6332,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   If f(uv) >= 0.67 and f(t) <= 0.33 -> the WIND interpolation is named; the reverse -> temperature named; otherwise shared/unresolved.
   Fix candidate: a variant with mslp d10 excess <= +19.8 (half of cand2), z500 d10 and tropics t850 d10 within lc_mix + 2 SE and 0 failed starts goes on to
   the full Day-10 gate and the P5a jets re-check (P5a closed because of cubic T at the tropopause). [reg: this line | inputs: n/a | fail-5why: n/a]
+- 5 Dec 18:34 IST USER: "Work hard".
+- REGISTERED (before the result): ANALYSIS-TRACK CHECK of the early fast motion (no GPU). ERA5 sea-level-pressure minimum (0.25 deg, within 300 km of the
+  best-track position, sub-grid) at 0/12/24/36/48/60/72 h for all 83 storms (anatrk truth). For segments where the real (best-track) motion exceeds the
+  ERA5 DLM by >= 2 m/s: if the ERA5 analysis centre's motion is within 1.5 m/s of the best-track motion in >= 60 % of them, the fast motion is REAL in
+  the analysis (a model propagation gap, open); if in <= 30 %, the best track moves where the analysed vortex does not (centre jumps / definition),
+  i.e. not reachable by a steered model. Between -> unresolved. [reg: this line | inputs: n/a | fail-5why: n/a]
