@@ -6346,3 +6346,17 @@ running as a separate test) is NOT adopted on its own result unless this check p
   P5a fix may be lost - that is the risk to check, not assumed). [reg: 5 Dec field-split registration | inputs: tn-d10-vcuv-p1 wx_1.json vs tn-lcm-wx1 | fail-5why: n/a (candidate passes this step)]
 - 05 Dec 18:37 IST QUEUED tn-p5-dyn-vcuv: the 28 Nov P5a job (p5_geo.py, 12 starts, T170) on cand2 + vc_fields uv, judged by the same registered P5a rule (no jet feature with >= 7 same-sign failures on days 1-5). [reg: 28 Nov 07:1x P5a registration | inputs: same starts/library as tn-p5-dyn-cand2 | fail-5why: n/a]
 - 05 Dec 18:39 IST anatrk truth fetch: all storms processed but the JSON write failed (numpy float32 from the sub-grid step is not JSON-serialisable; my bug) -> file truncated. Fixed (float()) and re-fetched; check unchanged. [reg: 5 Dec 18:3x analysis-track registration | inputs: anatrk_truth.json truncated (43 bytes) | fail-5why: input bug, not a result]
+- 05 Dec 18:43 IST RESULT ANALYSIS-TRACK CHECK (anatrk_truth, 82 storms with all inputs, 400 twelve-hour segments 0-72 h): segments where the best-track motion
+  differs from the ERA5 DLM by >= 2 m/s: n 122; the ERA5 MSLP-minimum centre moves within 1.5 m/s of the best track in 37/122 = 30.3 % (registered:
+  >= 60 % real, <= 30 % centre jumps). Information (not in the rule): where the best track is within 1 m/s of the DLM (n 112) the analysis centre
+  agrees 60.7 %; 0-12 h only, fast segments: 35 %. Hamoon 0-12 h: best track 4.7 m/s, analysis centre 0.5 m/s (DLM within 0.5 of the analysis).
+  VERDICT: 30.3 % is above the 30 % line -> UNRESOLVED by the registered rule (not rounded down). The pattern (agreement halves when the best track
+  runs off its steering) leans to centre jumps, but that is not a naming. [reg: 5 Dec 18:3x analysis-track registration | inputs: anatrk_truth.json
+  (83 keys, fixed write), dlm_truth.json, tn-r1-cand1 real tracks | fail-5why: below]
+  FAIL-5WHY: (1) why unresolved? 30.3 % sits on the line. (2) why so close? the reference agreement is only 61 % even where best track and steering
+  agree -> the MSLP minimum is a noisy centre (0.25 deg, weak depressions, flat pressure fields, terrain reduction near coasts). (3) why noisy? MSLP
+  minimum is a single grid point of a broad field; the vortex centre is better defined by low-level vorticity. -> fix the INPUT, not the rule.
+- REGISTERED (before the result): ANALYSIS-TRACK CHECK v2 = same segments, same rule (>= 60 % real / <= 30 % centre jumps / between unresolved), but
+  the ERA5 centre is the 850 hPa relative-vorticity centroid (positive vorticity, within 200 km of the MSLP-v1 centre, after 1-2-1 smoothing, iterated
+  3 times). Validity condition, checked first: on segments where best track is within 1 m/s of the DLM, the v2 centre must agree with the best track
+  in >= 70 % (better than v1's 61 %); if not, the v2 centre is no better and the test stays unresolved. [reg: this line | inputs: n/a | fail-5why: n/a]
