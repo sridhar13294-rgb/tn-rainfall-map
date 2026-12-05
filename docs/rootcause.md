@@ -6326,3 +6326,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   centre jumps / self-propagation of weak re-forming depressions) plus large-scale forecast errors later - neither a vortex defect.
   (2) Phailin, Nivar and Hamoon fail on their FIRST segment (160 / 135 / 0-then-167 deg), where real motion is 2-5x the ERA5 steering.
   [reg: 1 Dec 22:0x patch25 registration | inputs: tn-r1-p25-0/1 h0/h1.json vs tn-r1-vo2-0/1, dlm_truth | fail-5why: this line]
+- REGISTERED (before the result): DAY-10 FIELD SPLIT of the sl_vcubic excess (option vc_fields, mm2; T42 smoke: none/t/uv all run and differ).
+  tn-d10-vct-p1 = cand2 with cubic vertical SL for TEMPERATURE only (winds + tracers linear); tn-d10-vcuv-p1 = cubic for WINDS only. Part 1, 18 starts,
+  paired with tn-lcm-wx1, as tn-d10-p1 (all cubic, global mslp d10 +39.5) and tn-d10-sst-p1 (all linear, -22.1). Excess fraction f = (X + 22.1) / 61.6.
+  If f(uv) >= 0.67 and f(t) <= 0.33 -> the WIND interpolation is named; the reverse -> temperature named; otherwise shared/unresolved.
+  Fix candidate: a variant with mslp d10 excess <= +19.8 (half of cand2), z500 d10 and tropics t850 d10 within lc_mix + 2 SE and 0 failed starts goes on to
+  the full Day-10 gate and the P5a jets re-check (P5a closed because of cubic T at the tropopause). [reg: this line | inputs: n/a | fail-5why: n/a]

@@ -1388,6 +1388,19 @@ class Model:
         self.eq = (primitive_equations.SemiLagrangianPrimitiveEquationsHybrid if self.hyb else primitive_equations.SemiLagrangianPrimitiveEquations)(self.ref_t, self.oro, self.coords_dyn, self.ps, humidity_key='specific_humidity',
                                                                        monotone_tracers=True, nodal_tracers=self.trkeys(), departure_iterations=int(self.S.get('sl_iter', 1)), monotone_dynamics=bool(self.S.get('mono', True)),
                                                                        **({'vertical_interpolation_order': 'cubic'} if self.S.get('sl_vcubic', 0) > 0 else {}))   # sl_vcubic (5 Nov 23:00): cubic vertical SL interpolation (Dinosaur default linear smears the tropopause: +1.5 K/day physics-off)
+        _vc = str(self.S.get('vc_fields', '') or '')
+        if self.S.get('sl_vcubic', 0) > 0 and _vc in ('t', 'uv'):
+            # vc_fields (5 Dec, Day-10 5-why): cubic vertical SL interpolation for ONE field group only, linear for the rest. sl_vcubic was brought in
+            # for the tropopause TEMPERATURE (5 Nov); the Day-10 excess may come from cubic on the WINDS. 't': temperature cubic, winds + tracers linear;
+            # 'uv': winds cubic, temperature + tracers linear. Dinosaur moves winds (transport_wind) and T (transport_scalar with
+            # limiter_bound_reference) in separate calls, so the order is overridden per call. Process-wide (one variant per job).
+            _sl = primitive_equations.semi_lagrangian
+            _tw = getattr(_sl, '_orig_transport_wind', _sl.transport_wind); _ts = getattr(_sl, '_orig_transport_scalar', _sl.transport_scalar)
+            _sl._orig_transport_wind, _sl._orig_transport_scalar = _tw, _ts
+            _wo = 'cubic' if _vc == 'uv' else 'linear'; _to = 'cubic' if _vc == 't' else 'linear'
+            def _tw2(*a, **k): k['vertical_order'] = _wo; return _tw(*a, **k)
+            def _ts2(*a, **k): k['vertical_order'] = (_to if 'limiter_bound_reference' in k else 'linear'); return _ts(*a, **k)
+            _sl.transport_wind, _sl.transport_scalar = _tw2, _ts2
         cl = hor.cos_lat
         class Phys(time_integration.ExplicitODE):
             def explicit_terms(self_, state):
