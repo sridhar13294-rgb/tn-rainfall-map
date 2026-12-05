@@ -6377,3 +6377,10 @@ running as a separate test) is NOT adopted on its own result unless this check p
   t850 d10 -0.46 +- 0.03 PASS. Per part all PASS (p0 mslp +10.7, p1 +6.8, p2 +14.0). VERDICT (interim): Day-10 gate PASS on 3 of 4 parts; final
   needs part 3 (tn-d10-vcuv-p3, account 4 behind tn-d10-vct-p1) and the P5a jets re-check (tn-p5-dyn-vcuv) before adoption.
   [reg: 25 Nov Day-10 gate (line ~5364) + 5 Dec field-split fix-candidate rule | inputs: tn-d10-vcuv-p0/1/2 wx_*.json vs tn-lcm-wx0/1/2 | fail-5why: n/a (pass so far)]
+- 05 Dec 21:51 IST USER: "Choose be" (Tracks gate option B, after my explanation of A = keep quick-6, B = match ECMWF on the same storms).
+- REGISTERED (before the result) TRACKS GATE B, replacing quick-6 only (user decision). On every storm with ECMWF ensemble tracks (tigge_tracks.json,
+  lag-aligned) and a MEGAM start, judged on the ADOPTED candidate cand2 (tn-r1-cand2-0/1; the 30 Nov 60 % figure was the held reloc_vo 2 variant and
+  does not count): (1) HEADING: MEGAM share of 12-h segments (0-72 h) whose heading is within 30 deg of the best track >= ECMWF ensemble share on the
+  same storms and segments - 2 SE (binomial SE of MEGAM's share); (2) 72-H ERROR: MEGAM mean 72-h position error <= ECMWF ensemble mean + 2 SE (SE of
+  MEGAM's mean). The existing 72-h gate (all 83 storms <= 290 km + 2 SE) and P3 stay as they are. All pass -> Tracks CLOSED.
+  [reg: this line | inputs: n/a | fail-5why: n/a]
