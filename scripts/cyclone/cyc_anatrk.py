@@ -22,6 +22,6 @@ for r in rows:
                     off = 0.5 * (a - c) / den * 0.25
                     if ax == 0: cla -= off
                     else: clo += off
-        res.append((h, round(cla, 3), round(clo, 3), round(float(P[i, j]) / 100, 1)))
+        res.append((h, round(float(cla), 3), round(float(clo), 3), round(float(P[i, j]) / 100, 1)))
     out[r['name'] + '|' + r['t0']] = res; print(r['name'], r['t0'], len(res), flush=True)
 os.makedirs('data/cyclone/wx', exist_ok=True); json.dump(out, open('data/cyclone/wx/anatrk_truth.json', 'w'), indent=1)
