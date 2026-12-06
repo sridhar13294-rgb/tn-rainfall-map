@@ -6449,3 +6449,14 @@ running as a separate test) is NOT adopted on its own result unless this check p
   server load; retry). First probe failed on my side (h5py missing; netcdf4 output) - fixed with netcdf3. Coverage gap to check: GOFS 3.1 ends 2024-09, so
   Fengal (Nov 2024) and Ditwah (Nov 2025) need the successor ESPC-D. Next: cyc_ocean_hycom.py writes the analysed start (same format as ocean_clim.npz) for
   every storm/exam start. [reg: n/a (data availability) | inputs: data/cyclone/wx/hycom_probe.json | fail-5why: n/a]
+- 06 Dec 23:27 IST S2-1 start-state comparison (HYCOM analysis vs WOA month, Bay 5-22N 80-95E, 4 storm starts): Bay means close (T50 within 0.5 K, T100 within 0.9 K), but
+  local T100 differences -5.5 to +4.1 K (eddies), mixed layer 45-50 vs 61 m for the December starts (Michaung, Vardah), surface 0.6-0.7 psu saltier. Information.
+  CORRECTION (my error, 23:3x message): Stage 1 runs are not fixed-SST - with no ocean file the model uses the old slab (wind stirring cools, relaxing back to the
+  start SST over 5 days, at most 5 K). [reg: n/a (record) | inputs: ocean_ana_*.npz vs ocean_clim.npz | fail-5why: n/a]
+- REGISTERED (before any result) - S2-3 SCORING DETAILS: 7 storms Nivar 2020-11-22T06, Michaung 2023-12-01T00, Vardah 2016-12-06T06, Burevi 2020-11-29T18,
+  Ockhi 2017-11-28T18, Fengal 2024-11-23T18, Ditwah 2025-11-26T18 (library starts, storm relocated at the best-track hour-0 point, adopted cand2 settings, T170),
+  7-day runs (168 h). Truth: ERA5 SST from the era5-cases files, change from the start time to +168 h (nearest 6-hourly times), 0.5 deg. Model SST change
+  interpolated to the same 0.5 deg points. Scored on Bay sea points 5-23N 77-95E where ERA5 cools by more than 1 K (the wake mask, taken from ERA5).
+  Value = mean over all 7 storms of the model's mean change on the mask vs ERA5's mean change on the mask. PASS if the model value is within 30 % of ERA5.
+  Runs: (C) Stage 2 ocean = ocean3d 'rgo' + ocean_ana (HYCOM start) + ocean_clim outside - the gated one; for information only: (A) cand2 as adopted (slab)
+  and (B) column ocean from WOA. One variant per Kaggle job. [reg: this line | inputs: n/a | fail-5why: n/a]
