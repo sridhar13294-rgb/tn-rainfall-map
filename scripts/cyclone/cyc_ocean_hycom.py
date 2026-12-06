@@ -12,8 +12,19 @@ EXP = [('GLBy0.08/expt_93.0', '2018-12-04', '2024-09-05'), ('GLBv0.08/expt_93.0'
        ('GLBv0.08/expt_92.9', '2017-06-01', '2018-01-01'), ('GLBv0.08/expt_92.8', '2017-02-01', '2017-06-01'),
        ('GLBv0.08/expt_57.7', '2017-01-01', '2017-02-01'), ('GLBv0.08/expt_57.2', '2016-05-01', '2017-01-01'),
        ('GLBv0.08/expt_56.3', '2014-07-01', '2016-05-01'), ('ESPC-D-V02/t3z', '2024-08-10', '2030-01-01')]
+def _get(u):
+    for k in range(3):
+        try: return xr.open_dataset(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'megam'}), timeout=900).read()))
+        except Exception as x:
+            err = x; print(' retry', k, repr(x)[:120], flush=True); time.sleep(60 * (k + 1))
+    raise err
 def fetch(ex, t):
     s, n, w, e = BOX
+    if ex.startswith('ESPC-D-V02'):                                # 6 Dec: ESPC-D (HYCOM after Aug 2024) keeps T and S in separate yearly datasets
+        q = f'?north={n + 1}&west={w - 1}&east={e + 1}&south={s - 1}&disableProjSubset=on&horizStride=3&time={t}:00:00Z&vertCoord=&accept=netcdf'
+        dT = _get(f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/t3z/{t[:4]}{q}&var=water_temp')
+        dS = _get(f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/s3z/{t[:4]}{q}&var=salinity')
+        return xr.merge([dT[['water_temp']], dS[['salinity']]], compat='override', join='override')
     u = (f'https://ncss.hycom.org/thredds/ncss/{ex}?var=water_temp&var=salinity&north={n + 1}&west={w - 1}&east={e + 1}&south={s - 1}'
          f'&disableProjSubset=on&horizStride=3&time={t}:00:00Z&vertCoord=&accept=netcdf')
     for k in range(3):
