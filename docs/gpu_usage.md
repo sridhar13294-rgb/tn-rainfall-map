@@ -189,3 +189,4 @@ Sridhar plans a Rs 2,000 recharge. The launch check (balance >= 24 h of the plan
 + GST, ~Rs 1,180-1,390 for 24 h) fits. Discovery run 46858516482: every E2E API call answered HTTP 401 -> the stored E2E_API_TOKEN (9 Nov) no longer
 authorises. 0 GPU min, nothing billed. Needed from Sridhar: a new API token (and key if regenerated) in GitHub secrets E2E_API_KEY / E2E_API_TOKEN /
 E2E_PROJECT_ID - never in chat. Then: discover -> set the L4 sku_item_price_id in ids.json -> precision gate (one start, day-1 z500 within 0.5 m of T4).
+| 06 Dec 19:36 | tn-d10-vct-p3 (T-only Day-10 part 3; T-only held after its P5a fail at 18:20 - result can no longer change a decision; already running on account 4, cannot cancel) | ~1.2 | - |
