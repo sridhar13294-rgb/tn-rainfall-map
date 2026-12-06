@@ -1662,7 +1662,8 @@ class Model:
             if 'tx' in cr: ex.update(tx=cr['tx'], ty=cr['ty'], fsta=cr['fsta'], staba=cr['staba'], txn=cr['txn'], zmo=cr['zmo'], wsta=cr['wsta'])
             return dict(**ex, z500=to_p(phi, lp, 50000.0) / G, t850=t850, mslp=mslp, rain=cr['rain'], t2=t2, t2_old=T[-1] + 0.0065 * (z1 - 2.0),
                         u850=to_p(u, lp, 85000.0), v850=to_p(v, lp, 85000.0), u200=to_p(u, lp, 20000.0), v200=to_p(v, lp, 20000.0),
-                        **(self._map_extras(state, T, u, v, ps, lp, phi, to_p) if self.S.get('map_out') else {}))
+                        **(self._map_extras(state, T, u, v, ps, lp, phi, to_p) if self.S.get('map_out') else {}),
+                        **({'sst': cr['sst']} if self.S.get('map_out') else {}))                       # stage 2 (6 Dec): SST for the cold-wake test
         inner = int(round(every_h * 3600 / self.dt_s)); outer = int(hours // every_h)
         def one(c, _):
             st, cr = c; self._carry = cr; st2 = self.step(st); cr2 = self.surface(st2, cr); st2, cr2 = self.cloud_apply(st2, cr2); return (st2, cr2), None
