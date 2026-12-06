@@ -6393,3 +6393,10 @@ running as a separate test) is NOT adopted on its own result unless this check p
   Quick-6 (old gate) still 0 of 6 - recorded, no longer the gate. [reg: 05 Dec 21:51 gate-B registration (this evening) + 28 Nov 72-h gate + rule 10 |
   inputs: tn-r1-cand2-0/1 h0/h1.json, tigge_tracks.json | fail-5why: n/a (pass)]
 - 05 Dec 22:50 IST USER: Day-10 can complete later; show Michaung, Nivar, Vardah, Gaja tracks in the animation. QUEUED tn-maps4-{michaung,nivar,vardah,gaja}: maps_run.py 5-day T170 on the ADOPTED cand2 (reloc_sub; reloc_vo removed - the 29 Nov Michaung map run used the held reloc_vo 2), storm relocated at the best-track hour-0 position/intensity, account 1. Display only, no gate. [reg: n/a (display) | inputs: libm_cycL2_fields.npz (all 4 starts present) | fail-5why: n/a]
+- 06 Dec 05:38 IST RESULT tn-d10-vct-p1 (cubic vertical SL for TEMPERATURE only, part 1, 18 starts, 0 failed, paired with tn-lcm-wx1): global mslp d10 -28.26 +- 15.28
+  -> f(t) = (-28.26 + 22.1) / 61.6 = -0.10; z500 d10 -5.81 +- 1.96 PASS, tropics t850 d10 -0.42 +- 0.05 PASS; d5: z500 -8.16, mslp -44.1, t850 -0.38.
+  NAMING: f(uv) 0.47 (< 0.67) and f(t) -0.10 -> neither rule branch -> SHARED / UNRESOLVED as registered: the excess needs both cubic (non-additive;
+  0.47 + -0.10 = 0.37, not 1). FIX CANDIDATE: T-only meets the rule (mslp d10 -28.3 <= +19.8, z500/t850 within lc_mix + 2 SE, 0 failed) -> goes on to the
+  full Day-10 gate (tn-d10-vct-p0/p2/p3 queued) and the P5a re-check (tn-p5-dyn-vct). [reg: 5 Dec field-split registration | inputs: tn-d10-vct-p1 wx_1.json vs tn-lcm-wx1 | fail-5why: n/a]
+- REGISTERED (before the results): CHOICE between the two Day-10 fix candidates. If both pass the full Day-10 gate (4 parts pooled) and the P5a rule, adopt the
+  one with the lower pooled global mslp d10 paired value; if only one passes, adopt that one; if neither passes P5a, Day-10 stays open. [reg: this line | inputs: n/a | fail-5why: n/a]
