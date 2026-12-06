@@ -21,7 +21,7 @@ Method rules apply (docs/method_rules.md): register each test before its result,
    crude fluxes) plus point 1.
 3. Coastal upwelling squeezed into one grid cell south of Sri Lanka (up to -4 to -5.6 K).
 
-## Items and DRAFT gates (for the user to approve; nothing is scored before approval)
+## Items and gates (APPROVED by the user 6 Dec, "Approve as drafted"; registered)
 - S2-1 Ocean start from a daily analysis for past dates (HYCOM GOFS 3.x, open THREDDS, no account; fallback GLORYS12 if the user
   opens a Copernicus Marine account). Gate: start-state mixed-layer depth and 0-50 m heat content closer to the analysis than WOA on
   the storm cases (trivially true) AND the cold-wake test (S2-3) improves.

@@ -6443,3 +6443,4 @@ running as a separate test) is NOT adopted on its own result unless this check p
   never written up): tn-oc-jaxspin - rgo under JAX 0.057 s/model day global, numpy=jax within 0.02 K; Veros 2 deg spun up 2017-01 -> 2019-05: monsoon
   2019 corr 0.866 / RMS-anom 0.897, not better than the 2-month spin-up (0.871 / 0.836) -> Veros parked. [reg: n/a (record) | inputs: tn-oc-jaxspin
   ocean_jax.json, veros_spin.json | fail-5why: n/a]
+- 06 Dec 22:45 IST USER approved the Stage 2 gates as drafted. REGISTERED (before any result): S2-1 .. S2-5 and the adoption rule exactly as written in docs/stage2_plan.md (6 Dec). [reg: docs/stage2_plan.md 'Items and gates' | inputs: n/a | fail-5why: n/a]
