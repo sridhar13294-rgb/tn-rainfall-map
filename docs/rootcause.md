@@ -6423,3 +6423,10 @@ running as a separate test) is NOT adopted on its own result unless this check p
   FAIL-5WHY: (1) why does neither split work? both effects (jet speed kept, mslp d10 excess) need the pair together. (2) where do they live? the jet is an upper-air
   feature (200-300 hPa, near the tropopause); mslp is a surface field driven mostly by the lower troposphere. (3) so the split that can separate them is by HEIGHT, not
   by FIELD: cubic (winds + T) in the upper levels, linear below. -> next registered test (below).
+- 06 Dec 18:22 IST NOTE (confound, stated): in both field-split runs (vc_fields t and uv) humidity and the other tracers were ALSO switched to linear (cand2 moves them
+  cubic). So "winds-only" and "T-only" each changed two things. The height split below has no such confound: every call cand2 makes cubic is blended by height.
+- REGISTERED (before any result): HEIGHT SPLIT vc_top 0.35 on cand2: every vertical SL interpolation cand2 does cubic is done cubic above sigma 0.30, linear below
+  sigma 0.40, linear ramp between (jet cores and tropopause cubic; lower troposphere linear). Screen run in parallel: Day-10 part 1 (tn-d10-vctop-p1) AND P5a
+  (tn-p5-dyn-vctop). FIX CANDIDATE if part 1 mslp d10 paired <= +19.8, z500 and tropics t850 d10 within lc_mix + 2 SE, 0 failed starts, AND P5a passes (no jet
+  feature with >= 7 same-sign failures on days 1-5). Then parts 0, 2, 3; all pass -> adopt (adoption rule), Day-10 CLOSED. P5a fail -> HELD; mslp fail -> HELD.
+  [reg: this line | inputs: n/a | fail-5why: n/a]

@@ -1401,6 +1401,25 @@ class Model:
             def _tw2(*a, **k): k['vertical_order'] = _wo; return _tw(*a, **k)
             def _ts2(*a, **k): k['vertical_order'] = (_to if 'limiter_bound_reference' in k else 'linear'); return _ts(*a, **k)
             _sl.transport_wind, _sl.transport_scalar = _tw2, _ts2
+        _vt = float(self.S.get('vc_top', 0) or 0)
+        if self.S.get('sl_vcubic', 0) > 0 and _vt > 0 and _vc not in ('t', 'uv'):
+            # vc_top (6 Dec, Day-10 5-why): split by HEIGHT. Every call that cand2 makes cubic is done both ways and blended by sigma: cubic above
+            # sigma = vc_top - 0.05, linear below vc_top + 0.05, linear ramp between (jet + tropopause cubic, lower troposphere linear). Process-wide.
+            _sl = primitive_equations.semi_lagrangian
+            _tw = getattr(_sl, '_orig_transport_wind', _sl.transport_wind); _ts = getattr(_sl, '_orig_transport_scalar', _sl.transport_scalar)
+            _sl._orig_transport_wind, _sl._orig_transport_scalar = _tw, _ts
+            _sg = np.asarray(self.coords_dyn.vertical.centers, dtype=float)
+            _wt = jnp.asarray(np.clip((_vt + 0.05 - _sg) / 0.1, 0.0, 1.0), dtype=jnp.float32)
+            def _bl(c, l): w = _wt.reshape((-1,) + (1,) * (c.ndim - 1)); return w * c + (1 - w) * l
+            def _tw3(*a, **k):
+                if k.get('vertical_order', 'linear') != 'cubic': return _tw(*a, **k)
+                kc = dict(k, vertical_order='cubic'); kl = dict(k, vertical_order='linear'); uc, vc_ = _tw(*a, **kc); ul, vl = _tw(*a, **kl)
+                return _bl(uc, ul), _bl(vc_, vl)
+            def _ts3(*a, **k):
+                if k.get('vertical_order', 'linear') != 'cubic': return _ts(*a, **k)
+                return _bl(_ts(*a, **dict(k, vertical_order='cubic')), _ts(*a, **dict(k, vertical_order='linear')))
+            _sl.transport_wind, _sl.transport_scalar = _tw3, _ts3
+            print(f'vc_top {_vt}: cubic weight by level', np.round(np.asarray(_wt), 2).tolist(), flush=True)
         cl = hor.cos_lat
         class Phys(time_integration.ExplicitODE):
             def explicit_terms(self_, state):
