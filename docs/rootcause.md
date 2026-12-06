@@ -6408,3 +6408,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   FAIL-5WHY: (1) why does the jet slow? T is linear in the vertical again. (2) why does linear T slow the jet? linear interpolation smooths the sharp tropopause
   temperature inversion -> weaker meridional T gradient at the jet level -> weaker thermal wind (the 28 Nov sl_vcubic finding, now reproduced). (3) so the jets fix
   is the cubic T, not the cubic winds -> exactly what the T-only variant keeps. Status: winds-only HELD.
+- 06 Dec 15:39 IST RESULT tn-d10-vct-p0 (T-only cubic, part 0, 19 starts, 0 failed): z500 d10 -7.96 +- 2.19, mslp d10 -25.81 +- 14.15, tropics t850 d10 -0.52 +- 0.03 vs lc_mix,
+  all PASS. T-only now PASS on parts 0 and 1 (37 starts); parts 2, 3 and P5a (tn-p5-dyn-vct) pending. Record: tn-d10-vcuv-p3 (winds-only, part 3) z500 -4.64,
+  mslp -12.18, t850 -0.49, all PASS -> winds-only passes all 4 Day-10 parts but stays HELD (failed P5a, 6 Dec 07:1x). [reg: 25 Nov Day-10 gate + 6 Dec choice rule |
+  inputs: tn-d10-vct-p0 wx_0.json, tn-d10-vcuv-p3 wx_3.json vs tn-lcm-wx0/3 | fail-5why: n/a (pass)]
