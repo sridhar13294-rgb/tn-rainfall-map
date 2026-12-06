@@ -6413,3 +6413,13 @@ running as a separate test) is NOT adopted on its own result unless this check p
   mslp -12.18, t850 -0.49, all PASS -> winds-only passes all 4 Day-10 parts but stays HELD (failed P5a, 6 Dec 07:1x). [reg: 25 Nov Day-10 gate + 6 Dec choice rule |
   inputs: tn-d10-vct-p0 wx_0.json, tn-d10-vcuv-p3 wx_3.json vs tn-lcm-wx0/3 | fail-5why: n/a (pass)]
 - 06 Dec 17:38 IST RESULT tn-d10-vct-p2 (T-only cubic, part 2, 18 starts, 0 failed): z500 d10 -7.46 +- 2.36, mslp d10 -35.64 +- 21.47, tropics t850 d10 -0.48 +- 0.06 vs lc_mix, all PASS. T-only PASS on parts 0, 1, 2 (55 starts); part 3 and P5a (tn-p5-dyn-vct) running. [reg: 25 Nov Day-10 gate + 6 Dec choice rule | inputs: tn-d10-vct-p2 wx_2.json vs tn-lcm-wx2 | fail-5why: n/a (pass)]
+- 06 Dec 18:21 IST RESULT tn-p5-dyn-vct (P5a jets, T170, 12 starts, T-only cubic; same evaluator, truth and rule as cand2/vcuv): Asia subtropical jet core SPEED SYSTEMATIC on days
+  3, 4, 5 (mean -5.7 / -6.5 / -6.4 m/s d2-d4; cand2 all-cubic -2.4 / -3.0 / -3.1; winds-only -5.9 / -7.7 / -7.8). The other 28 features: 0 systematic on days 1-5.
+  VERDICT: T-only FAILS P5a -> not adoptable. By the registered choice rule (neither candidate passes P5a) -> DAY-10 STAYS OPEN; cand2 (all-cubic) remains the adopted
+  model (passes P5a, fails Day-10 mslp d10). [reg: 28 Nov P5a registration + 6 Dec 05:4x choice rule | inputs: p5_dyn_vct.npz (release asset 840918100) + wx_truth_2020 |
+  fail-5why: below]
+  CORRECTION (my error): this morning's fail-5why said "the jets fix is the cubic T, not the cubic winds". REFUTED by this result: T-only loses the jet speed almost as
+  much as winds-only. The jet speed needs cubic interpolation of BOTH winds and T - the same non-additive pair that makes the mslp d10 excess.
+  FAIL-5WHY: (1) why does neither split work? both effects (jet speed kept, mslp d10 excess) need the pair together. (2) where do they live? the jet is an upper-air
+  feature (200-300 hPa, near the tropopause); mslp is a surface field driven mostly by the lower troposphere. (3) so the split that can separate them is by HEIGHT, not
+  by FIELD: cubic (winds + T) in the upper levels, linear below. -> next registered test (below).
