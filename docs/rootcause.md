@@ -6412,3 +6412,4 @@ running as a separate test) is NOT adopted on its own result unless this check p
   all PASS. T-only now PASS on parts 0 and 1 (37 starts); parts 2, 3 and P5a (tn-p5-dyn-vct) pending. Record: tn-d10-vcuv-p3 (winds-only, part 3) z500 -4.64,
   mslp -12.18, t850 -0.49, all PASS -> winds-only passes all 4 Day-10 parts but stays HELD (failed P5a, 6 Dec 07:1x). [reg: 25 Nov Day-10 gate + 6 Dec choice rule |
   inputs: tn-d10-vct-p0 wx_0.json, tn-d10-vcuv-p3 wx_3.json vs tn-lcm-wx0/3 | fail-5why: n/a (pass)]
+- 06 Dec 17:38 IST RESULT tn-d10-vct-p2 (T-only cubic, part 2, 18 starts, 0 failed): z500 d10 -7.46 +- 2.36, mslp d10 -35.64 +- 21.47, tropics t850 d10 -0.48 +- 0.06 vs lc_mix, all PASS. T-only PASS on parts 0, 1, 2 (55 starts); part 3 and P5a (tn-p5-dyn-vct) running. [reg: 25 Nov Day-10 gate + 6 Dec choice rule | inputs: tn-d10-vct-p2 wx_2.json vs tn-lcm-wx2 | fail-5why: n/a (pass)]
