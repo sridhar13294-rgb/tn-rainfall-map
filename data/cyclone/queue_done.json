@@ -2694,5 +2694,13 @@
   "inputs": "libm_wx2020L2_fields.npz,wx_truth_2020.npz",
   "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_vct_d10.json 2 4 /kaggle/working/wx_2.json > /kaggle/working/wx_2.log 2>&1; tail -3 /kaggle/working/wx_2.log",
   "at": "2026-12-06T02:03Z"
+ },
+ {
+  "slug": "tn-p5-dyn-vct",
+  "account": "1",
+  "note": "P5a jets re-check on temperature-only cubic",
+  "inputs": "libm_wx2020_fields.npz,wx_truth_2020.npz",
+  "cmd": "VARS=\"u200,v200,z500,u850,rain24\" WIN=\"-90,90,0,360\" NDAY=10 PERSTART=1 GR=T170 ONLY=\"cfg\" VAR_CFG=../../../data/cyclone/kaggle_cfg/cand2_vct.json STRIDE=1 OUT=/kaggle/working/p5_dyn_vct.json XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore p5_geo.py /kaggle/working/libm_wx2020_fields.npz /kaggle/working/wx_truth_2020.npz 12 > /kaggle/working/p5_dyn_vct.log 2>&1; tail -4 /kaggle/working/p5_dyn_vct.log",
+  "at": "2026-12-06T04:13Z"
  }
 ]
