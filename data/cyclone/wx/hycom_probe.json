@@ -4,15 +4,15 @@
    "src": "GLBy0.08/expt_93.0",
    "label": "GOFS 3.1 analysis 2018-12..2024-09",
    "ok": false,
-   "err": "TimeoutError('The read operation timed out')",
-   "s": 180.4
+   "err": "<HTTPError 502: 'Proxy Error'>",
+   "s": 319.8
   },
   {
    "src": "GLBv0.08/expt_93.0",
    "label": "GOFS 3.1 analysis 2018-01..2020-02",
    "ok": false,
    "err": "<HTTPError 400: '400'>",
-   "s": 0.2
+   "s": 0.5
   },
   {
    "src": "GLBv0.08/expt_92.9",
@@ -23,54 +23,50 @@
   },
   {
    "src": "GLBv0.08/expt_57.7",
-   "label": "GOFS 3.0 analysis 2016",
+   "label": "GOFS 3.0 analysis",
    "ok": false,
    "err": "<HTTPError 400: '400'>",
    "s": 0.1
   },
   {
-   "src": "GLBv0.08/expt_56.3",
-   "label": "GOFS 3.0 reanalysis",
+   "src": "GLBv0.08/expt_57.2",
+   "label": "GOFS 3.0 analysis 2016",
    "ok": false,
    "err": "<HTTPError 400: '400'>",
-   "s": 0.4
+   "s": 0.3
+  },
+  {
+   "src": "GLBv0.08/expt_56.3",
+   "label": "GOFS 3.0 analysis",
+   "ok": false,
+   "err": "<HTTPError 400: '400'>",
+   "s": 0.3
+  },
+  {
+   "src": "GLBv0.08/expt_53.X/data/2015",
+   "label": "GOFS 3.1 reanalysis 2015",
+   "ok": false,
+   "err": "<HTTPError 400: '400'>",
+   "s": 0.2
   }
  ],
  "Michaung": [
   {
    "src": "GLBy0.08/expt_93.0",
    "label": "GOFS 3.1 analysis 2018-12..2024-09",
-   "ok": false,
-   "err": "TimeoutError('The read operation timed out')",
-   "s": 180.3
-  },
-  {
-   "src": "GLBv0.08/expt_93.0",
-   "label": "GOFS 3.1 analysis 2018-01..2020-02",
-   "ok": false,
-   "err": "<HTTPError 400: '400'>",
-   "s": 0.1
-  },
-  {
-   "src": "GLBv0.08/expt_92.9",
-   "label": "GOFS 3.1 analysis 2017-06..2018-01",
-   "ok": false,
-   "err": "<HTTPError 400: '400'>",
-   "s": 0.1
-  },
-  {
-   "src": "GLBv0.08/expt_57.7",
-   "label": "GOFS 3.0 analysis 2016",
-   "ok": false,
-   "err": "<HTTPError 400: '400'>",
-   "s": 0.2
-  },
-  {
-   "src": "GLBv0.08/expt_56.3",
-   "label": "GOFS 3.0 reanalysis",
-   "ok": false,
-   "err": "<HTTPError 400: '400'>",
-   "s": 0.3
+   "ok": true,
+   "bytes": 3856812,
+   "s": 192.6,
+   "time": "2023-12-01T00:00:00.000000000",
+   "depths": 40,
+   "max_depth": 5000.0,
+   "shape": [
+    40,
+    213,
+    113
+   ],
+   "t0_50m": 28.36,
+   "sst_mean": 28.59
   }
  ],
  "Gaja": [
@@ -79,35 +75,24 @@
    "label": "GOFS 3.1 analysis 2018-12..2024-09",
    "ok": false,
    "err": "<HTTPError 400: '400'>",
-   "s": 0.2
+   "s": 0.3
   },
   {
    "src": "GLBv0.08/expt_93.0",
    "label": "GOFS 3.1 analysis 2018-01..2020-02",
-   "ok": false,
-   "err": "ImportError(\"No module named 'h5py', backend not available. Please install 'h5py' into your Python environment.\")",
-   "s": 22.7
-  },
-  {
-   "src": "GLBv0.08/expt_92.9",
-   "label": "GOFS 3.1 analysis 2017-06..2018-01",
-   "ok": false,
-   "err": "<HTTPError 400: '400'>",
-   "s": 0.1
-  },
-  {
-   "src": "GLBv0.08/expt_57.7",
-   "label": "GOFS 3.0 analysis 2016",
-   "ok": false,
-   "err": "<HTTPError 400: '400'>",
-   "s": 0.1
-  },
-  {
-   "src": "GLBv0.08/expt_56.3",
-   "label": "GOFS 3.0 reanalysis",
-   "ok": false,
-   "err": "<HTTPError 400: '400'>",
-   "s": 0.4
+   "ok": true,
+   "bytes": 1939452,
+   "s": 160.6,
+   "time": "2018-11-10T06:00:00.000000000",
+   "depths": 40,
+   "max_depth": 5000.0,
+   "shape": [
+    40,
+    107,
+    113
+   ],
+   "t0_50m": 28.35,
+   "sst_mean": 28.59
   }
  ],
  "Vardah": [
@@ -116,14 +101,14 @@
    "label": "GOFS 3.1 analysis 2018-12..2024-09",
    "ok": false,
    "err": "<HTTPError 400: '400'>",
-   "s": 0.2
+   "s": 13.2
   },
   {
    "src": "GLBv0.08/expt_93.0",
    "label": "GOFS 3.1 analysis 2018-01..2020-02",
    "ok": false,
    "err": "<HTTPError 400: '400'>",
-   "s": 0.1
+   "s": 0.2
   },
   {
    "src": "GLBv0.08/expt_92.9",
@@ -134,17 +119,27 @@
   },
   {
    "src": "GLBv0.08/expt_57.7",
-   "label": "GOFS 3.0 analysis 2016",
+   "label": "GOFS 3.0 analysis",
    "ok": false,
    "err": "<HTTPError 400: '400'>",
-   "s": 0.1
+   "s": 0.3
   },
   {
-   "src": "GLBv0.08/expt_56.3",
-   "label": "GOFS 3.0 reanalysis",
-   "ok": false,
-   "err": "<HTTPError 400: '400'>",
-   "s": 0.4
+   "src": "GLBv0.08/expt_57.2",
+   "label": "GOFS 3.0 analysis 2016",
+   "ok": true,
+   "bytes": 1939432,
+   "s": 22.1,
+   "time": "2016-12-06T06:00:00.000000000",
+   "depths": 40,
+   "max_depth": 5000.0,
+   "shape": [
+    40,
+    107,
+    113
+   ],
+   "t0_50m": 28.15,
+   "sst_mean": 28.37
   }
  ]
 }
