@@ -6444,3 +6444,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   2019 corr 0.866 / RMS-anom 0.897, not better than the 2-month spin-up (0.871 / 0.836) -> Veros parked. [reg: n/a (record) | inputs: tn-oc-jaxspin
   ocean_jax.json, veros_spin.json | fail-5why: n/a]
 - 06 Dec 22:45 IST USER approved the Stage 2 gates as drafted. REGISTERED (before any result): S2-1 .. S2-5 and the adoption rule exactly as written in docs/stage2_plan.md (6 Dec). [reg: docs/stage2_plan.md 'Items and gates' | inputs: n/a | fail-5why: n/a]
+- 06 Dec 23:04 IST S2-1 DATA PROBE (no account): HYCOM NCSS works. Michaung 2023-12-01 (GLBy0.08/expt_93.0, 193 s), Gaja 2018-11-10 (GLBv0.08/expt_93.0, 161 s), Vardah
+  2016-12-06 (GLBv0.08/expt_57.2, 22 s): 40 depths to 5000 m, Bay box 5-22N 78-96E. Nivar 2020-11-22: 502 proxy error after 320 s (inside expt_93.0's range ->
+  server load; retry). First probe failed on my side (h5py missing; netcdf4 output) - fixed with netcdf3. Coverage gap to check: GOFS 3.1 ends 2024-09, so
+  Fengal (Nov 2024) and Ditwah (Nov 2025) need the successor ESPC-D. Next: cyc_ocean_hycom.py writes the analysed start (same format as ocean_clim.npz) for
+  every storm/exam start. [reg: n/a (data availability) | inputs: data/cyclone/wx/hycom_probe.json | fail-5why: n/a]
