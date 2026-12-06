@@ -6400,3 +6400,11 @@ running as a separate test) is NOT adopted on its own result unless this check p
   full Day-10 gate (tn-d10-vct-p0/p2/p3 queued) and the P5a re-check (tn-p5-dyn-vct). [reg: 5 Dec field-split registration | inputs: tn-d10-vct-p1 wx_1.json vs tn-lcm-wx1 | fail-5why: n/a]
 - REGISTERED (before the results): CHOICE between the two Day-10 fix candidates. If both pass the full Day-10 gate (4 parts pooled) and the P5a rule, adopt the
   one with the lower pooled global mslp d10 paired value; if only one passes, adopt that one; if neither passes P5a, Day-10 stays open. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 06 Dec 07:06 IST RESULT tn-p5-dyn-vcuv (P5a jets, T170, 12 starts, winds-only cubic; p5_dyn_eval.py, same rule and truth as tn-p5-dyn-cand2): Asia subtropical jet
+  core SPEED is SYSTEMATIC (>= 7 same-sign failures of 12) on days 3, 4, 5 (mean -5.9 / -7.7 / -7.8 m/s d2-d4; cand2 with cubic T: -2.4 / -3.0 / -3.1, 0
+  systematic). All other jet, Rossby-wave and MJO-band features: 0 systematic on days 1-5. VERDICT: winds-only cubic FAILS P5a -> NOT adoptable (registered
+  choice rule). The Day-10 pass on 3 parts stands as a record only. T-only cubic is now the sole Day-10 candidate (gate parts 0/2/3 + tn-p5-dyn-vct pending).
+  [reg: 28 Nov 07:1x P5a registration + 6 Dec 05:4x choice rule | inputs: p5_dyn_vcuv.npz (release) + wx_truth_2020 | fail-5why: below]
+  FAIL-5WHY: (1) why does the jet slow? T is linear in the vertical again. (2) why does linear T slow the jet? linear interpolation smooths the sharp tropopause
+  temperature inversion -> weaker meridional T gradient at the jet level -> weaker thermal wind (the 28 Nov sl_vcubic finding, now reproduced). (3) so the jets fix
+  is the cubic T, not the cubic winds -> exactly what the T-only variant keeps. Status: winds-only HELD.
