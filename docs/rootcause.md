@@ -6432,3 +6432,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   [reg: this line | inputs: n/a | fail-5why: n/a]
 - 06 Dec 18:26 IST LOCAL SMOKE vc_top 0.35 (test_mm2.py, T42, Hamoon start, 48 h): finite, mslp min 1006.6 vs cand2 1006.8, tropical rain 3.64 vs 3.55 mm/day; cubic weight 1.0 on levels 1-7, 0.94/0.56/0.20 on 8-10, 0 below. QUEUED tn-d10-vctop-p1 (account 4) and tn-p5-dyn-vctop (account 1). [reg: 6 Dec height-split registration | inputs: libm_cycL2_fields.npz (local) | fail-5why: n/a]
 - 06 Dec 19:39 IST RECORD tn-d10-vct-p3 (T-only, part 3; moot - T-only held after P5a fail): z500 globe d10: paired -10.20 +- 2.15 PASS;mslp globe d10: paired -33.06 +- 20.08 PASS;t850 tropics d10: paired -0.51 +- 0.05 PASS; [reg: 6 Dec choice rule | inputs: tn-d10-vct-p3 wx_3.json vs tn-lcm-wx3 | fail-5why: n/a (record only)]
+- 06 Dec 20:51 IST RESULT tn-p5-dyn-vctop (P5a jets, T170, 12 starts, height split vc_top 0.35; same evaluator, truth and rule): 0 of 29 features systematic on days 1-5.
+  Asia subtropical jet core speed mean d1-d4: -2.2 / -2.7 / -3.3 / -3.4 m/s (cand2 -2.1 / -2.4 / -3.0 / -3.1; winds-only -3.9 / -5.9 / -7.7 / -7.8; T-only -4.1 / -5.7 /
+  -6.5 / -6.4). VERDICT: height split PASSES P5a - the jet needs cubic only in the upper levels (sigma <= 0.30), confirming the height 5-why. Screen half done; the
+  fix-candidate step now waits on Day-10 part 1 (tn-d10-vctop-p1, Kaggle-queued on account 4). [reg: 6 Dec height-split registration + 28 Nov P5a rule | inputs:
+  p5_dyn_vctop.npz (release asset 841426588) + wx_truth_2020 | fail-5why: n/a (pass)]
