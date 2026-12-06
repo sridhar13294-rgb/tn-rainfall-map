@@ -1,1 +1,16 @@
-[]
+[
+ {
+  "slug": "tn-d10-vctop-p1",
+  "account": "4",
+  "note": "Day-10 screen: height split vc_top 0.35",
+  "inputs": "libm_wx2020L2_fields.npz,wx_truth_2020.npz",
+  "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_vctop_d10.json 1 4 /kaggle/working/wx_1.json > /kaggle/working/wx_1.log 2>&1; tail -3 /kaggle/working/wx_1.log"
+ },
+ {
+  "slug": "tn-p5-dyn-vctop",
+  "account": "1",
+  "note": "P5a jets screen: height split vc_top 0.35",
+  "inputs": "libm_wx2020_fields.npz,wx_truth_2020.npz",
+  "cmd": "VARS=\"u200,v200,z500,u850,rain24\" WIN=\"-90,90,0,360\" NDAY=10 PERSTART=1 GR=T170 ONLY=\"cfg\" VAR_CFG=../../../data/cyclone/kaggle_cfg/cand2_vctop.json STRIDE=1 OUT=/kaggle/working/p5_dyn_vctop.json XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore p5_geo.py /kaggle/working/libm_wx2020_fields.npz /kaggle/working/wx_truth_2020.npz 12 > /kaggle/working/p5_dyn_vctop.log 2>&1; tail -4 /kaggle/working/p5_dyn_vctop.log"
+ }
+]

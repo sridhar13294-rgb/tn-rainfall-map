@@ -6430,3 +6430,4 @@ running as a separate test) is NOT adopted on its own result unless this check p
   (tn-p5-dyn-vctop). FIX CANDIDATE if part 1 mslp d10 paired <= +19.8, z500 and tropics t850 d10 within lc_mix + 2 SE, 0 failed starts, AND P5a passes (no jet
   feature with >= 7 same-sign failures on days 1-5). Then parts 0, 2, 3; all pass -> adopt (adoption rule), Day-10 CLOSED. P5a fail -> HELD; mslp fail -> HELD.
   [reg: this line | inputs: n/a | fail-5why: n/a]
+- 06 Dec 18:26 IST LOCAL SMOKE vc_top 0.35 (test_mm2.py, T42, Hamoon start, 48 h): finite, mslp min 1006.6 vs cand2 1006.8, tropical rain 3.64 vs 3.55 mm/day; cubic weight 1.0 on levels 1-7, 0.94/0.56/0.20 on 8-10, 0 below. QUEUED tn-d10-vctop-p1 (account 4) and tn-p5-dyn-vctop (account 1). [reg: 6 Dec height-split registration | inputs: libm_cycL2_fields.npz (local) | fail-5why: n/a]
