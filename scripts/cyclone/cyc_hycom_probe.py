@@ -1,28 +1,25 @@
-"""6 Dec (Stage 2, S2-1): can a daily ocean ANALYSIS for past dates be fetched without an account? Tries HYCOM GOFS 3.1 (expt_93.0,
-2018-12 .. 2024-09) and GOFS 3.0/3.1 reanalysis/analysis for older dates through the HYCOM NCSS server, Bay of Bengal box, 0-325 m,
-for the start times of Nivar (2020-11-22 06Z), Michaung (2023-12-01 00Z), Gaja (2018-11-10 06Z), Vardah (2016-12-06 06Z).
-GitHub 'ocean probe' -> data/cyclone/wx/hycom_probe.json (what worked, sizes, the 0-50 m mean T and mixed-layer depth vs WOA)."""
+"""7 Dec: ESPC-D NCSS request-format probe (Fengal date). Tries variants of path / time / vertical arguments on a small box; logs status and size.
+GitHub 'ocean probe' -> data/cyclone/wx/hycom_probe.json"""
 import json, os, time, urllib.request, io
-import numpy as np, xarray as xr
-CASES = [('Nivar', '2020-11-22T06:00:00Z'), ('Michaung', '2023-12-01T00:00:00Z'), ('Gaja', '2018-11-10T06:00:00Z'), ('Vardah', '2016-12-06T06:00:00Z')]
-SRC = [('GLBy0.08/expt_93.0', 'GOFS 3.1 analysis 2018-12..2024-09'), ('GLBv0.08/expt_93.0', 'GOFS 3.1 analysis 2018-01..2020-02'),
-       ('GLBv0.08/expt_92.9', 'GOFS 3.1 analysis 2017-06..2018-01'), ('GLBv0.08/expt_57.7', 'GOFS 3.0 analysis'), ('GLBv0.08/expt_57.2', 'GOFS 3.0 analysis 2016'), ('GLBv0.08/expt_56.3', 'GOFS 3.0 analysis'),
-       ('GLBv0.08/expt_53.X/data/2015', 'GOFS 3.1 reanalysis 2015')]
-out = {}
-for name, t in CASES:
-    res = []
-    for ex, lab in SRC:
-        u = (f'https://ncss.hycom.org/thredds/ncss/{ex}?var=water_temp&var=salinity&north=22&west=78&east=96&south=5&disableProjSubset=on'
-             f'&horizStride=2&time={t}&vertCoord=&accept=netcdf')
-        t0 = time.time()
-        try:
-            b = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'megam-probe'}), timeout=600).read()
-            d = xr.open_dataset(io.BytesIO(b)); T = d['water_temp'].squeeze(); dep = d['depth'].values
-            k50 = dep <= 50; t50 = float(T.sel(depth=dep[k50]).mean()); sst = T.isel(depth=0)
-            res.append(dict(src=ex, label=lab, ok=True, bytes=len(b), s=round(time.time() - t0, 1), time=str(d['time'].values.ravel()[0]),
-                            depths=len(dep), max_depth=float(dep.max()), shape=list(T.shape), t0_50m=round(t50, 2), sst_mean=round(float(sst.mean()), 2)))
-            print(name, ex, 'OK', len(b), flush=True); break
-        except Exception as e:
-            res.append(dict(src=ex, label=lab, ok=False, err=repr(e)[:200], s=round(time.time() - t0, 1))); print(name, ex, 'FAIL', repr(e)[:120], flush=True)
-    out[name] = res
+B = 'north=14&west=84&east=86&south=12&disableProjSubset=on&horizStride=1'
+V = [('grid,time,vert=', f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/t3z/2024?var=water_temp&{B}&time=2024-11-23T18:00:00Z&vertCoord=&accept=netcdf'),
+     ('grid,time,novert', f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/t3z/2024?var=water_temp&{B}&time=2024-11-23T18:00:00Z&accept=netcdf'),
+     ('grid,time12', f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/t3z/2024?var=water_temp&{B}&time=2024-11-23T12:00:00Z&accept=netcdf'),
+     ('grid,range', f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/t3z/2024?var=water_temp&{B}&time_start=2024-11-23T18:00:00Z&time_end=2024-11-23T18:00:00Z&accept=netcdf'),
+     ('nogrid', f'https://ncss.hycom.org/thredds/ncss/ESPC-D-V02/t3z/2024?var=water_temp&{B}&time=2024-11-23T18:00:00Z&accept=netcdf'),
+     ('grid,nc4', f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/t3z/2024?var=water_temp&{B}&time=2024-11-23T18:00:00Z&accept=netcdf4'),
+     ('grid,dataset.xml', 'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/t3z/2024/dataset.xml'),
+     ('s3z,time', f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/s3z/2024?var=salinity&{B}&time=2024-11-23T18:00:00Z&accept=netcdf')]
+out = []
+for lab, u in V:
+    t0 = time.time()
+    try:
+        b = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'megam'}), timeout=300).read(); r = dict(lab=lab, ok=True, bytes=len(b), s=round(time.time() - t0))
+        if lab.endswith('xml'): r['head'] = b[:3000].decode('utf8', 'replace')
+    except Exception as x:
+        body = ''
+        try: body = x.read()[:600].decode('utf8', 'replace')
+        except Exception: pass
+        r = dict(lab=lab, ok=False, err=repr(x)[:150], body=body, s=round(time.time() - t0))
+    out.append(r); print(r, flush=True)
 os.makedirs('data/cyclone/wx', exist_ok=True); json.dump(out, open('data/cyclone/wx/hycom_probe.json', 'w'), indent=1)
