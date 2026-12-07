@@ -21,7 +21,7 @@ def _get(u):
 def fetch(ex, t):
     s, n, w, e = BOX
     if ex.startswith('ESPC-D-V02'):                                # 6 Dec: ESPC-D (HYCOM after Aug 2024) keeps T and S in separate yearly datasets
-        q = f'?north={n + 1}&west={w - 1}&east={e + 1}&south={s - 1}&disableProjSubset=on&horizStride=3&time={t}:00:00Z&vertCoord=&accept=netcdf'
+        q = f'?north={n + 1}&west={w - 1}&east={e + 1}&south={s - 1}&disableProjSubset=on&horizStride=6&time={t}:00:00Z&vertCoord=&accept=netcdf'   # stride 6: the full box at stride 3 gives HTTP 500 (7 Dec probe)
         dT = _get(f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/t3z/{t[:4]}{q}&var=water_temp')
         dS = _get(f'https://ncss.hycom.org/thredds/ncss/grid/ESPC-D-V02/s3z/{t[:4]}{q}&var=salinity')
         return xr.merge([dT[['water_temp']], dS[['salinity']]], compat='override', join='override')
