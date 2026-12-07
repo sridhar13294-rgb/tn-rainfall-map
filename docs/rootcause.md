@@ -6579,3 +6579,5 @@ running as a separate test) is NOT adopted on its own result unless this check p
   XLA CPU compile of the full model did not finish in 50 min, twice (second with constant folding disabled, 2-day copy) - 2-CPU container. -> one 1-start Kaggle
   smoke (tn-s22-smoke, account 4, ~12 GPU min, variant O, 2020-01-06) before the two 18-start jobs (~3 h each), so a code error cannot waste 6 GPU hours.
   HYCOM exam starts: 11 of 18 uploaded so far; 2020-04-15 is missing (fetch log to be read when the run ends). [reg: n/a (operations) | inputs: smoke.log, release era5-cases | fail-5why: n/a]
+
+- 8 Dec 01:51 IST (ops): HYCOM exam fetch finished 15/18; 2020-04-15, 09-02, 12-11 failed with HTTP 500 at the server. Retry pushed (3 starts only). tn-wake-s2d-michaung still QUEUED on Kaggle account 4 since 21:50 (Kaggle-side queue, not a code fault); s22 smoke waits behind it. nivar D launched on account 1 at 01:44.
