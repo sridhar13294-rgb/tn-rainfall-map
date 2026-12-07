@@ -6556,3 +6556,12 @@ running as a separate test) is NOT adopted on its own result unless this check p
   REGISTERED (before any result): variant D = rgo ocean from the WOA start (ocean=ocean_clim.npz, ocean3d='rgo', no ocean_ana), 7 storms, 168 h, otherwise
   identical to C. S2-3 measure as re-registered 20:44 (along-track 300 km). S2-1 second half PASSES if C is closer to ERA5 than D: |ratio_C - 1| < |ratio_D - 1|
   over the 7 storms (C = 1.56). Queued on account 1 ahead of the information variants A and B. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 07 Dec 21:40 IST RESULT DAMPING TEST (Stage 3 information, no gate; criteria registered 07 Dec morning): tn-d10-dx05-p1 (cand2 + diff_x 0.5), 18 paired starts,
+  0 failed. Day-10 global mslp paired vs lc_mix +33.9 +- 18.7 (cand2 same part: +39.5 +- 17.5) -> fix-candidate rule (<= +19.8) FAIL. z500 +1.9 +- 2.3 and
+  tropics t850 -0.34 +- 0.05 fine; day 5 slightly better than cand2 (mslp -20.5 vs -17.6). Activity (day-10 mslp anomaly spread): dx05 864, cand2 866, ERA5 717
+  -> over-activity unchanged (+20.5 % vs +20.7 %). P5a output (p5_dyn_dx05) collected but not scored: the fix-candidate rule already fails on mslp.
+  => damping (diff_x 0.5) NOT a fix candidate -> HELD. [reg: 07 Dec damping-test registration | inputs: tn-d10-dx05-p1/wx_1.json, tn-d10-p1/wx_1.json, tn-lcm-wx1 | fail-5why: below]
+  FAIL-5WHY: (1) why no gain? the day-10 pressure anomalies are just as strong (864 vs 866). (2) why? order-2 hyperdiffusion scales as (n/N)^4: at synoptic
+  wavenumbers n ~ 10-20 of T170 it is ~1e-4 of its small-scale rate, so doubling it does not touch the eddies (the caveat registered before the run). (3) so the
+  over-activity lives in the large-scale eddies, not small-scale noise. (4) the earlier attribution (23 Nov) points to surface drag ~25 % weak over winter oceans
+  (sfc_mo held). (5) next Stage 3 test: winter-ocean surface drag (momentum roughness / Charnock vs IFS), judged on day-10 mslp activity - to be registered in Stage 3.
