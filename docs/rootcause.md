@@ -6565,3 +6565,13 @@ running as a separate test) is NOT adopted on its own result unless this check p
   wavenumbers n ~ 10-20 of T170 it is ~1e-4 of its small-scale rate, so doubling it does not touch the eddies (the caveat registered before the run). (3) so the
   over-activity lives in the large-scale eddies, not small-scale noise. (4) the earlier attribution (23 Nov) points to surface drag ~25 % weak over winter oceans
   (sfc_mo held). (5) next Stage 3 test: winter-ocean surface drag (momentum roughness / Charnock vs IFS), judged on day-10 mslp activity - to be registered in Stage 3.
+- 07 Dec 21:55 IST REGISTERED S2-2 (before any run; the approved plan line made precise, nothing relaxed): coupled 10-day SST skill, North Indian Ocean.
+  Starts: the 18 exam part-1 starts of 2020 (2020-01-06 ... 2020-12-11, every 20 days: covers both monsoons and both cyclone seasons), same ERA5 start
+  library as Day-10 (libm_wx2020L2_fields.npz), cand2 atmosphere, T170. Variants (one per Kaggle job): O = ocean on: ocean_clim.npz + ocean3d 'rgo' +
+  HYCOM analysed start for that date (ocean_ana_exam_<YYYYMMDDHH>.npz, full north Indian Ocean box -15..31.5N 40.5..109.5E); K = columns: ocean_clim.npz
+  only (WOA start, no currents). P = persistence: the ERA5 start SST held fixed (no run). Truth: ARCO ERA5 sea_surface_temperature at start, day 5, day 10,
+  0.5 deg (every 2nd 0.25 deg point), box 0-25N 40-100E. Score: SST RMSE over the box's sea points where ERA5 and every model corner are sea (one common mask for
+  O, K, P per start), day 5 and day 10. PASS if at BOTH day 5 and day 10: mean paired (O - P) + 2 SE < 0 AND mean paired (O - K) + 2 SE < 0 (SE = sd/sqrt(n) over
+  starts). A failed start counts as a FAIL of that start (reported). Code: wx2.py gains 'ocean_ana_tpl' (per-start file) and 'sst_out' (saves SST days 0/5/10 in the
+  box; mm2 returns sst when sst_out is set - output only, no physics change); truth cyc_sst_truth.py ('sst truth'); scorer s2_sst.py.
+  [reg: this line | inputs: n/a | fail-5why: n/a]
