@@ -57,8 +57,49 @@ def model_change(path, lat, lon):
     return out                                       # NaN if any corner is land
 
 
+TRACKS = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'data', 'cyclone', 'ibtracs_bob.json')
+
+
+def track_dist(name, start, LA, LO):
+    # km from each point to the nearest IBTrACS fix in start..start+168 h
+    t0 = datetime.strptime(start, '%Y%m%d%H'); t1 = t0 + timedelta(hours=168)
+    P = np.array([(q[1], q[2]) for s in json.load(open(TRACKS)) if s['name'].lower() == name and abs(s['season'] - t0.year) <= 1
+                  for q in s['pts'] if t0 <= datetime.strptime(q[0], '%Y-%m-%dT%H') <= t1])
+    assert len(P) > 0, name
+    return np.min(111.0 * np.hypot(LA[..., None] - P[:, 0], (LO[..., None] - P[:, 1]) * np.cos(np.radians(P[:, 0]))), axis=-1)
+
+
+def main_track(D, variants):
+    # S2-3 as re-registered 7 Dec 20:44 IST (user decision): sea points within 300 km of the track, all changes
+    pre = {'C': 'wake_s2_', 'A': 'wake_s2a_', 'B': 'wake_s2b_'}
+    res = {}
+    for v in variants:
+        rows = []
+        for n, st in STORMS.items():
+            p = os.path.join(D, pre[v] + n + '.npz')
+            if not os.path.exists(p):
+                continue
+            lat, lon, dE = era5_change(D, n, st)
+            dM = model_change(p, lat, lon)
+            LA, LO = np.meshgrid(lat, lon, indexing='ij')
+            near = (track_dist(n, st, LA, LO) <= 300.0) & (LA >= 0)
+            nE = int((near & np.isfinite(dE)).sum())
+            mask = near & np.isfinite(dE) & np.isfinite(dM)
+            rows.append(dict(storm=n, n_mask=int(mask.sum()), n_era5=nE, era5=float(dE[mask].mean()), model=float(dM[mask].mean())))
+            r = rows[-1]
+            print(f"{v} {n:9s} track-mask {r['n_mask']:4d}/{nE:4d}  ERA5 {r['era5']:+.2f}  model {r['model']:+.2f}")
+        if rows:
+            E = np.mean([r['era5'] for r in rows]); M = np.mean([r['model'] for r in rows]); ratio = M / E
+            verdict = ('PASS' if abs(ratio - 1) <= 0.30 else 'FAIL') if len(rows) == 7 else f'partial {len(rows)}/7'
+            print(f"{v} TRACK MEAN over {len(rows)} storms: ERA5 {E:.3f} K  model {M:.3f} K  ratio {ratio:.2f}  -> {verdict}")
+            res[v] = dict(rows=rows, era5=E, model=M, ratio=ratio, n=len(rows), verdict=verdict)
+    json.dump(res, open(os.path.join(D, 's2_wake_track.json'), 'w'), indent=1)
+
+
 def main():
     D = sys.argv[1]
+    if '--track' in sys.argv:
+        return main_track(D, [a for a in sys.argv[2:] if a != '--track'] or ['C'])
     variants = sys.argv[2:] or ['C']
     pre = {'C': 'wake_s2_', 'A': 'wake_s2a_', 'B': 'wake_s2b_'}
     res = {}
