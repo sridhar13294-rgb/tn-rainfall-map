@@ -6539,7 +6539,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   7 weak storms give a weak test (SE 0.32). Suspects for Stage 3: wakes placed off the real track (track error), rgo mixing per unit wind work, and the truth
   itself (ERA5 SST = OSTIA analysis, known to smooth cold wakes under cloud). Information: slab A on 3 storms ratio 0.46 (too little cooling).
   [reg: 07 Dec 20:44 re-registration + rule 10 | inputs: wake_truth.npz (ARCO = case-file start, 0.000 K), wake_s2_<7 storms>.npz all 168 h, ibtracs_bob.json | fail-5why: n/a (pass, tol)]
-- 07 Dec 20:46 IST REGISTERED S2-4 (before any S2-4 number is computed; the plan line "no cell colder than the ERA5 minimum by more than 1 K in the wake set"
+- 07 Dec 20:45 IST REGISTERED S2-4 (before any S2-4 number is computed; the plan line "no cell colder than the ERA5 minimum by more than 1 K in the wake set"
   made precise, nothing relaxed): wake set = the 7 variant-C runs. Box 0-23N 77-95E (covers south of Sri Lanka and the whole Bay). For every model output time
   that has an ERA5 SST field - the 6-hourly case-file SST (0..min(168 h, case end)) and the ARCO +168 h field - model minimum SST over its native sea cells in the
   box must be >= ERA5 minimum SST over its sea points in the same box at the same time - 1 K. PASS if no storm/time breaks it. Also reported: where the model
