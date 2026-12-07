@@ -50,3 +50,10 @@ Updated 13 Nov 11:40 IST. New storm rules registered 13 Nov 11:40 (docs/rootcaus
 | Oct-Dec TN u850 day-5 bias (m/s) | -1.91 | -3.03 / -2.41 / -3.47 | smaller than control | best so far, still easterly |
 | Rule 1 intensity (83 storms, +-5 hPa) | 54 % within; mean err -3.2 hPa; 28 too deep, 10 too weak | base2 75 % on the earlier 41-storm set (not comparable) | >= 80 % | FAIL |
 Note: the held land module exam (tn-s-lnd) has the best day-5 z500 (70.8) - re-test with the new land set.
+
+## 07 Dec 08:11 IST - STAGE 1 COMPLETE (11 of 11)
+- Tracks: CLOSED under gate B (user choice 5 Dec): heading 56.3 vs ECMWF 59.7 %, 72-h 273 vs 255 km on the same storms (both within 2 SE); 72-h gate and P3 pass.
+- Day-10: CLOSED AS A KNOWN LIMITATION (user decision 7 Dec 08:11): day-10 mslp over-activity +21 % vs ERA5 with the cubic vertical interpolation that fixed the
+  jets (P5a). Field split and height split both tried and failed (rootcause 6-7 Dec). Moved to Stage 3.
+- Real cyclone intensity (best-track central pressure beyond ERA5's): Stage 3 (user decision 6 Dec). P3 stays closed as defined against ERA5.
+- Adopted model: cand2 (cand_sstfill + sl_vcubic; storms with reloc_sub). Stage 2 (3-D ocean) started 6 Dec, gates approved (docs/stage2_plan.md).

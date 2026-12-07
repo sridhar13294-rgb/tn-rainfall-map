@@ -6494,3 +6494,8 @@ running as a separate test) is NOT adopted on its own result unless this check p
   mslp activity sf vs ERA5 so. Then parts 0, 2, 3; then P3 and tracks must be re-checked before adoption (stronger damping can weaken storms).
   Caveat stated now: order-2 damping acts mostly on small scales, so it may not reach the synoptic over-activity; a fail would point to scale-selective damping.
   [reg: this line | inputs: n/a | fail-5why: n/a]
+- 07 Dec 08:11 IST USER DECISION: "Ok accept" (after my two options at 08:10). DAY-10 CLOSED AS A KNOWN LIMITATION - not a pass: the adopted cand2 (all-cubic vertical SL)
+  fails the day-10 global mslp RMSE check (+32 +- 10 vs lc_mix over 73 starts) because its day-10 pressure anomalies are 21 % stronger than ERA5's (lc_mix 14 %);
+  pattern skill (ACC) is unchanged and days 5-7 are better. Moved to STAGE 3 together with real cyclone intensity. The damping test already on Kaggle
+  (tn-d10-dx05-p1, tn-p5-dyn-dx05; cannot be cancelled) is kept as Stage 3 information, no Stage 1 gate.
+  STAGE 1 COMPLETE: 11 of 11 closed (Day-10 by user decision as a documented limitation). [reg: n/a (user decision) | inputs: n/a | fail-5why: n/a]
