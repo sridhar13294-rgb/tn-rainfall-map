@@ -6488,3 +6488,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   the large-scale eddies, which grow too strong by day 10 (the old model is already 14 % too active). (3) so the fix is to restore the damping explicitly where
   the eddies are, not to change interpolation -> next test: cand2 + stronger horizontal hyperdiffusion, judged on mslp d10 (fix-candidate rule) AND P5a jets AND
   the activity |sf - so|. To be registered before running.
+- REGISTERED (before any result): DAMPING TEST = cand2 (all-cubic) + horizontal hyperdiffusion twice as strong (diff_x 0.5, order 2 unchanged). Screen in
+  parallel: Day-10 part 1 (tn-d10-dx05-p1, account 4) and P5a (tn-p5-dyn-dx05, account 1). FIX CANDIDATE if: part-1 global mslp d10 paired <= +19.8 vs lc_mix,
+  z500 and tropics t850 d10 within lc_mix + 2 SE, 0 failed starts, AND P5a passes (no jet feature with >= 7 same-sign failures on days 1-5). Information: day-10
+  mslp activity sf vs ERA5 so. Then parts 0, 2, 3; then P3 and tracks must be re-checked before adoption (stronger damping can weaken storms).
+  Caveat stated now: order-2 damping acts mostly on small scales, so it may not reach the synoptic over-activity; a fail would point to scale-selective damping.
+  [reg: this line | inputs: n/a | fail-5why: n/a]
