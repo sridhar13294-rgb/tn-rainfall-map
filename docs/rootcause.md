@@ -6550,3 +6550,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   Sri Lanka -> the one-cell squeeze is gone. Script error caught before the verdict: first run mixed ARCO kelvin with case-file deg C at +168 h (gaps of -271 K);
   fixed (convert ARCO to deg C) and re-run. Information: the northern-Bay coldest water is too warm by ~1.6 K - a Stage 3 note, not this gate.
   [reg: 07 Dec 20:45 S2-4 registration | inputs: ARCO start = case-file start (0.000 K, 09:26 check); units checked (ARCO K, case deg C, model K) | fail-5why: n/a (pass)]
+- 07 Dec 20:46 IST CORRECTION (my error): my status tables since 07 Dec 06:58 called S2-1 "DONE". Only the data part is done (HYCOM starts for all 7 storms).
+  The approved S2-1 gate has a second half - "AND the cold-wake test (S2-3) improves" - which has NOT been scored: it needs the same rgo ocean started from WOA
+  instead of HYCOM. S2-1 is OPEN. Stage 2 closures so far: S2-3, S2-4 (2 of 5), not 1 of 5 + S2-3.
+  REGISTERED (before any result): variant D = rgo ocean from the WOA start (ocean=ocean_clim.npz, ocean3d='rgo', no ocean_ana), 7 storms, 168 h, otherwise
+  identical to C. S2-3 measure as re-registered 20:44 (along-track 300 km). S2-1 second half PASSES if C is closer to ERA5 than D: |ratio_C - 1| < |ratio_D - 1|
+  over the 7 storms (C = 1.56). Queued on account 1 ahead of the information variants A and B. [reg: this line | inputs: n/a | fail-5why: n/a]
