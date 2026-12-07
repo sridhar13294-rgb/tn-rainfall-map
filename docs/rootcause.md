@@ -6478,3 +6478,13 @@ running as a separate test) is NOT adopted on its own result unless this check p
   anomaly spread sf is closer to the observed so than lc_mix's (|sf - so| smaller, paired). If named -> the mslp d10 "excess" is not a defect; I put it to the user
   whether the Day-10 mslp check should use ACC (his decision; I do not change the gate). If (a) fails -> real skill loss, Day-10 stays open as is.
   [reg: this line | inputs: n/a | fail-5why: n/a]
+- 07 Dec 07:06 IST RESULT DOUBLE-PENALTY TEST (73 starts paired, parts 0-3, day 10, global mslp): (a) ACC cand2 0.180 vs lc_mix 0.178, paired +0.002 +- 0.015 -> PASS
+  (no pattern-skill loss; tropics +0.128 +- 0.024, N extratropics -0.026 +- 0.019). (b) the old lc_mix outputs have no sf/so; derived from the exact identity
+  rmse^2 = bias^2 + sf^2 + so^2 - 2 sf so acc (checked on cand2: max relative error 0.0000): forecast anomaly spread cand2 874, lc_mix 827, ERA5 724 ->
+  |sf - so| cand2 worse by +37.8 +- 7.6 -> FAIL. VERDICT: double penalty NOT named. The excess is OVER-ACTIVITY: both models make day-10 pressure anomalies too
+  strong (lc_mix +14 %, cand2 +21 % vs ERA5); cubic SL adds to it. z500: same sign (cand2 92.4, lc_mix 85.1, ERA5 82.8). Day-10 stays OPEN.
+  [reg: 07 Dec 07:06 double-penalty registration (this morning) | inputs: tn-d10-p0..3, tn-lcm-wx0..3 wx_*.json | fail-5why: below]
+  FAIL-5WHY: (1) why is RMSE up with equal ACC? larger anomalies than reality. (2) why larger? cubic SL is less diffusive than linear -> less implicit damping of
+  the large-scale eddies, which grow too strong by day 10 (the old model is already 14 % too active). (3) so the fix is to restore the damping explicitly where
+  the eddies are, not to change interpolation -> next test: cand2 + stronger horizontal hyperdiffusion, judged on mslp d10 (fix-candidate rule) AND P5a jets AND
+  the activity |sf - so|. To be registered before running.
