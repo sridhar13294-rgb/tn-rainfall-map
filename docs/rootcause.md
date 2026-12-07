@@ -6575,3 +6575,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   starts). A failed start counts as a FAIL of that start (reported). Code: wx2.py gains 'ocean_ana_tpl' (per-start file) and 'sst_out' (saves SST days 0/5/10 in the
   box; mm2 returns sst when sst_out is set - output only, no physics change); truth cyc_sst_truth.py ('sst truth'); scorer s2_sst.py.
   [reg: this line | inputs: n/a | fail-5why: n/a]
+- 07 Dec 23:38 IST S2-2 set-up: truth fetched (sst_truth.npz, 18 starts x day 0/5/10, 64 % sea in the box). Local CPU smoke test of the new runner path could not run:
+  XLA CPU compile of the full model did not finish in 50 min, twice (second with constant folding disabled, 2-day copy) - 2-CPU container. -> one 1-start Kaggle
+  smoke (tn-s22-smoke, account 4, ~12 GPU min, variant O, 2020-01-06) before the two 18-start jobs (~3 h each), so a code error cannot waste 6 GPU hours.
+  HYCOM exam starts: 11 of 18 uploaded so far; 2020-04-15 is missing (fetch log to be read when the run ends). [reg: n/a (operations) | inputs: smoke.log, release era5-cases | fail-5why: n/a]
