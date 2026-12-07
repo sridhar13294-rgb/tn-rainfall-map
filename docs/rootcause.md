@@ -6511,3 +6511,16 @@ running as a separate test) is NOT adopted on its own result unless this check p
   T1 PLACEMENT: location-free wake = mean of the 50 most-cooled scorable 0.5 deg sea points in the Bay box, model vs ERA5 (each its own 50). If the 6-storm ratio is >= 0.70 -> placement is the main cause; if < 0.70 -> the magnitude is short even where the model does cool.
   T2 WIND INPUT: wind work proxy = sum over 6-hourly times of |U10|^3 over Bay-box sea points, model vs ERA5 (case-file u10/v10), over the common hours 0..min(168, case end). Model/ERA5 ratio < 0.70 -> wind input is short; >= 0.70 -> wind input is adequate and the OCEAN branch is next (rgo mixing per unit wind work).
   [reg: this line | inputs: wake_truth.npz, wake_s2_<storm>.npz, <storm>_YYYY.npz u10/v10 | fail-5why: n/a]
+- 07 Dec 20:06 IST RESULT of the 19:58 diagnostics (6 C storms) + INPUT CHECK ON THE GATE'S TRUTH MASK.
+  T1 (top-50 cooled points, location-free): ERA5 -1.01 vs model -1.02 K mean, ratio 1.02 -> by the registered reading "placement main cause".
+  T2 (wind work |U10|^3, model/ERA5): mean 1.27 (Nivar 0.97, Michaung 0.65, Vardah 2.07, Burevi 1.69, Ockhi 0.95, Fengal 1.26) -> wind input is not short.
+  INPUT CHECK (why do the wake centres sit far from the storms? ERA5 cooling centre Burevi 17.2N, Ockhi 17.9N; Burevi went to Sri Lanka ~8N, Ockhi west):
+  fraction of the gate's ERA5 mask points (dSST < -1 K in 5-23N 77-95E) within 300 km of the IBTrACS track 0..168 h:
+  Nivar 48 %, Michaung 8 %, Vardah 56 %, Burevi 0 %, Ockhi 0 %, Fengal 81 %, Ditwah 22 % (median distance 1268-1678 km for Burevi/Ockhi/Ditwah).
+  -> For 4 of 7 storms the gate's mask is NOT the storm's cold wake: it is other cooling in the Bay (northern-Bay winter cooling, other weather). This also
+  contaminates T1 (its ERA5 top-50 is the same non-wake cooling), so T1's "placement" reading is not valid. The 6 Dec S2-3 mask was registered without this
+  check - MY ERROR (registered "cold wakes" but the mask does not follow the tracks).
+  Information only (post-hoc, NOT a verdict, NOT a re-registration): along-track mask (sea points within 300 km of the IBTrACS track 0..168 h, all changes):
+  ERA5 -0.31 K vs C -0.50 K (ratio 1.58 - the 3-D ocean over-cools along these mostly weak storms; Michaung/Burevi ERA5 near 0); A slab over 3 storms ratio 0.46.
+  Both readings fail the 0.7-1.3 band, in opposite directions. Gate wording unchanged; changing the mask after seeing results is the user's decision.
+  [reg: 07 Dec 19:58 diagnostics | inputs: wake_truth.npz, wake_s2*_*.npz, <storm>_YYYY.npz u10/v10, ibtracs_bob.json | fail-5why: n/a (no verdict yet)]
