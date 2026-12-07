@@ -6530,7 +6530,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
   ERA5 mean change on the mask; PASS if ratio within 0.70-1.30 (band unchanged). Known before the verdict (information at 19:58): 6 storms give ratio 1.58.
   Fail-5why will start from OVER-cooling. The old mask stays in the record as information (it measured non-wake Bay cooling for 4 of 7 storms - my 6 Dec error).
   Scorer: s2_wake.py --track. [reg: this line | inputs: ibtracs_bob.json, wake_truth.npz | fail-5why: n/a]
-- 07 Dec 20:47 IST VERDICT S2-3 (cold wakes, along-track mask as re-registered 20:44, 7 of 7 storms, variant C = rgo + HYCOM start):
+- 07 Dec 20:45 IST VERDICT S2-3 (cold wakes, along-track mask as re-registered 20:44, 7 of 7 storms, variant C = rgo + HYCOM start):
   ERA5 -0.324 K vs model -0.507 K on the track mask -> ratio 1.56, outside 0.70-1.30. Rule 10 (2-SE tolerance): bootstrap over storms SE 0.32 -> 1.30 + 2 x 0.32
   = 1.95 >= 1.56; paired check M - 1.3 E per storm mean -0.085 K, SE 0.096 -> within 2 SE of 0. => S2-3 PASS (tol, rule 10). Per storm (ERA5 / model):
   Nivar -0.40/-0.52, Michaung -0.05/-0.24, Vardah -0.41/-0.85, Burevi -0.17/-0.66, Ockhi -0.41/-0.22, Fengal -0.44/-0.48, Ditwah -0.39/-0.58.
