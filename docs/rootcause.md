@@ -6466,3 +6466,15 @@ running as a separate test) is NOT adopted on its own result unless this check p
 - 07 Dec 05:41 IST DISPLAY tn-maps7-vardah (7-day, adopted cand2): MEGAM Vardah deepens to 982 hPa at 96 h (strongest of the four), 200-460 km south of the best track at 72-108 h, then recurves north early: 144 h 14.4N 83.0E, 156 h 15.8N 82.3E, ends near 15.8N 81.6E (Andhra coast) at 168 h. Real landfall Chennai ~13.1N 80.3E at ~147 h -> MEGAM ~300 km north and ~1 day late. Note: Nivar runs too far WEST, Vardah turns too far NORTH - not one sign of error. Information only. [reg: n/a (display) | inputs: vardah7_2016120606.npz, tn-r1-cand2 best track | fail-5why: n/a]
 - 07 Dec 06:23 IST S2-1 ESPC-D probe: every request format works on a small box (2x2 deg, 7-79 s, T and S) -> the Fengal/Ditwah HTTP 500s were the request SIZE (full north Indian Ocean box at stride 3). Fix: stride 6 for ESPC-D (~0.5 deg, still finer than the 1.5 deg ocean grid); retry. [reg: n/a (data access) | inputs: hycom_probe.json | fail-5why: n/a]
 - 07 Dec 06:58 IST S2-1 fetch COMPLETE: Fengal 2024-11-23T18 (ESPC-D, 1302 s) and Ditwah 2025-11-26T18 (ESPC-D, 671 s) OK at stride 6 -> all 7 S2-3 wake storms (+ Gaja) have HYCOM analysed starts (release era5-cases ocean_ana_*.npz, 1064 ocean cells in the box each). [reg: n/a (data) | inputs: ocean_ana_log.json | fail-5why: n/a]
+- 07 Dec 07:05 IST RESULT tn-d10-vctop-p1 (height split vc_top 0.35, part 1, 18 starts, 0 failed): global mslp d10 paired +44.88 +- 14.22 -> FAILS the fix-candidate rule
+  (<= +19.8); z500 d10 +1.53 +- 1.95 PASS, t850 tropics -0.38 PASS. VERDICT: height split HELD (passes P5a, fails mslp). [reg: 6 Dec height-split registration |
+  inputs: tn-d10-vctop-p1 wx_1.json vs tn-lcm-wx1 | fail-5why: below]
+  CORRECTION (my error): the 6 Dec height 5-why said the mslp excess comes from the lower troposphere. Refuted: cubic ONLY above sigma 0.3 gives the full excess
+  (+44.9 vs all-cubic ~+39). The excess and the jet both come from the UPPER levels -> no vertical-interpolation split (by field or by height) can keep one and drop
+  the other. FAIL-5WHY: (1) why does the same change help jets and hurt day-10 mslp RMSE? (2) a sharper upper flow gives stronger, more realistic eddies; at day
+  10 their positions are unpredictable, so stronger eddies are penalised twice in RMSE (double penalty) even when the forecast is more realistic. -> test below.
+- REGISTERED (before computing): DOUBLE-PENALTY TEST, no GPU, existing outputs (parts 0-3, 73 starts paired by start): day-10 global mslp, cand2 all-cubic
+  (tn-d10-p*) vs lc_mix (tn-lcm-wx*). Double penalty is NAMED if BOTH: (a) cand2's ACC is not lower than lc_mix's (paired mean >= -2 SE) and (b) cand2's forecast
+  anomaly spread sf is closer to the observed so than lc_mix's (|sf - so| smaller, paired). If named -> the mslp d10 "excess" is not a defect; I put it to the user
+  whether the Day-10 mslp check should use ACC (his decision; I do not change the gate). If (a) fails -> real skill loss, Day-10 stays open as is.
+  [reg: this line | inputs: n/a | fail-5why: n/a]
