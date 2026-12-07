@@ -1,4 +1,4 @@
-"""S2-3 under-cooling diagnostics (registered 7 Dec 19:58 IST).
+"""S2-3 under-cooling diagnostics (registered 7 Dec 19:57 IST).
 
 usage: python3 s2_wake_diag.py DATA_DIR
 T1 PLACEMENT: mean of the 50 most-cooled scorable sea points in the Bay box, model vs ERA5 (each its own 50).
