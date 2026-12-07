@@ -71,7 +71,7 @@ def track_dist(name, start, LA, LO):
 
 def main_track(D, variants):
     # S2-3 as re-registered 7 Dec 20:44 IST (user decision): sea points within 300 km of the track, all changes
-    pre = {'C': 'wake_s2_', 'A': 'wake_s2a_', 'B': 'wake_s2b_'}
+    pre = {'C': 'wake_s2_', 'A': 'wake_s2a_', 'B': 'wake_s2b_', 'D': 'wake_s2d_'}
     res = {}
     for v in variants:
         rows = []
