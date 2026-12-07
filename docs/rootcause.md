@@ -6524,3 +6524,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   ERA5 -0.31 K vs C -0.50 K (ratio 1.58 - the 3-D ocean over-cools along these mostly weak storms; Michaung/Burevi ERA5 near 0); A slab over 3 storms ratio 0.46.
   Both readings fail the 0.7-1.3 band, in opposite directions. Gate wording unchanged; changing the mask after seeing results is the user's decision.
   [reg: 07 Dec 19:57 diagnostics | inputs: wake_truth.npz, wake_s2*_*.npz, <storm>_YYYY.npz u10/v10, ibtracs_bob.json | fail-5why: n/a (no verdict yet)]
+- 07 Dec 20:44 IST USER DECISION: "Along-track (Recommended)" (asked 19:58, after my error report). RE-REGISTERED S2-3 (before the Ditwah result was opened;
+  Ditwah C output arrived at about 20:4x and is not yet scored): mask = sea points (model and ERA5 both finite) within 300 km of the IBTrACS track at any time
+  0..168 h, lat >= 0; truth = ARCO ERA5 SST change start -> +168 h (amendment 2, unchanged); value = mean over 7 storms of the model mean change on the mask vs the
+  ERA5 mean change on the mask; PASS if ratio within 0.70-1.30 (band unchanged). Known before the verdict (information at 19:58): 6 storms give ratio 1.58.
+  Fail-5why will start from OVER-cooling. The old mask stays in the record as information (it measured non-wake Bay cooling for 4 of 7 storms - my 6 Dec error).
+  Scorer: s2_wake.py --track. [reg: this line | inputs: ibtracs_bob.json, wake_truth.npz | fail-5why: n/a]
