@@ -6544,3 +6544,9 @@ running as a separate test) is NOT adopted on its own result unless this check p
   that has an ERA5 SST field - the 6-hourly case-file SST (0..min(168 h, case end)) and the ARCO +168 h field - model minimum SST over its native sea cells in the
   box must be >= ERA5 minimum SST over its sea points in the same box at the same time - 1 K. PASS if no storm/time breaks it. Also reported: where the model
   minimum sits (lat/lon) at the worst time. Script: scripts/cyclone/analysis/s2_coast.py. [reg: this line | inputs: n/a | fail-5why: n/a]
+- 07 Dec 20:46 IST VERDICT S2-4 (coastal cold cells, as registered 20:45, 7 variant-C runs, every time with an ERA5 SST field): 0 storm-times where the model's
+  box minimum is colder than ERA5's minimum - 1 K -> S2-4 PASS. The model minimum is never below ERA5's; at the worst time it is 1.1-2.4 K WARMER
+  (Nivar +1.57, Michaung +1.17, Vardah +1.64, Burevi +2.39, Ockhi +1.75, Fengal +1.14, Ditwah +1.38) and sits at the head of the Bay (21-22N 87-91E), not south of
+  Sri Lanka -> the one-cell squeeze is gone. Script error caught before the verdict: first run mixed ARCO kelvin with case-file deg C at +168 h (gaps of -271 K);
+  fixed (convert ARCO to deg C) and re-run. Information: the northern-Bay coldest water is too warm by ~1.6 K - a Stage 3 note, not this gate.
+  [reg: 07 Dec 20:45 S2-4 registration | inputs: ARCO start = case-file start (0.000 K, 09:26 check); units checked (ARCO K, case deg C, model K) | fail-5why: n/a (pass)]
