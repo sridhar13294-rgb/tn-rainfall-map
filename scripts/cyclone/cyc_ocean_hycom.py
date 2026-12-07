@@ -59,17 +59,21 @@ def regrid(d):
 log = {}
 for c in json.load(open('data/cyclone/ocean_starts.json')):
     t = c['time']; tag = f"ocean_ana_{c['name'].lower()}_{t.replace('-', '').replace('T', '')[:10]}.npz"; t0 = time.time(); ok = False
-    for ex, a, b in EXP:
-        if not a <= t[:10] < b: continue
+    # 8 Dec 03:45 IST: some GLBy expt_93.0 times give HTTP 500 on every try (server-side gaps); try the nearest
+    # 3-hourly times up to +-12 h and log the time actually used (registered in docs/rootcause.md before the result)
+    tries = [(ex, (dt.datetime.strptime(t, '%Y-%m-%dT%H') + dt.timedelta(hours=h)).strftime('%Y-%m-%dT%H'))
+             for h in (0, 3, -3, 6, -6, 12, -12) for ex, a, b in EXP if a <= t[:10] < b]
+    for ex, tu in tries:
+        if ok: break
         try:
-            d = fetch(ex, t); OT, OS = regrid(d)
+            d = fetch(ex, tu); OT, OS = regrid(d)
             np.savez_compressed('/tmp/' + tag, T=OT[None].astype(np.float32), S=OS[None].astype(np.float32), depth=DEPTHS, lat=LATS, lon=LONS,
                                 box=np.array(BOX), time=np.array([t]), source=np.array([f'HYCOM {ex}']))
             r = subprocess.run(['gh', 'release', 'upload', 'era5-cases', '/tmp/' + tag, '--clobber'], capture_output=True, text=True)
             sea = np.isfinite(OT[0]); log[c['name'] + '|' + t] = dict(ok=True, src=ex, s=round(time.time() - t0), cells=int(sea.sum()),
-                sst_mean=round(float(np.nanmean(OT[0])), 2), t100_mean=round(float(np.nanmean(OT[list(DEPTHS).index(100.0)])), 2), upload=r.returncode == 0, file=tag)
-            ok = True; print(c['name'], t, 'OK', ex, flush=True); break
+                sst_mean=round(float(np.nanmean(OT[0])), 2), t100_mean=round(float(np.nanmean(OT[list(DEPTHS).index(100.0)])), 2), upload=r.returncode == 0, file=tag, t_used=tu)
+            ok = True; print(c['name'], t, 'OK', ex, tu, flush=True)
         except Exception as x:
-            log[c['name'] + '|' + t] = dict(ok=False, src=ex, err=repr(x)[:200]); print(c['name'], t, 'FAIL', ex, repr(x)[:150], flush=True)
+            log[c['name'] + '|' + t] = dict(ok=False, src=ex, err=repr(x)[:200], t_used=tu); print(c['name'], t, 'FAIL', ex, tu, repr(x)[:150], flush=True)
     if not ok and c['name'] + '|' + t not in log: log[c['name'] + '|' + t] = dict(ok=False, err='no HYCOM experiment covers this date')
 os.makedirs('data/cyclone/wx', exist_ok=True); json.dump(log, open('data/cyclone/wx/ocean_ana_log.json', 'w'), indent=1)
