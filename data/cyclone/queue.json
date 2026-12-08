@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-s22-O",
-  "account": "4",
-  "inputs": "libm_wx2020L2_fields.npz,wx_truth_2020.npz,ocean_clim.npz,ocean_ana_exam_2020010600.npz,ocean_ana_exam_2020012600.npz,ocean_ana_exam_2020021500.npz,ocean_ana_exam_2020030600.npz,ocean_ana_exam_2020032600.npz,ocean_ana_exam_2020041500.npz,ocean_ana_exam_2020050500.npz,ocean_ana_exam_2020052500.npz,ocean_ana_exam_2020061400.npz,ocean_ana_exam_2020070400.npz,ocean_ana_exam_2020072400.npz,ocean_ana_exam_2020081300.npz,ocean_ana_exam_2020090200.npz,ocean_ana_exam_2020092200.npz,ocean_ana_exam_2020101200.npz,ocean_ana_exam_2020110100.npz,ocean_ana_exam_2020112100.npz,ocean_ana_exam_2020121100.npz",
-  "note": "S2-2 variant O: rgo + per-start HYCOM ocean, 18 exam part-1 starts, sst_out",
-  "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/s22_O.json 1 4 /kaggle/working/s22_O.json > /kaggle/working/s22_O.log 2>&1; tail -3 /kaggle/working/s22_O.log"
- },
- {
   "slug": "tn-wake-s2b-fengal",
   "account": "1",
   "inputs": "libm_cycL2_fields.npz,ocean_clim.npz",
