@@ -233,6 +233,11 @@ class Model:
             # Standard sea-over-land extrapolation: NaN cells take the mean of their finite neighbours, iterated, then interpolate.
             sst_k = fill_nan_grid(np.asarray(sst_k, float))
         sst = N(np.where(np.isfinite(sst_k), sst_k, 0.0)); sst = np.where(land | (sst < 260), 0.0, sst)
+        if self.S.get('sst_hr'):
+            # F1 (8 Dec, S2-2 fail-5why: start SST came from the 1.5 deg fields file, 0.18 of the 0.26 K start error): ERA5 0.25 deg SST at the
+            # start hour, filled over land, straight to the model nodes; the sea/land mask stays the one above.
+            zh = np.load(self.S['sst_hr']); hr = self.to_nodes(fill_nan_grid(np.asarray(zh['sst'], float)), np.asarray(zh['lat'], float), np.asarray(zh['lon'], float))
+            sst = np.where(sst > 0, hr, 0.0); print('sst_hr: ERA5 0.25 deg start SST on', int((sst > 0).sum()), 'sea nodes', flush=True)
         self._bogus_zs = zs
         if storm and storm.get('vmax_kt', 0) >= 15: T3, Q3, U3, V3, ps = self.bogus(T3, Q3, U3, V3, ps, levs, **storm)
         # the model's own terrain is the spectrally smoothed one (self.oro); the analysis' surface pressure belongs to the real

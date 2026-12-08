@@ -21,6 +21,7 @@ for n, key in enumerate(TT):
             M = MODELS[var['name']]
             if C.get('ocean_ana_tpl'): M.S['ocean_ana'] = C['ocean_ana_tpl'].format(ymdh=t0.strftime('%Y%m%d%H'))   # S2-2 (7 Dec): per-start analysed ocean
             if C.get('sst_out'): M.S['sst_out'] = 1
+            if C.get('sst_hr_tpl'): M.S['sst_hr'] = C['sst_hr_tpl'].format(ymdh=t0.strftime('%Y%m%d%H'))   # F1 (8 Dec): ERA5 0.25 deg start SST
             st, cr = M.init(f3, Z['levs'], Z['lats'], Z['lons'], Z['f2'][k, V2.index('surface_pressure')], Z['f2'][k, V2.index('geopotential_at_surface')] / 9.80616,
                             Z['f2'][k, V2.index('sea_surface_temperature')], Z['f2'][k, V2.index('land_sea_mask')], ocean=C.get('ocean'), when=t0,
                             **(landinit.land_kwargs(Z['f2'][k], V2) if C.get('land_init', True) else {}))
