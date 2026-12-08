@@ -2894,5 +2894,29 @@
   "note": "S2-1 gate variant D (rgo from WOA start, no HYCOM), Ockhi 168 h",
   "cmd": "XLA_FLAGS=--xla_disable_hlo_passes=constant_folding python -W ignore maps_run.py /kaggle/working/libm_cycL2_fields.npz 2017-11-28T18 /kaggle/working/wake_s2d_ockhi.npz 168 '{\"cmt_mf\": 1.0, \"rd_si\": 1.0, \"dfi_off\": 1.0, \"rad_every\": 1, \"skin_ifs\": 1, \"sfc_imp\": 1, \"land_rs\": 100, \"emis_land\": 0.97, \"entr\": 0.00175, \"mf_org\": 1, \"shallow\": \"mf\", \"sh_trig\": 1, \"sh_dmax\": 20000, \"sh_eps\": 0.0035, \"sh_det\": 1, \"sh_clos\": 1, \"mf_mix_exact\": 1, \"sh_ifs2\": 1, \"sfc_sal\": 0.98, \"bl_lcl\": 1, \"dd_ifs\": 1, \"evap_ifs\": 1, \"lsc_mix\": 1, \"rad_prm\": {\"aer\": 1, \"lw_cnt\": 0.667, \"qs_mix\": 1, \"rhc_ifs\": 1}, \"storm_mode\": \"relocate\", \"sl_vcubic\": 1, \"bl_exc_ws\": 1, \"tofd\": 1, \"sbl_ifs\": 1, \"sfc_mo\": 1, \"sfc_mo_h\": 1, \"sfc_mo_land\": 1, \"cld_prog\": 2, \"sst_fill\": 1, \"reloc_sub\": 1, \"grid\": \"T170\", \"dt\": 20.0, \"storm\": {\"lat\": 6.0, \"lon\": 82.2, \"vmax_kt\": 30.0}, \"ocean\": \"/kaggle/working/ocean_clim.npz\", \"ocean3d\": \"rgo\"}' > /kaggle/working/maps.log 2>&1; tail -3 /kaggle/working/maps.log",
   "at": "2026-12-07T23:34Z"
+ },
+ {
+  "slug": "tn-wake-s2d-burevi",
+  "account": "4",
+  "inputs": "libm_cycL2_fields.npz,ocean_clim.npz",
+  "note": "S2-1 gate variant D (rgo from WOA start, no HYCOM), Burevi 168 h",
+  "cmd": "XLA_FLAGS=--xla_disable_hlo_passes=constant_folding python -W ignore maps_run.py /kaggle/working/libm_cycL2_fields.npz 2020-11-29T18 /kaggle/working/wake_s2d_burevi.npz 168 '{\"cmt_mf\": 1.0, \"rd_si\": 1.0, \"dfi_off\": 1.0, \"rad_every\": 1, \"skin_ifs\": 1, \"sfc_imp\": 1, \"land_rs\": 100, \"emis_land\": 0.97, \"entr\": 0.00175, \"mf_org\": 1, \"shallow\": \"mf\", \"sh_trig\": 1, \"sh_dmax\": 20000, \"sh_eps\": 0.0035, \"sh_det\": 1, \"sh_clos\": 1, \"mf_mix_exact\": 1, \"sh_ifs2\": 1, \"sfc_sal\": 0.98, \"bl_lcl\": 1, \"dd_ifs\": 1, \"evap_ifs\": 1, \"lsc_mix\": 1, \"rad_prm\": {\"aer\": 1, \"lw_cnt\": 0.667, \"qs_mix\": 1, \"rhc_ifs\": 1}, \"storm_mode\": \"relocate\", \"sl_vcubic\": 1, \"bl_exc_ws\": 1, \"tofd\": 1, \"sbl_ifs\": 1, \"sfc_mo\": 1, \"sfc_mo_h\": 1, \"sfc_mo_land\": 1, \"cld_prog\": 2, \"sst_fill\": 1, \"reloc_sub\": 1, \"grid\": \"T170\", \"dt\": 20.0, \"storm\": {\"lat\": 6.9, \"lon\": 89.1, \"vmax_kt\": 20.0}, \"ocean\": \"/kaggle/working/ocean_clim.npz\", \"ocean3d\": \"rgo\"}' > /kaggle/working/maps.log 2>&1; tail -3 /kaggle/working/maps.log",
+  "at": "2026-12-08T00:06Z"
+ },
+ {
+  "slug": "tn-wake-s2a-ditwah",
+  "account": "1",
+  "inputs": "libm_cycL2_fields.npz",
+  "note": "S2-3 info variant A (cand2 slab), Ditwah 168 h",
+  "cmd": "XLA_FLAGS=--xla_disable_hlo_passes=constant_folding python -W ignore maps_run.py /kaggle/working/libm_cycL2_fields.npz 2025-11-26T18 /kaggle/working/wake_s2a_ditwah.npz 168 '{\"cmt_mf\": 1.0, \"rd_si\": 1.0, \"dfi_off\": 1.0, \"rad_every\": 1, \"skin_ifs\": 1, \"sfc_imp\": 1, \"land_rs\": 100, \"emis_land\": 0.97, \"entr\": 0.00175, \"mf_org\": 1, \"shallow\": \"mf\", \"sh_trig\": 1, \"sh_dmax\": 20000, \"sh_eps\": 0.0035, \"sh_det\": 1, \"sh_clos\": 1, \"mf_mix_exact\": 1, \"sh_ifs2\": 1, \"sfc_sal\": 0.98, \"bl_lcl\": 1, \"dd_ifs\": 1, \"evap_ifs\": 1, \"lsc_mix\": 1, \"rad_prm\": {\"aer\": 1, \"lw_cnt\": 0.667, \"qs_mix\": 1, \"rhc_ifs\": 1}, \"storm_mode\": \"relocate\", \"sl_vcubic\": 1, \"bl_exc_ws\": 1, \"tofd\": 1, \"sbl_ifs\": 1, \"sfc_mo\": 1, \"sfc_mo_h\": 1, \"sfc_mo_land\": 1, \"cld_prog\": 2, \"sst_fill\": 1, \"reloc_sub\": 1, \"grid\": \"T170\", \"dt\": 20.0, \"storm\": {\"lat\": 5.9, \"lon\": 82.6, \"vmax_kt\": 25.0}}' > /kaggle/working/maps.log 2>&1; tail -3 /kaggle/working/maps.log",
+  "at": "2026-12-08T00:07Z"
+ },
+ {
+  "slug": "tn-wake-s2a-nivar",
+  "account": "1",
+  "inputs": "libm_cycL2_fields.npz",
+  "note": "S2-3 info variant A (cand2 slab), Nivar 168 h",
+  "cmd": "XLA_FLAGS=--xla_disable_hlo_passes=constant_folding python -W ignore maps_run.py /kaggle/working/libm_cycL2_fields.npz 2020-11-22T06 /kaggle/working/wake_s2a_nivar.npz 168 '{\"cmt_mf\": 1.0, \"rd_si\": 1.0, \"dfi_off\": 1.0, \"rad_every\": 1, \"skin_ifs\": 1, \"sfc_imp\": 1, \"land_rs\": 100, \"emis_land\": 0.97, \"entr\": 0.00175, \"mf_org\": 1, \"shallow\": \"mf\", \"sh_trig\": 1, \"sh_dmax\": 20000, \"sh_eps\": 0.0035, \"sh_det\": 1, \"sh_clos\": 1, \"mf_mix_exact\": 1, \"sh_ifs2\": 1, \"sfc_sal\": 0.98, \"bl_lcl\": 1, \"dd_ifs\": 1, \"evap_ifs\": 1, \"lsc_mix\": 1, \"rad_prm\": {\"aer\": 1, \"lw_cnt\": 0.667, \"qs_mix\": 1, \"rhc_ifs\": 1}, \"storm_mode\": \"relocate\", \"sl_vcubic\": 1, \"bl_exc_ws\": 1, \"tofd\": 1, \"sbl_ifs\": 1, \"sfc_mo\": 1, \"sfc_mo_h\": 1, \"sfc_mo_land\": 1, \"cld_prog\": 2, \"sst_fill\": 1, \"reloc_sub\": 1, \"grid\": \"T170\", \"dt\": 20.0, \"storm\": {\"lat\": 7.8, \"lon\": 86.1, \"vmax_kt\": 20.0}}' > /kaggle/working/maps.log 2>&1; tail -3 /kaggle/working/maps.log",
+  "at": "2026-12-08T00:09Z"
  }
 ]
