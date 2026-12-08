@@ -277,6 +277,7 @@ class Model:
                      rain=jnp.zeros(zs.shape, jnp.float32), t=jnp.float32(0.0), sst0=jnp.asarray(sst, jnp.float32), T0=jnp.asarray(sg['t'], jnp.float32),
                      prm=self.params())
         if self.S.get('evap_out', 0): carry['evap'] = jnp.zeros(zs.shape, jnp.float32)
+        if self.S.get('flux_out', 0): carry.update({k: jnp.zeros(zs.shape, jnp.float32) for k in ('acc_sw', 'acc_lw', 'acc_sh', 'acc_lh')})   # F2 (8 Dec): accumulated surface fluxes, J m-2, down positive for sw/lw, up positive for sh/lh
         if self.S.get('conv_diag', 0): carry['ondp'] = jnp.zeros(zs.shape, jnp.float32); carry['onsh'] = jnp.zeros(zs.shape, jnp.float32); carry['shq85'] = jnp.zeros(zs.shape, jnp.float32); carry['shmb'] = jnp.zeros(zs.shape, jnp.float32)
         if self.S.get('sfc_mo', 0): carry['q0v'] = jnp.zeros(zs.shape, jnp.float32)              # kinematic virtual heat flux of the last step (w*)
         if self.S.get('stress_out', 0): carry['tx'] = jnp.zeros(zs.shape, jnp.float32); carry['ty'] = jnp.zeros(zs.shape, jnp.float32); carry.update({k: jnp.zeros(zs.shape, jnp.float32) for k in ('fsta', 'staba', 'txn', 'zmo', 'wsta')})
@@ -1577,6 +1578,8 @@ class Model:
             tl = jnp.where(self.land, jnp.clip(cr['tl'] + dt * net / cap, 230.0, 330.0), cr['tl'])
         w = jnp.where(self.land, jnp.clip(cr['w'] + dt * (d['rain'] - d['E']), 0.0, S['bucket'] * 1000), cr['w'])
         out = dict(cr, sst=sst, tl=tl, w=w, rain=cr['rain'] + dt * d['rain'], t=cr['t'] + dt)
+        if 'acc_sw' in cr:                                                                         # F2 (8 Dec): output only, no physics
+            out.update(acc_sw=cr['acc_sw'] + dt * d['sw_sfc'], acc_lw=cr['acc_lw'] + dt * (d['lw_dn'] - SB * d['Ts'] ** 4), acc_sh=cr['acc_sh'] + dt * d['H'], acc_lh=cr['acc_lh'] + dt * LV * d['E'])
         if 'cfa' in cr:
             out['cfa'] = d['cfa_n']; out['cql'] = d['cql_n']; out['cTp'] = d['cTp_n']; out['cinit'] = jnp.ones_like(cr['cinit'])   # cld_prog carry
             if 'cnet' in d: out['cnet'] = d['cnet']; out['rain'] = out['rain'] + dt * d['caut']
@@ -1664,6 +1667,7 @@ class Model:
             if 'ondp' in cr: ex.update(ondp=cr['ondp'])
             if 'onsh' in cr: ex.update(onsh=cr['onsh'])
             if 'shq85' in cr: ex.update(shq85=cr['shq85'], shmb=cr['shmb'])
+            if 'acc_sw' in cr: ex.update(acc_sw=cr['acc_sw'], acc_lw=cr['acc_lw'], acc_sh=cr['acc_sh'], acc_lh=cr['acc_lh'])
             if 'tx' in cr: ex.update(tx=cr['tx'], ty=cr['ty'], fsta=cr['fsta'], staba=cr['staba'], txn=cr['txn'], zmo=cr['zmo'], wsta=cr['wsta'])
             return dict(**ex, z500=to_p(phi, lp, 50000.0) / G, t850=t850, mslp=mslp, rain=cr['rain'], t2=t2, t2_old=T[-1] + 0.0065 * (z1 - 2.0),
                         u850=to_p(u, lp, 85000.0), v850=to_p(v, lp, 85000.0), u200=to_p(u, lp, 20000.0), v200=to_p(v, lp, 20000.0),

@@ -21,6 +21,7 @@ for n, key in enumerate(TT):
             M = MODELS[var['name']]
             if C.get('ocean_ana_tpl'): M.S['ocean_ana'] = C['ocean_ana_tpl'].format(ymdh=t0.strftime('%Y%m%d%H'))   # S2-2 (7 Dec): per-start analysed ocean
             if C.get('sst_out'): M.S['sst_out'] = 1
+            if C.get('flux_out'): M.S['flux_out'] = 1
             if C.get('sst_hr_tpl'): M.S['sst_hr'] = C['sst_hr_tpl'].format(ymdh=t0.strftime('%Y%m%d%H'))   # F1 (8 Dec): ERA5 0.25 deg start SST
             st, cr = M.init(f3, Z['levs'], Z['lats'], Z['lons'], Z['f2'][k, V2.index('surface_pressure')], Z['f2'][k, V2.index('geopotential_at_surface')] / 9.80616,
                             Z['f2'][k, V2.index('sea_surface_temperature')], Z['f2'][k, V2.index('land_sea_mask')], ocean=C.get('ocean'), when=t0,
@@ -45,6 +46,8 @@ for n, key in enumerate(TT):
                 la_, lo_ = np.asarray(M.lat, float), np.asarray(M.lon, float) % 360; jj = (la_ >= -2) & (la_ <= 27); ii = (lo_ >= 38) & (lo_ <= 102)
                 SST[t0.strftime('%Y%m%d') + '_' + var['name']] = np.stack([np.asarray(out['sst'][d])[ii][:, jj] for d in (0, 5, 10)]).astype(np.float32)
                 SST['lat'], SST['lon'] = la_[jj], lo_[ii]
+                for fk in ('acc_sw', 'acc_lw', 'acc_sh', 'acc_lh'):                                   # F2 (8 Dec): accumulated fluxes at days 0/5/10
+                    if fk in out: SST[t0.strftime('%Y%m%d') + '_' + var['name'] + '_' + fk] = np.stack([np.asarray(out[fk][d])[ii][:, jj] for d in (0, 5, 10)]).astype(np.float32)
             row['sec'] = round(time.time() - t); res.append(row)
             print(row['start'], var['name'], 'sec', row['sec'], 'z500 rmse d1/d5/d10', [round(row['days'].get(d, {}).get('z500', {}).get('globe', {}).get('rmse', -1), 1) for d in (1, 5, 10)], flush=True)
         except Exception as e:
