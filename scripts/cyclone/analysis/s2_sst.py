@@ -10,7 +10,7 @@ import sys, json, numpy as np
 
 
 def load(p):
-    z = np.load(p); out = {k.split('_')[0]: z[k].astype(float) for k in z.files if k not in ('lat', 'lon')}
+    z = np.load(p); out = {k.split('_')[0]: z[k].astype(float) for k in z.files if k not in ('lat', 'lon') and '_acc_' not in k}
     return out, z['lat'].astype(float), z['lon'].astype(float)
 
 
