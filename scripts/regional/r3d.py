@@ -172,16 +172,29 @@ def phi_mass(phi, mu, gr, sl=None):
     out = phi[..., :-1] + (um / D) * (phi[..., 1:] - phi[..., :-1])
     if sl is None:
         return out
-    return out + RD * sl * um * (um - D) / 2.0
+    s_, q_ = sl[..., 0], sl[..., 1]
+    h = um - 0.5 * D
+    return out + RD * (s_ * um * (um - D) / 2.0 + q_ * (h ** 3 + D ** 3 / 8.0) / 6.0 - q_ * um * D ** 2 / 24.0)
 
 
 def layer_slope(T, lo, D):
-    """dT/d(-ln p) at mass levels from the neighbouring layers (one-sided at the ends)."""
+    """dT/d(-ln p) at mass levels: derivative of the quadratic through each level and its two neighbours
+    (second order on uneven layers; one-sided quadratic through the bottom/top three levels at the ends)."""
     c = jnp.log(P0 / lo) + 0.5 * D                                 # layer centres in -ln p
-    s = jnp.concatenate([(T[..., 1:2] - T[..., :1]) / (c[..., 1:2] - c[..., :1]),
-                         (T[..., 2:] - T[..., :-2]) / (c[..., 2:] - c[..., :-2]),
-                         (T[..., -1:] - T[..., -2:-1]) / (c[..., -1:] - c[..., -2:-1])], axis=-1)
-    return s
+
+    def d3(x0, x1, x2, y0, y1, y2, x):                              # derivative at x of the quadratic through 3 points
+        return (y0 * (2 * x - x1 - x2) / ((x0 - x1) * (x0 - x2)) + y1 * (2 * x - x0 - x2) / ((x1 - x0) * (x1 - x2))
+                + y2 * (2 * x - x0 - x1) / ((x2 - x0) * (x2 - x1)))
+    mid = d3(c[..., :-2], c[..., 1:-1], c[..., 2:], T[..., :-2], T[..., 1:-1], T[..., 2:], c[..., 1:-1])
+    bot = d3(c[..., 0], c[..., 1], c[..., 2], T[..., 0], T[..., 1], T[..., 2], c[..., 0])[..., None]
+    top = d3(c[..., -3], c[..., -2], c[..., -1], T[..., -3], T[..., -2], T[..., -1], c[..., -1])[..., None]
+    s = jnp.concatenate([bot, mid, top], axis=-1)
+
+    def q3(x0, x1, x2, y0, y1, y2):                                 # second derivative of the same quadratic
+        return 2.0 * (y0 / ((x0 - x1) * (x0 - x2)) + y1 / ((x1 - x0) * (x1 - x2)) + y2 / ((x2 - x0) * (x2 - x1)))
+    qm = q3(c[..., :-2], c[..., 1:-1], c[..., 2:], T[..., :-2], T[..., 1:-1], T[..., 2:])
+    q = jnp.concatenate([qm[..., :1], qm, qm[..., -1:]], axis=-1)
+    return jnp.stack([s, q], axis=-1)                               # [..., 0] slope, [..., 1] curvature, in -ln p
 
 
 def dph_dmu(mu, gr):
@@ -282,9 +295,11 @@ def tendency(s, gr):
     # R int T d(ln p) between the two columns: trapezoid + end-slope (Euler-Maclaurin) term, exact for cubic T(ln p)
     pe_ = J(gr, 'Bw') * mu[..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
     Dl = jnp.log(pe_[..., :-1] / pe_[..., 1:])
-    sl = s['sl']; Tl = -sl                                   # dT/d(ln p)
+    sl, sq = s['sl'][..., 0], s['sl'][..., 1]
     um_ = jnp.log(pe_[..., :-1] * Dl / (pe_[..., :-1] - pe_[..., 1:]))                  # level above lower edge (-ln p)
-    Tp = Tm + sl * (um_ - 0.5 * Dl)                                                     # T at the level, not layer mean
+    h_ = um_ - 0.5 * Dl
+    Tp = Tm - sq * Dl ** 2 / 24.0 + sl * h_ + 0.5 * sq * h_ ** 2                         # T at the level, not layer mean
+    Tl = -(sl + sq * h_)                                                                # dT/d(ln p) at the level
     pint_x = RD * (avx(Tp) * (xp(lnp) - lnp) + (xp(lnp) - lnp) ** 2 / 12.0 * (Tl - xp(Tl)))
     pint_y = RD * (avy(Tp) * (yp(lnp) - lnp) + (yp(lnp) - lnp) ** 2 / 12.0 * (Tl - yp(Tl)))
     FU = -(d['Mu'] * (ddx(phim) + pint_x / dx - ddx(phibm) - RD * TB * ddx(lnpb)) + ddx(phim) * avx(Hm))
@@ -424,12 +439,16 @@ def make_stepper(gr, dt, ns):
 
 
 def refresh_slope(s, gr):
-    """lapse slope dT/d(-ln p) per layer for the PGF curvature terms. It is a slowly varying background field,
-    refreshed between chunks (not every step): taken every step it feeds grid-scale T noise straight back into the
-    pressure gradient and was unstable over steep terrain (R2 development notes)."""
+    """lapse slope and curvature of T in -ln p per layer for the PGF curvature terms: a BACKGROUND field, taken once
+    from the start (in real runs it is to come from the smooth driving-model profiles), never from the evolving state:
+    refreshed from the state (every step, or even hourly) it feeds grid-scale T noise back into the pressure gradient,
+    which was unstable over the 6 km ridge (R2a fail-5why, 9 Dec)."""
     d = diag(s, gr); Tm = d['p'] * d['al'] / RD
     pe = J(gr, 'Bw') * s['mu'][..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
     return dict(s, sl=layer_slope(Tm, pe[..., :-1], jnp.log(pe[..., :-1] / pe[..., 1:])))
+
+
+
 
 
 def run(gr, s, dt, ns, tend, every=None, cb=None):
@@ -437,8 +456,9 @@ def run(gr, s, dt, ns, tend, every=None, cb=None):
     stepper = make_stepper(gr, dt, ns); n = int(round(tend / dt))
     many = jax.jit(lambda s, k: jax.lax.fori_loop(0, k, lambda _, x: stepper(x), s), static_argnums=1)
     done = 0; every = every or max(1, int(round(3600.0 / dt)))
+    if 'sl' not in s:
+        s = refresh_slope(s, gr)                                   # background lapse field, taken once from the start
     while done < n:
-        s = refresh_slope(s, gr)
         k = min(every, n - done); s = many(s, k); done += k
         if cb: cb(done * dt, s)
     return s
