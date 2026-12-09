@@ -17,8 +17,9 @@ Lower boundary: Omega = 0 at the ground; w at the ground = v . grad(h) (diagnost
 Top: constant pressure pt (p'' = 0), as r2d. No explicit diffusion (nu = 0 in R2). Map factor 1 (idealised).
 Array layout: mass [nx, ny, nz], w levels [nx, ny, nz+1], k = 0 at the ground. U[i] at x-face i+1/2, V[j] at y-face j+1/2.
 """
-import jax, jax.numpy as jnp, numpy as np
-jax.config.update('jax_enable_x64', True)
+import os, jax, jax.numpy as jnp, numpy as np
+X64 = os.environ.get('R3D_X64', '1') != '0'                         # R3D_X64=0: single precision (WRF default)
+jax.config.update('jax_enable_x64', X64)
 
 G, RD, CP, P0 = 9.81, 287.0, 1004.0, 1.0e5
 CV = CP - RD; GAM = CP / CV; KAP = RD / CP
