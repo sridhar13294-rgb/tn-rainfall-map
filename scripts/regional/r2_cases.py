@@ -31,11 +31,11 @@ def rest(hours, out, sigma=False, nx=128, ny=96, nz=50, dx=9000.0, dt=45.0, ns=6
     gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 25000.0, eta_c=None if sigma else 0.2)
     gr = r3d.set_damping(gr, 7000.0)
     s = r3d.init_state(gr, zf, Tf, pf)
-    m0 = float(jnp.sum(s['mu'])); rec = []; t0 = time.time()
+    mb = float(np.sum(gr['mub'])); m0 = mb + float(jnp.sum(s['mu'])); rec = []; t0 = time.time()   # mu is mu' (perturbation)
     def cb(t, s):
         d = r3d.diag(s, gr)
         r = dict(h=t / 3600, umax=float(jnp.max(jnp.abs(d['u']))), vmax=float(jnp.max(jnp.abs(d['v']))),
-                 wmax=float(jnp.max(jnp.abs(d['w']))), mass=abs(float(jnp.sum(s['mu'])) / m0 - 1),
+                 wmax=float(jnp.max(jnp.abs(d['w']))), mass=abs((mb + float(jnp.sum(s['mu']))) / m0 - 1),
                  finite=bool(jnp.all(jnp.isfinite(s['Th']))), wall=round(time.time() - t0, 1))
         rec.append(r); print(json.dumps(r), flush=True)
     r3d.run(gr, s, dt, ns, hours * 3600, every=int(3600 / dt), cb=cb)
@@ -74,7 +74,7 @@ def schar(hours, out, nx=600, ny=4, nz=65, dx=500.0, dt=4.0, ns=8, U0=10.0):
                               finite=bool(jnp.all(jnp.isfinite(s['Th']))), wall=round(time.time() - t0, 1))), flush=True)
     s = r3d.run(gr, s, dt, ns, hours * 3600, every=int(3600 / dt), cb=cb)
     d = r3d.diag(s, gr)
-    np.savez(out, x=x, w=np.asarray(d['w'][:, 0, :]), z=np.asarray(s['phi'][:, 0, :]) / G, u=np.asarray(d['u'][:, 0, :]),
+    np.savez(out, x=x, w=np.asarray(d['w'][:, 0, :]), z=(np.asarray(s['phi'][:, 0, :]) + gr['phib'][:, 0, :]) / G, u=np.asarray(d['u'][:, 0, :]),
              hs=hs[:, 0], zf=zf, Tf=Tf, pf=pf)
 
 

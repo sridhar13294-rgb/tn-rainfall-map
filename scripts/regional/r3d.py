@@ -68,8 +68,21 @@ def make_grid(nx, ny, nz, dx, dy, hs, zf, pf, ztop, eta_c=0.2):
     ab = RD * TB / pb
     Mb = c1[None, None, :] * mub[..., None] + c2[None, None, :]
     phib = np.concatenate([G * hs[..., None], G * hs[..., None] + np.cumsum(Mb * ab * dn, axis=2)], axis=2)
+    # base-state pieces precomputed in double precision, so a single-precision run only ever differences perturbations
+    peb = Bw * mub[..., None] + (eta_w - Bw) * (P0 - pt) + pt
+    Db = np.log(peb[..., :-1] / peb[..., 1:]); wb = np.log(peb[..., :-1] * Db / (peb[..., :-1] - peb[..., 1:])) / Db
+    dphib = phib[..., 1:] - phib[..., :-1]
+    phibm = phib[..., :-1] + wb * dphib                            # = phi_mass(phib, mub) (isothermal base: exact)
+    lpb = np.log(pb); phiba = 0.5 * (phib[..., :-1] + phib[..., 1:])
+    etw = eta_w
+    dphib_eta = np.concatenate([(phib[..., :-2] - phib[..., 2:]) / (etw[:-2] - etw[2:]),
+                                ((phib[..., -2] - phib[..., -1]) / (etw[-2] - etw[-1]))[..., None]], axis=-1)
+    dxf = lambda a: (np.roll(a, -1, 0) - a); dyf = lambda a: (np.roll(a, -1, 1) - a)
     return dict(nx=nx, ny=ny, nz=nz, dx=dx, dy=dy, pt=pt, eta_w=eta_w, eta_m=eta_m, dn=dn, dnw=dnw, Bw=Bw, Bm=Bm,
                 c1=c1, c2=c2, c1w=c1w, c2w=c2w, hs=hs, mub=mub, pb=pb, ab=ab, phib=phib, ztop=ztop,
+                wb=wb, dphib=dphib, phibm=phibm, dlpb_x=dxf(lpb), dlpb_y=dyf(lpb), dphibm_x=dxf(phibm), dphibm_y=dyf(phibm),
+                dphiba_x=dxf(phiba), dphiba_y=dyf(phiba), dphib_eta=dphib_eta,
+                thb=TB * (P0 / pb) ** KAP, Mb=Mb, peb=peb, Db=Db,
                 x=(np.arange(nx) + 0.5) * dx, y=(np.arange(ny) + 0.5) * dy, rd=None, relax=None)
 
 
@@ -98,8 +111,9 @@ def init_state(gr, zf, Tf, pf, u0=0.0, v0=0.0):
     th = T * (P0 / ph) ** KAP
     muu = 0.5 * (mu + np.roll(mu, -1, 0)); muv = 0.5 * (mu + np.roll(mu, -1, 1))
     Mu = gr['c1'] * muu[..., None] + gr['c2']; Mv = gr['c1'] * muv[..., None] + gr['c2']
-    return dict(mu=jnp.asarray(mu), U=jnp.asarray(Mu * u0), V=jnp.asarray(Mv * v0),
-                W=jnp.zeros((nx, ny, nz + 1)), Th=jnp.asarray(M * th), phi=jnp.asarray(phi))
+    # prognostic mu and phi are PERTURBATIONS from the base state (as WRF): mu' = mu - mub, phi' = phi - phib
+    return dict(mu=jnp.asarray(mu - gr['mub']), U=jnp.asarray(Mu * u0), V=jnp.asarray(Mv * v0),
+                W=jnp.zeros((nx, ny, nz + 1)), Th=jnp.asarray(M * th), phi=jnp.asarray(phi - gr['phib']))
 
 
 # ---------------------------------------------------------------- operators
@@ -178,6 +192,21 @@ def phi_mass(phi, mu, gr, sl=None):
     return out + RD * (s_ * um * (um - D) / 2.0 + q_ * (h ** 3 + D ** 3 / 8.0) / 6.0 - q_ * um * D ** 2 / 24.0)
 
 
+def phi_mass_p(phip, mu, gr, sl=None):
+    """perturbation of phi at mass levels from the base's phibm (phi_mass of the full phi minus phi_mass of the base),
+    formed from perturbations only: phi'_lo + w dphi' + (w - wb) dphibar [+ lapse terms]."""
+    Bw = J(gr, 'Bw'); ew = J(gr, 'eta_w'); pt = gr['pt']
+    pe = Bw * mu[..., None] + (ew - Bw) * (P0 - pt) + pt
+    lo, hi = pe[..., :-1], pe[..., 1:]
+    D = jnp.log(lo / hi); pm = (lo - hi) / D; um = jnp.log(lo / pm); w = um / D
+    out = phip[..., :-1] + w * (phip[..., 1:] - phip[..., :-1]) + (w - J(gr, 'wb')) * J(gr, 'dphib')
+    if sl is None:
+        return out
+    s_, q_ = sl[..., 0], sl[..., 1]
+    h = um - 0.5 * D
+    return out + RD * (s_ * um * (um - D) / 2.0 + q_ * (h ** 3 + D ** 3 / 8.0) / 6.0 - q_ * um * D ** 2 / 24.0)
+
+
 def layer_slope(T, lo, D):
     """dT/d(-ln p) at mass levels: derivative of the quadratic through each level and its two neighbours
     (second order on uneven layers; one-sided quadratic through the bottom/top three levels at the ends)."""
@@ -210,8 +239,14 @@ def J(gr, k):
     return jnp.asarray(gr[k])
 
 
+def mufull(mup, gr):
+    return J(gr, 'mub') + mup
+
+
 # ---------------------------------------------------------------- diagnostics
-def masses(mu, gr):
+def masses(mup, gr):
+    """layer masses from the PERTURBATION column mass mu'."""
+    mu = mufull(mup, gr)
     c1, c2, c1w, c2w = J(gr, 'c1'), J(gr, 'c2'), J(gr, 'c1w'), J(gr, 'c2w')
     M = c1 * mu[..., None] + c2
     Mu = c1 * avx(mu)[..., None] + c2
@@ -223,17 +258,22 @@ def masses(mu, gr):
 def diag(s, gr):
     mu, phi = s['mu'], s['phi']
     M, Mu, Mv, Mw = masses(mu, gr)
-    al = (phi[..., 1:] - phi[..., :-1]) / (M * J(gr, 'dn'))
+    al = ((phi[..., 1:] - phi[..., :-1]) + J(gr, 'dphib')) / (M * J(gr, 'dn'))
     th = s['Th'] / M
+    # p'/pbar from the equation of state written in ratios to the base state, so single precision keeps p' accurate:
+    # ln(p/pb) = gamma [ln(theta/thb) - ln(alpha/ab)],  alpha/ab = (1 + dphi'/dphib) / (1 + c1 mu'/Mb)
     p = P0 * (RD * th / (P0 * al)) ** GAM
     pp = p - J(gr, 'pb')
-    return dict(M=M, Mu=Mu, Mv=Mv, Mw=Mw, al=al, th=th, p=p, pp=pp, alp=al - J(gr, 'ab'),
+    lpp = jnp.log(p / J(gr, 'pb'))
+    return dict(M=M, Mu=Mu, Mv=Mv, Mw=Mw, al=al, th=th, p=p, pp=pp, lpp=lpp, alp=al - J(gr, 'ab'),
                 u=s['U'] / Mu, v=s['V'] / Mv, w=s['W'] / Mw)
 
 
 def hydro_dev(pp, mu, gr):
     """d(p - p_h)/deta at w levels 1..nz (p = p_h = pt at the lid): zero exactly for a hydrostatic state."""
-    q = pp + J(gr, 'pb') - ph_m(mu, gr, jnp)
+    # (in single precision p and p_h carry the same rounding, which cancels here in a hydrostatic state; forming
+    #  p_h - pb from perturbations separately was tried and was worse: 9 Dec development notes)
+    q = pp - (ph_m(mufull(mu, gr), gr, jnp) - J(gr, 'pb'))
     qx = jnp.concatenate([q, jnp.zeros(q.shape[:-1] + (1,))], axis=-1)
     return (qx[..., :-1] - qx[..., 1:]) / J(gr, 'dnw')[1:]
 
@@ -289,22 +329,25 @@ def tendency(s, gr):
     # exact for an isothermal hydrostatic layer, so a horizontally uniform isothermal atmosphere has zero PGF along any
     # coordinate surface (Simmons & Burridge 1981 idea); the base state's own discrete PGF is subtracted (WRF practice).
     Tm = d['p'] * d['al'] / RD
-    phim = phi_mass(phi, mu, gr, s['sl'])
-    phibm = phi_mass(J(gr, 'phib'), J(gr, 'mub'), gr)
-    lnp, lnpb = jnp.log(d['p']), jnp.log(J(gr, 'pb'))
+    mf = mufull(mu, gr)
+    phipm = phi_mass_p(phi, mf, gr, s['sl'])                       # phi_m - phibm, from perturbations only
+    lpp = d['lpp']                                                 # ln p - ln pbar
     ddx = lambda f: (xp(f) - f) / dx; ddy = lambda f: (yp(f) - f) / dy
+    dlx = (xp(lpp) - lpp) + J(gr, 'dlpb_x'); dly = (yp(lpp) - lpp) + J(gr, 'dlpb_y')
     # R int T d(ln p) between the two columns: trapezoid + end-slope (Euler-Maclaurin) term, exact for cubic T(ln p)
-    pe_ = J(gr, 'Bw') * mu[..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
+    pe_ = J(gr, 'Bw') * mf[..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
     Dl = jnp.log(pe_[..., :-1] / pe_[..., 1:])
     sl, sq = s['sl'][..., 0], s['sl'][..., 1]
     um_ = jnp.log(pe_[..., :-1] * Dl / (pe_[..., :-1] - pe_[..., 1:]))                  # level above lower edge (-ln p)
     h_ = um_ - 0.5 * Dl
     Tp = Tm - sq * Dl ** 2 / 24.0 + sl * h_ + 0.5 * sq * h_ ** 2                         # T at the level, not layer mean
     Tl = -(sl + sq * h_)                                                                # dT/d(ln p) at the level
-    pint_x = RD * (avx(Tp) * (xp(lnp) - lnp) + (xp(lnp) - lnp) ** 2 / 12.0 * (Tl - xp(Tl)))
-    pint_y = RD * (avy(Tp) * (yp(lnp) - lnp) + (yp(lnp) - lnp) ** 2 / 12.0 * (Tl - yp(Tl)))
-    FU = -(d['Mu'] * (ddx(phim) + pint_x / dx - ddx(phibm) - RD * TB * ddx(lnpb)) + ddx(phim) * avx(Hm))
-    FV = -(d['Mv'] * (ddy(phim) + pint_y / dy - ddy(phibm) - RD * TB * ddy(lnpb)) + ddy(phim) * avy(Hm))
+    # minus the base state's own discrete PGF (R TB dln pbar + d phibm), written so only small terms are differenced
+    pint_x = RD * (avx(Tp) * (xp(lpp) - lpp) + (avx(Tp) - TB) * J(gr, 'dlpb_x') + dlx ** 2 / 12.0 * (Tl - xp(Tl)))
+    pint_y = RD * (avy(Tp) * (yp(lpp) - lpp) + (avy(Tp) - TB) * J(gr, 'dlpb_y') + dly ** 2 / 12.0 * (Tl - yp(Tl)))
+    dphim_x = ddx(phipm) + J(gr, 'dphibm_x') / dx; dphim_y = ddy(phipm) + J(gr, 'dphibm_y') / dy
+    FU = -(d['Mu'] * (ddx(phipm) + pint_x / dx) + dphim_x * avx(Hm))
+    FV = -(d['Mv'] * (ddy(phipm) + pint_y / dy) + dphim_y * avy(Hm))
     # W (levels 1..nz); w at the ground from the kinematic condition (for advection only)
     hs = J(gr, 'hs')
     w0 = 0.5 * (u[..., 0] * ddx(hs) + xm(u[..., 0] * ddx(hs))) + 0.5 * (v[..., 0] * ddy(hs) + ym(v[..., 0] * ddy(hs)))
@@ -316,13 +359,14 @@ def tendency(s, gr):
     RWi = -(Fxw - xm(Fxw)) / dx - (Fyw - ym(Fyw)) / dy - (Fzw[..., :-1] - Fzw[..., 1:]) / dnw[1:]
     FWi = G * Hw
     # phi (advective form, levels 1..nz)
-    phii = phi[..., 1:]
+    phii = phi[..., 1:]; phbi = J(gr, 'phib')[..., 1:]
     Uwc = 0.5 * (Uw + xm(Uw)); Vwc = 0.5 * (Vw + ym(Vw))
-    dphidx = (face5(phii, Uwc, 0) - face5(xm(phii), Uwc, 0)) / dx
-    dphidy = (face5(phii, Vwc, 1) - face5(ym(phii), Vwc, 1)) / dy
+    D5 = lambda q, vel, ax, sh: face5(q, vel, ax) - face5(sh(q), vel, ax)
+    dphidx = (D5(phii, Uwc, 0, xm) + D5(phbi, Uwc, 0, xm)) / dx
+    dphidy = (D5(phii, Vwc, 1, ym) + D5(phbi, Vwc, 1, ym)) / dy
     etw = J(gr, 'eta_w')
     dphideta = jnp.concatenate([(phi[..., :-2] - phi[..., 2:]) / (etw[:-2] - etw[2:]),
-                                ((phi[..., -2] - phi[..., -1]) / (etw[-2] - etw[-1]))[..., None]], axis=-1)
+                                ((phi[..., -2] - phi[..., -1]) / (etw[-2] - etw[-1]))[..., None]], axis=-1) + J(gr, 'dphib_eta')
     Mw1 = d['Mw'][..., 1:]
     Rphi = -(Uwc * dphidx + Vwc * dphidy + Om[..., 1:] * dphideta) / Mw1
     Fphi = G * W[..., 1:] / Mw1
@@ -365,7 +409,7 @@ def stage_R(s_star, s_t, gr):
 # ---------------------------------------------------------------- acoustic sub-steps
 def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1):
     dx, dy = gr['dx'], gr['dy']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw'); c1 = J(gr, 'c1')
-    dq = dph_dmu(st['mu'], gr); dqx = jnp.concatenate([dq, jnp.zeros(dq.shape[:-1] + (1,))], axis=-1)
+    dq = dph_dmu(mufull(st['mu'], gr), gr); dqx = jnp.concatenate([dq, jnp.zeros(dq.shape[:-1] + (1,))], axis=-1)
     kw = (dqx[..., :-1] - dqx[..., 1:]) / dnw[1:]                  # d/dmu of d p_h/deta at w levels 1..nz (at t)
     d = diag(st, gr); Th = st['Th']
     al, p = d['al'], d['p']; gp = GAM * p
@@ -378,7 +422,7 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1):
     thw = jnp.concatenate([to_w(d['th'], gr)[..., :-1], z1], axis=-1)
     alw = to_w(al, gr)
     phim_t = 0.5 * (st['phi'][..., :-1] + st['phi'][..., 1:])
-    dphx = (xp(phim_t) - phim_t) / dx; dphy = (yp(phim_t) - phim_t) / dy
+    dphx = (xp(phim_t) - phim_t + J(gr, 'dphiba_x')) / dx; dphy = (yp(phim_t) - phim_t + J(gr, 'dphiba_y')) / dy
     a_, b_ = 0.5 * (1 + beta), 0.5 * (1 - beta)
     c = dtau * G * a_ / Mw1                                        # phi''_new = phi* + c W''_new  (levels 1..nz)
     k_ = dtau * G * a_ / dnw[1:]
@@ -445,7 +489,7 @@ def refresh_slope(s, gr):
     refreshed from the state (every step, or even hourly) it feeds grid-scale T noise back into the pressure gradient,
     which was unstable over the 6 km ridge (R2a fail-5why, 9 Dec)."""
     d = diag(s, gr); Tm = d['p'] * d['al'] / RD
-    pe = J(gr, 'Bw') * s['mu'][..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
+    pe = J(gr, 'Bw') * mufull(s['mu'], gr)[..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
     return dict(s, sl=layer_slope(Tm, pe[..., :-1], jnp.log(pe[..., :-1] / pe[..., 1:])))
 
 
