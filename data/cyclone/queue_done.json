@@ -3014,5 +3014,13 @@
   "note": "F1 input check: 1 start (2020-01-06), O + ERA5 0.25 deg start SST + flux_out; day-0 SST error must drop from 0.29 to <= 0.12 K",
   "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/s22_F1.json 1 73 /kaggle/working/s22_F1.json > /kaggle/working/s22_F1.log 2>&1; tail -3 /kaggle/working/s22_F1.log",
   "at": "2026-12-08T05:38Z"
+ },
+ {
+  "slug": "tn-f1dnh-d10-p0",
+  "account": "4",
+  "inputs": "libm_wx2020L2_fields.npz,wx_truth_2020.npz,sst_hr_exam73.npz",
+  "note": "F1-DNH: Day-10 exam part 0 on cand2 + 0.25 deg start SST only",
+  "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 0 4 /kaggle/working/wx_0.json > /kaggle/working/wx_0.log 2>&1; tail -3 /kaggle/working/wx_0.log",
+  "at": "2026-12-09T03:21Z"
  }
 ]
