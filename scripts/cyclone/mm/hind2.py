@@ -3,6 +3,14 @@ CONFIG: {"tag", "grid", "dt_min", "hours", "storms": [names] or null, "nchunk", 
 import sys, os, json, time, datetime as dt, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', 'analysis'))
 import mm2, ourens as O, landinit
+def sst_hr_from_pack(pack, when, out='/kaggle/working/_sst_hr.npz'):
+    """9 Dec (F1-DNH): pull one start's ERA5 0.25 deg SST out of a pack (keys s<YYYYMMDDHH>) into a small file for mm2 S['sst_hr'];
+    None (keep the library SST) when the start is not in the pack."""
+    import numpy as _np
+    z = _np.load(pack); k = 's' + when.strftime('%Y%m%d%H')
+    if k not in z.files: print('sst_hr: start', k, 'not in pack - library SST kept', flush=True); return None
+    _np.savez(out, sst=z[k], lat=z['lat'], lon=z['lon']); return out
+
 LIB, CFG, CH, NCH, OUT = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 C = json.load(open(CFG)); NCH = C.get('nchunk', NCH)
 if CH >= NCH: json.dump([], open(OUT, 'w')); sys.exit(0)
@@ -53,6 +61,7 @@ for i, s in enumerate(storms):
             if var['name'] not in MODELS:                                                         # one compiled model per variant for the whole job
                 MODELS[var['name']] = mm2.Model(var.get('grid', C.get('grid', 'T170')), var.get('layers', 32), var.get('dt_min', C.get('dt_min', 30.0)), var.get('set'))
             M = MODELS[var['name']]
+            if C.get('sst_hr_pack'): M.S['sst_hr'] = sst_hr_from_pack(C['sst_hr_pack'], g)   # F1-DNH (9 Dec)
             storm = dict(lat=st0[0], lon=st0[1], vmax_kt=st0[2] or 25.0) if var.get('bogus', True) else None
             state, carry = M.init(f3, Z['levs'], LATS_, LONS_, F2k[V2.index('surface_pressure')], F2k[V2.index('geopotential_at_surface')] / 9.80616,
                                   F2k[V2.index('sea_surface_temperature')], F2k[V2.index('land_sea_mask')], storm=storm, ocean=C.get('ocean'), when=g,

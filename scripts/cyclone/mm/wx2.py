@@ -5,6 +5,14 @@ CONFIG: {"tag", "truth": wx_truth_2020.npz path, "grid", "dt_min", "days": 10, "
 import sys, os, json, time, datetime as dt, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', 'analysis'))
 import mm2, wxscore as WS, landinit
+def sst_hr_from_pack(pack, when, out='/kaggle/working/_sst_hr.npz'):
+    """9 Dec (F1-DNH): pull one start's ERA5 0.25 deg SST out of a pack (keys s<YYYYMMDDHH>) into a small file for mm2 S['sst_hr'];
+    None (keep the library SST) when the start is not in the pack."""
+    import numpy as _np
+    z = _np.load(pack); k = 's' + when.strftime('%Y%m%d%H')
+    if k not in z.files: print('sst_hr: start', k, 'not in pack - library SST kept', flush=True); return None
+    _np.savez(out, sst=z[k], lat=z['lat'], lon=z['lon']); return out
+
 LIB, CFG, CH, NCH, OUT = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
 C = json.load(open(CFG)); ND = int(C.get('days', 10)); TRU = C['truth']
 Z = dict(np.load(LIB)); TT = [str(t) for t in Z['times']]; V3 = [str(v) for v in Z['v3']]; V2 = [str(v) for v in Z['v2']]
@@ -22,6 +30,7 @@ for n, key in enumerate(TT):
             if C.get('ocean_ana_tpl'): M.S['ocean_ana'] = C['ocean_ana_tpl'].format(ymdh=t0.strftime('%Y%m%d%H'))   # S2-2 (7 Dec): per-start analysed ocean
             if C.get('sst_out'): M.S['sst_out'] = 1
             if C.get('flux_out'): M.S['flux_out'] = 1
+            if C.get('sst_hr_pack'): M.S['sst_hr'] = sst_hr_from_pack(C['sst_hr_pack'], t0)   # F1-DNH (9 Dec)
             if C.get('sst_hr_tpl'): M.S['sst_hr'] = C['sst_hr_tpl'].format(ymdh=t0.strftime('%Y%m%d%H'))   # F1 (8 Dec): ERA5 0.25 deg start SST
             st, cr = M.init(f3, Z['levs'], Z['lats'], Z['lons'], Z['f2'][k, V2.index('surface_pressure')], Z['f2'][k, V2.index('geopotential_at_surface')] / 9.80616,
                             Z['f2'][k, V2.index('sea_surface_temperature')], Z['f2'][k, V2.index('land_sea_mask')], ocean=C.get('ocean'), when=t0,
