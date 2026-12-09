@@ -1,0 +1,444 @@
+"""MEGAM-R, build step 2 (Stage 3, docs/regional_spec.md; test R2 registered in docs/rootcause.md 9 Dec 11:11 IST).
+
+3-D (x, y, eta) DRY core over terrain. Numerics are those of r2d.py (R1 PASS, code 89d67201f), extended to:
+  * a second horizontal direction (C-grid: U at x-faces i+1/2, V at y-faces j+1/2, W and phi at w levels)
+  * the hybrid terrain-following -> pressure vertical coordinate (WRF hybrid, Park et al. 2019 MWR; Simmons & Burridge
+    1981): dry hydrostatic pressure  p_h = B(eta) mu + (eta - B(eta)) (P0 - pt) + pt,  mu = p_s - pt,
+    B = 0 for eta <= eta_c, B = 2.2 s^2 - 1.2 s^3 (s = (eta - eta_c)/(1 - eta_c)) above it for eta_c = 0.2 (B(1) = 1,
+    B'(1) = 1, B and B' continuous at eta_c). Mass per unit eta in a layer: M = c1 mu + c2 (c1 = dB/deta, c2 = (1-c1)(P0-pt)),
+    discretised exactly so M dn is the layer's pressure thickness.
+  * perturbations from a FIXED base state (isothermal TB = 250 K, hydrostatic in the same coordinate over the terrain).
+    The horizontal pressure gradient is WRF's perturbation form (Skamarock et al. 2019, eq. 2.xx), dry:
+        -[ M (dphi'/dx + alpha dp'/dx + alpha' dpbar/dx) + dphi/dx (dp'/deta - c1 mu') ]
+    which is exact for the base state at rest; the R2a rest test uses an atmosphere that differs from the base state.
+  * Rayleigh damping of w near the top (Klemp, Dudhia & Hassiotis 2008), implicit in the acoustic steps
+  * optional lateral relaxation zones towards a reference state (for the periodic Schar test only)
+Lower boundary: Omega = 0 at the ground; w at the ground = v . grad(h) (diagnostic, used in w advection); phi(ground) = g h.
+Top: constant pressure pt (p'' = 0), as r2d. No explicit diffusion (nu = 0 in R2). Map factor 1 (idealised).
+Array layout: mass [nx, ny, nz], w levels [nx, ny, nz+1], k = 0 at the ground. U[i] at x-face i+1/2, V[j] at y-face j+1/2.
+"""
+import jax, jax.numpy as jnp, numpy as np
+jax.config.update('jax_enable_x64', True)
+
+G, RD, CP, P0 = 9.81, 287.0, 1004.0, 1.0e5
+CV = CP - RD; GAM = CP / CV; KAP = RD / CP
+TB = 250.0
+BETA = 0.1
+
+
+# ---------------------------------------------------------------- profiles
+def profile_p(zf, T=None, theta=None, ps=P0):
+    """hydrostatic p(z) on the fine grid zf (from z = zf[0] where p = ps) for a temperature or theta profile."""
+    if T is not None:
+        lnp = np.concatenate([[0.0], np.cumsum(-G / (RD * 0.5 * (T[1:] + T[:-1])) * np.diff(zf))])
+        return ps * np.exp(lnp)
+    pi = (ps / P0) ** KAP + np.concatenate([[0.0], np.cumsum(-G / (CP * 0.5 * (theta[1:] + theta[:-1])) * np.diff(zf))])
+    return P0 * pi ** (1.0 / KAP)
+
+
+def hybrid_B(eta, eta_c):
+    if eta_c is None:
+        return eta.copy()                                         # pure terrain-following (sigma-like)
+    s = np.clip((eta - eta_c) / (1.0 - eta_c), 0.0, 1.0)
+    return (2.0 + eta_c) * s ** 2 - (1.0 + eta_c) * s ** 3
+
+
+# ---------------------------------------------------------------- grid + base state
+def make_grid(nx, ny, nz, dx, dy, hs, zf, pf, ztop, eta_c=0.2):
+    """eta levels: uniform dz over flat ground (p(0) = P0) in the test profile (zf, pf); pt = p(ztop).
+    hs [nx, ny] terrain height (m). Base state: isothermal TB, p(z=0) = P0, in the same coordinate."""
+    zw0 = np.linspace(0.0, ztop, nz + 1)
+    pw0 = np.interp(zw0, zf, pf)
+    pt = pw0[-1]
+    eta_w = (pw0 - pt) / (P0 - pt); eta_w[0], eta_w[-1] = 1.0, 0.0
+    eta_m = 0.5 * (eta_w[:-1] + eta_w[1:])
+    dn = eta_w[:-1] - eta_w[1:]
+    dnw = np.empty(nz + 1); dnw[0] = dn[0]; dnw[1:nz] = eta_m[:-1] - eta_m[1:]; dnw[nz] = eta_m[-1]
+    Bw = hybrid_B(eta_w, eta_c); Bw[0], Bw[-1] = 1.0, 0.0
+    Bm = 0.5 * (Bw[:-1] + Bw[1:])          # as WRF (c3h = mean of c3f): mass-level p_h is then the mean of its edges
+    c1 = (Bw[:-1] - Bw[1:]) / dn; c2 = (1.0 - c1) * (P0 - pt)
+    Bmx = np.concatenate([Bm, [0.0]])
+    c1w = np.empty(nz + 1); c1w[1:] = (Bmx[:-1] - Bmx[1:]) / dnw[1:]; c1w[0] = c1[0]
+    c2w = (1.0 - c1w) * (P0 - pt)
+    psb = P0 * np.exp(-G * hs / (RD * TB))
+    mub = psb - pt
+    gr = dict(Bw=Bw, eta_w=eta_w, pt=pt)
+    pb = ph_m(mub, gr, np)
+    ab = RD * TB / pb
+    Mb = c1[None, None, :] * mub[..., None] + c2[None, None, :]
+    phib = np.concatenate([G * hs[..., None], G * hs[..., None] + np.cumsum(Mb * ab * dn, axis=2)], axis=2)
+    return dict(nx=nx, ny=ny, nz=nz, dx=dx, dy=dy, pt=pt, eta_w=eta_w, eta_m=eta_m, dn=dn, dnw=dnw, Bw=Bw, Bm=Bm,
+                c1=c1, c2=c2, c1w=c1w, c2w=c2w, hs=hs, mub=mub, pb=pb, ab=ab, phib=phib, ztop=ztop,
+                x=(np.arange(nx) + 0.5) * dx, y=(np.arange(ny) + 0.5) * dy, rd=None, relax=None)
+
+
+def set_damping(gr, zd, gamma=0.2):
+    """KDH08 w damping coefficient at w levels 1..nz from the base heights: gamma sin^2(pi/2 (1 - (ztop - z)/zd))."""
+    z = gr['phib'][..., 1:] / G
+    zt = gr['phib'][..., -1:] / G
+    f = np.clip(1.0 - (zt - z) / zd, 0.0, 1.0)
+    gr['rd'] = gamma * np.sin(0.5 * np.pi * f) ** 2
+    return gr
+
+
+def init_state(gr, zf, Tf, pf, u0=0.0, v0=0.0):
+    """Hydrostatic start in the test profile (fine-grid zf, Tf, pf): mu from the profile's surface pressure over the
+    terrain; the w-level heights are the profile's heights of the level pressures (exact), so each layer holds the
+    profile's own thickness and its temperature is the layer-mean one (T = alpha p_h / R). Uniform wind u0, v0."""
+    nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
+    ps = np.interp(gr['hs'], zf, pf); mu = ps - gr['pt']
+    M = gr['c1'][None, None, :] * mu[..., None] + gr['c2'][None, None, :]
+    pe = gr['Bw'] * mu[..., None] + (gr['eta_w'] - gr['Bw']) * (P0 - gr['pt']) + gr['pt']
+    ze = np.interp(np.log(pe), np.log(pf[::-1]), zf[::-1]); ze[..., 0] = gr['hs']
+    phi = G * ze
+    ph = ph_m(mu, gr, np)
+    al = (phi[..., 1:] - phi[..., :-1]) / (M * gr['dn'])
+    T = al * ph / RD
+    th = T * (P0 / ph) ** KAP
+    muu = 0.5 * (mu + np.roll(mu, -1, 0)); muv = 0.5 * (mu + np.roll(mu, -1, 1))
+    Mu = gr['c1'] * muu[..., None] + gr['c2']; Mv = gr['c1'] * muv[..., None] + gr['c2']
+    return dict(mu=jnp.asarray(mu), U=jnp.asarray(Mu * u0), V=jnp.asarray(Mv * v0),
+                W=jnp.zeros((nx, ny, nz + 1)), Th=jnp.asarray(M * th), phi=jnp.asarray(phi))
+
+
+# ---------------------------------------------------------------- operators
+xp = lambda a, s=1: jnp.roll(a, -s, axis=0)
+xm = lambda a, s=1: jnp.roll(a, s, axis=0)
+yp = lambda a, s=1: jnp.roll(a, -s, axis=1)
+ym = lambda a, s=1: jnp.roll(a, s, axis=1)
+avx = lambda a: 0.5 * (a + xp(a))
+avy = lambda a: 0.5 * (a + yp(a))
+
+
+def face5(q, vel, ax):
+    """5th-order upwind-biased value at the face between q[i] and q[i+1] along axis ax (periodic)."""
+    p = (lambda a, s=1: jnp.roll(a, -s, axis=ax))
+    m = (lambda a, s=1: jnp.roll(a, s, axis=ax))
+    qm2, qm1, q0, qp1, qp2, qp3 = m(q, 2), m(q), q, p(q), p(q, 2), p(q, 3)
+    cen = (37.0 * (q0 + qp1) - 8.0 * (qm1 + qp2) + (qm2 + qp3)) / 60.0
+    upw = (10.0 * (qp1 - q0) - 5.0 * (qp2 - qm1) + (qp3 - qm2)) / 60.0
+    return cen - jnp.sign(vel) * upw
+
+
+def vface3(q, vel):
+    """value at interior faces between levels k-1 and k (k = 1..n-1) along the last axis; 3rd order inside."""
+    n = q.shape[-1]
+    lo, hi = q[..., :-1], q[..., 1:]
+    out = 0.5 * (lo + hi)
+    if n >= 4:
+        qm2, qm1, q0, qp1 = q[..., 0:n - 3], q[..., 1:n - 2], q[..., 2:n - 1], q[..., 3:n]
+        v = vel[..., 1:n - 2]
+        f3 = (7.0 * (q0 + qm1) - (qp1 + qm2)) / 12.0 + jnp.sign(v) * ((qp1 - qm2) - 3.0 * (q0 - qm1)) / 12.0
+        out = out.at[..., 1:n - 2].set(f3)
+    return out
+
+
+def thomas(a, b, c, d):
+    """tridiagonal solve along the last axis."""
+    sh = d.shape; n = sh[-1]
+    a, b, c, d = (t.reshape(-1, n) for t in (a, b, c, d))
+    def fwd(carry, xs):
+        cp, dp = carry; ak, bk, ck, dk = xs
+        m_ = bk - ak * cp; cn = ck / m_; dn_ = (dk - ak * dp) / m_
+        return (cn, dn_), (cn, dn_)
+    z = jnp.zeros(a.shape[0])
+    _, (cps, dps) = jax.lax.scan(fwd, (z, z), (a.T, b.T, c.T, d.T))
+    def bwd(xn, xs):
+        cpk, dpk = xs; xk = dpk - cpk * xn
+        return xk, xk
+    _, xs = jax.lax.scan(bwd, z, (cps[::-1], dps[::-1]))
+    return xs[::-1].T.reshape(sh)
+
+
+def ph_m(mu, gr, xp_):
+    """hydrostatic pressure at mass levels = log-mean of the layer's edge pressures (Simmons & Burridge 1981 style):
+    with alpha = R T / p_m the layer thickness is R T ln(p_lo/p_hi), exact for an isothermal layer."""
+    Bw = xp_.asarray(gr['Bw']); ew = xp_.asarray(gr['eta_w']); pt = gr['pt']
+    pe = Bw * mu[..., None] + (ew - Bw) * (P0 - pt) + pt
+    lo, hi = pe[..., :-1], pe[..., 1:]
+    return (lo - hi) / xp_.log(lo / hi)
+
+
+def phi_mass(phi, mu, gr, sl=None):
+    """phi at mass levels: linear in ln p_h between the layer edges (p_h at the level = log-mean of the edges), plus,
+    when the lapse slope sl = dT/d(-ln p) is given, the quadratic term from T varying linearly in ln p across the
+    layer: exact for a layer whose T is linear in ln p."""
+    Bw = J(gr, 'Bw'); ew = J(gr, 'eta_w'); pt = gr['pt']
+    pe = Bw * mu[..., None] + (ew - Bw) * (P0 - pt) + pt
+    lo, hi = pe[..., :-1], pe[..., 1:]
+    D = jnp.log(lo / hi)                                           # layer depth in -ln p (> 0)
+    pm = (lo - hi) / D
+    um = jnp.log(lo / pm)                                          # height of the level above the lower edge, in -ln p
+    out = phi[..., :-1] + (um / D) * (phi[..., 1:] - phi[..., :-1])
+    if sl is None:
+        return out
+    return out + RD * sl * um * (um - D) / 2.0
+
+
+def layer_slope(T, lo, D):
+    """dT/d(-ln p) at mass levels from the neighbouring layers (one-sided at the ends)."""
+    c = jnp.log(P0 / lo) + 0.5 * D                                 # layer centres in -ln p
+    s = jnp.concatenate([(T[..., 1:2] - T[..., :1]) / (c[..., 1:2] - c[..., :1]),
+                         (T[..., 2:] - T[..., :-2]) / (c[..., 2:] - c[..., :-2]),
+                         (T[..., -1:] - T[..., -2:-1]) / (c[..., -1:] - c[..., -2:-1])], axis=-1)
+    return s
+
+
+def dph_dmu(mu, gr):
+    Bw = J(gr, 'Bw'); ew = J(gr, 'eta_w'); pt = gr['pt']
+    pe = Bw * mu[..., None] + (ew - Bw) * (P0 - pt) + pt
+    lo, hi, blo, bhi = pe[..., :-1], pe[..., 1:], Bw[:-1], Bw[1:]
+    L = jnp.log(lo / hi)
+    return ((blo - bhi) * L - (lo - hi) * (blo / lo - bhi / hi)) / L ** 2
+
+
+def J(gr, k):
+    return jnp.asarray(gr[k])
+
+
+# ---------------------------------------------------------------- diagnostics
+def masses(mu, gr):
+    c1, c2, c1w, c2w = J(gr, 'c1'), J(gr, 'c2'), J(gr, 'c1w'), J(gr, 'c2w')
+    M = c1 * mu[..., None] + c2
+    Mu = c1 * avx(mu)[..., None] + c2
+    Mv = c1 * avy(mu)[..., None] + c2
+    Mw = c1w * mu[..., None] + c2w
+    return M, Mu, Mv, Mw
+
+
+def diag(s, gr):
+    mu, phi = s['mu'], s['phi']
+    M, Mu, Mv, Mw = masses(mu, gr)
+    al = (phi[..., 1:] - phi[..., :-1]) / (M * J(gr, 'dn'))
+    th = s['Th'] / M
+    p = P0 * (RD * th / (P0 * al)) ** GAM
+    pp = p - J(gr, 'pb')
+    return dict(M=M, Mu=Mu, Mv=Mv, Mw=Mw, al=al, th=th, p=p, pp=pp, alp=al - J(gr, 'ab'),
+                u=s['U'] / Mu, v=s['V'] / Mv, w=s['W'] / Mw)
+
+
+def hydro_dev(pp, mu, gr):
+    """d(p - p_h)/deta at w levels 1..nz (p = p_h = pt at the lid): zero exactly for a hydrostatic state."""
+    q = pp + J(gr, 'pb') - ph_m(mu, gr, jnp)
+    qx = jnp.concatenate([q, jnp.zeros(q.shape[:-1] + (1,))], axis=-1)
+    return (qx[..., :-1] - qx[..., 1:]) / J(gr, 'dnw')[1:]
+
+
+def w_to_m(Hw):
+    """w levels 1..nz -> mass levels 0..nz-1 (ground level takes level 1)."""
+    return jnp.concatenate([Hw[..., :1], 0.5 * (Hw[..., :-1] + Hw[..., 1:])], axis=-1)
+
+
+def omega(U, V, gr):
+    dn = J(gr, 'dn')
+    divV = (U - xm(U)) / gr['dx'] + (V - ym(V)) / gr['dy']
+    dmu = -jnp.sum(divV * dn, axis=-1)
+    inc = dn * (J(gr, 'c1') * dmu[..., None] + divV)
+    Om = jnp.concatenate([jnp.zeros(U.shape[:-1] + (1,)), jnp.cumsum(inc, axis=-1)], axis=-1)
+    Om = Om.at[..., -1].set(0.0)
+    return Om, dmu
+
+
+def to_w(f, gr):
+    dn = J(gr, 'dn')
+    lo, hi = f[..., :-1], f[..., 1:]
+    wl = (dn[1:] * lo + dn[:-1] * hi) / (dn[:-1] + dn[1:])
+    return jnp.concatenate([wl, f[..., -1:]], axis=-1)
+
+
+# ---------------------------------------------------------------- large-step tendency
+def tendency(s, gr):
+    d = diag(s, gr); mu, U, V, W, Th, phi = s['mu'], s['U'], s['V'], s['W'], s['Th'], s['phi']
+    dx, dy, nz = gr['dx'], gr['dy'], gr['nz']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw')
+    Om, dmu = omega(U, V, gr)
+    u, v, w, th = d['u'], d['v'], d['w'], d['th']
+    sh2 = U.shape[:-1] + (1,); z1 = jnp.zeros(sh2)
+    # Theta
+    Fx = U * face5(th, U, 0); Fy = V * face5(th, V, 1)
+    Fz = jnp.concatenate([z1, Om[..., 1:nz] * vface3(th, -Om[..., 1:nz]), z1], axis=-1)
+    RTh = -(Fx - xm(Fx)) / dx - (Fy - ym(Fy)) / dy - (Fz[..., :-1] - Fz[..., 1:]) / dn
+    # U (at i+1/2, j)
+    Uc = 0.5 * (U + xm(U)); Fxu = Uc * face5(xm(u), Uc, 0)                   # at cell centres
+    Vc_u = 0.5 * (V + xp(V)); Fyu = Vc_u * face5(u, Vc_u, 1)                 # at (i+1/2, j+1/2)
+    Omu = avx(Om)
+    Fzu = jnp.concatenate([z1, Omu[..., 1:nz] * vface3(u, -Omu[..., 1:nz]), z1], axis=-1)
+    RU = -(xp(Fxu) - Fxu) / dx - (Fyu - ym(Fyu)) / dy - (Fzu[..., :-1] - Fzu[..., 1:]) / dn
+    # V (at i, j+1/2)
+    Uc_v = 0.5 * (U + yp(U)); Fxv = Uc_v * face5(v, Uc_v, 0)                 # at (i+1/2, j+1/2)
+    Vc = 0.5 * (V + ym(V)); Fyv = Vc * face5(ym(v), Vc, 1)                   # at cell centres
+    Omv = avy(Om)
+    Fzv = jnp.concatenate([z1, Omv[..., 1:nz] * vface3(v, -Omv[..., 1:nz]), z1], axis=-1)
+    RV = -(Fxv - xm(Fxv)) / dx - (yp(Fyv) - Fyv) / dy - (Fzv[..., :-1] - Fzv[..., 1:]) / dn
+    # pressure gradient (fast), WRF perturbation form with the hybrid mass
+    Hw = hydro_dev(d['pp'], mu, gr); Hm = w_to_m(Hw)
+    # phi at mass levels interpolated linearly in ln p_h inside the layer, and the pressure term as R T d(ln p): both
+    # exact for an isothermal hydrostatic layer, so a horizontally uniform isothermal atmosphere has zero PGF along any
+    # coordinate surface (Simmons & Burridge 1981 idea); the base state's own discrete PGF is subtracted (WRF practice).
+    Tm = d['p'] * d['al'] / RD
+    phim = phi_mass(phi, mu, gr, s['sl'])
+    phibm = phi_mass(J(gr, 'phib'), J(gr, 'mub'), gr)
+    lnp, lnpb = jnp.log(d['p']), jnp.log(J(gr, 'pb'))
+    ddx = lambda f: (xp(f) - f) / dx; ddy = lambda f: (yp(f) - f) / dy
+    # R int T d(ln p) between the two columns: trapezoid + end-slope (Euler-Maclaurin) term, exact for cubic T(ln p)
+    pe_ = J(gr, 'Bw') * mu[..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
+    Dl = jnp.log(pe_[..., :-1] / pe_[..., 1:])
+    sl = s['sl']; Tl = -sl                                   # dT/d(ln p)
+    um_ = jnp.log(pe_[..., :-1] * Dl / (pe_[..., :-1] - pe_[..., 1:]))                  # level above lower edge (-ln p)
+    Tp = Tm + sl * (um_ - 0.5 * Dl)                                                     # T at the level, not layer mean
+    pint_x = RD * (avx(Tp) * (xp(lnp) - lnp) + (xp(lnp) - lnp) ** 2 / 12.0 * (Tl - xp(Tl)))
+    pint_y = RD * (avy(Tp) * (yp(lnp) - lnp) + (yp(lnp) - lnp) ** 2 / 12.0 * (Tl - yp(Tl)))
+    FU = -(d['Mu'] * (ddx(phim) + pint_x / dx - ddx(phibm) - RD * TB * ddx(lnpb)) + ddx(phim) * avx(Hm))
+    FV = -(d['Mv'] * (ddy(phim) + pint_y / dy - ddy(phibm) - RD * TB * ddy(lnpb)) + ddy(phim) * avy(Hm))
+    # W (levels 1..nz); w at the ground from the kinematic condition (for advection only)
+    hs = J(gr, 'hs')
+    w0 = 0.5 * (u[..., 0] * ddx(hs) + xm(u[..., 0] * ddx(hs))) + 0.5 * (v[..., 0] * ddy(hs) + ym(v[..., 0] * ddy(hs)))
+    wf = w.at[..., 0].set(w0)
+    Uw = to_w(U, gr); Vw = to_w(V, gr); wi = wf[..., 1:]
+    Fxw = Uw * face5(wi, Uw, 0); Fyw = Vw * face5(wi, Vw, 1)
+    Omm = 0.5 * (Om[..., :-1] + Om[..., 1:])
+    Fzw = jnp.concatenate([Omm * vface3(wf, -Omm), z1], axis=-1)
+    RWi = -(Fxw - xm(Fxw)) / dx - (Fyw - ym(Fyw)) / dy - (Fzw[..., :-1] - Fzw[..., 1:]) / dnw[1:]
+    FWi = G * Hw
+    # phi (advective form, levels 1..nz)
+    phii = phi[..., 1:]
+    Uwc = 0.5 * (Uw + xm(Uw)); Vwc = 0.5 * (Vw + ym(Vw))
+    dphidx = (face5(phii, Uwc, 0) - face5(xm(phii), Uwc, 0)) / dx
+    dphidy = (face5(phii, Vwc, 1) - face5(ym(phii), Vwc, 1)) / dy
+    etw = J(gr, 'eta_w')
+    dphideta = jnp.concatenate([(phi[..., :-2] - phi[..., 2:]) / (etw[:-2] - etw[2:]),
+                                ((phi[..., -2] - phi[..., -1]) / (etw[-2] - etw[-1]))[..., None]], axis=-1)
+    Mw1 = d['Mw'][..., 1:]
+    Rphi = -(Uwc * dphidx + Vwc * dphidy + Om[..., 1:] * dphideta) / Mw1
+    Fphi = G * W[..., 1:] / Mw1
+    slow = dict(mu=dmu, U=RU, V=RV, W=jnp.concatenate([z1, RWi], -1), Th=RTh, phi=jnp.concatenate([z1, Rphi], -1))
+    fast = dict(U=FU, V=FV, W=jnp.concatenate([z1, FWi], -1), phi=jnp.concatenate([z1, Fphi], -1))
+    return slow, fast
+
+
+def cdiv(U, V, th_t, gr):
+    dn = J(gr, 'dn'); Om, _ = omega(U, V, gr)
+    Fx = U * avx(th_t); Fy = V * avy(th_t)
+    z1 = jnp.zeros(U.shape[:-1] + (1,))
+    Fz = Om * jnp.concatenate([z1, to_w(th_t, gr)[..., :-1], z1], axis=-1)
+    return -(Fx - xm(Fx)) / gr['dx'] - (Fy - ym(Fy)) / gr['dy'] - (Fz[..., :-1] - Fz[..., 1:]) / dn
+
+
+def stage_R(s_star, s_t, gr):
+    """as r2d.stage_R: slow terms at t*, acoustic terms at t (see r2d for the reasoning)."""
+    slow, _ = tendency(s_star, gr); _, fast = tendency(s_t, gr)
+    th_t = s_t['Th'] / masses(s_t['mu'], gr)[0]
+    Rmu = omega(s_t['U'], s_t['V'], gr)[1]
+    RTh = slow['Th'] - cdiv(s_star['U'], s_star['V'], th_t, gr) + cdiv(s_t['U'], s_t['V'], th_t, gr)
+    al_t = diag(s_t, gr)['al']; alw = to_w(al_t, gr)
+    Oms = omega(s_star['U'], s_star['V'], gr)[0][..., 1:]; Omt = omega(s_t['U'], s_t['V'], gr)[0][..., 1:]
+    z1 = jnp.zeros(alw.shape[:-1] + (1,))
+    Rphi = slow['phi'] + jnp.concatenate([z1, (Omt - Oms) * alw], axis=-1)
+    R = dict(mu=Rmu, Th=RTh, U=slow['U'] + fast['U'], V=slow['V'] + fast['V'], W=slow['W'] + fast['W'],
+             phi=Rphi + fast['phi'])
+    rl = gr.get('relax')
+    if rl is not None:                                             # lateral relaxation (Schar test only)
+        r = jnp.asarray(rl['r'])[..., None]; ru = avx(jnp.asarray(rl['r']))[..., None]
+        M, Mu, Mv, _ = masses(s_star['mu'], gr)
+        R['U'] = R['U'] - ru * (s_star['U'] - Mu * rl['u0'])
+        R['V'] = R['V'] - avy(jnp.asarray(rl['r']))[..., None] * (s_star['V'] - Mv * rl['v0'])
+        R['Th'] = R['Th'] - r * (s_star['Th'] - M * jnp.asarray(rl['th0']))
+        R['W'] = R['W'] - r * s_star['W']
+    return R
+
+
+# ---------------------------------------------------------------- acoustic sub-steps
+def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1):
+    dx, dy = gr['dx'], gr['dy']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw'); c1 = J(gr, 'c1')
+    dq = dph_dmu(st['mu'], gr); dqx = jnp.concatenate([dq, jnp.zeros(dq.shape[:-1] + (1,))], axis=-1)
+    kw = (dqx[..., :-1] - dqx[..., 1:]) / dnw[1:]                  # d/dmu of d p_h/deta at w levels 1..nz (at t)
+    d = diag(st, gr); Th = st['Th']
+    al, p = d['al'], d['p']; gp = GAM * p
+    A = gp / Th
+    B = gp / (d['M'] * al * dn)
+    Mu, Mv, Mw1 = d['Mu'], d['Mv'], d['Mw'][..., 1:]
+    al_u, al_v = avx(al), avy(al)
+    thx, thy = avx(d['th']), avy(d['th'])
+    sh2 = Th.shape[:-1] + (1,); z1 = jnp.zeros(sh2)
+    thw = jnp.concatenate([to_w(d['th'], gr)[..., :-1], z1], axis=-1)
+    alw = to_w(al, gr)
+    phim_t = 0.5 * (st['phi'][..., :-1] + st['phi'][..., 1:])
+    dphx = (xp(phim_t) - phim_t) / dx; dphy = (yp(phim_t) - phim_t) / dy
+    a_, b_ = 0.5 * (1 + beta), 0.5 * (1 - beta)
+    c = dtau * G * a_ / Mw1                                        # phi''_new = phi* + c W''_new  (levels 1..nz)
+    k_ = dtau * G * a_ / dnw[1:]
+    Bx = jnp.concatenate([B, z1], axis=-1)                         # B_0..B_nz (B_nz = 0 above the lid)
+    cm = jnp.concatenate([z1, c[..., :-1]], axis=-1)               # c_{k-1}
+    cp = jnp.concatenate([c[..., 1:], z1], axis=-1)                # c_{k+1}
+    lower = -k_ * Bx[..., :-1] * cm; upper = -k_ * Bx[..., 1:] * cp
+    diagc = 1.0 + k_ * c * (Bx[..., :-1] + Bx[..., 1:])
+    lower = lower.at[..., 0].set(0.0); upper = upper.at[..., -1].set(0.0)
+    rd = gr.get('rd'); rd = jnp.zeros_like(c) if rd is None else jnp.asarray(rd)
+    Wt = st['W'][..., 1:]
+
+    def pres(Thpp, phpp):
+        return A * Thpp - B * (phpp[..., 1:] - phpp[..., :-1])
+
+    def step(_, X):
+        Upp, Vpp, mupp, Thpp, Wpp, phpp, pprev = X
+        pnow = pres(Thpp, phpp)
+        pd = pnow + smdiv * (pnow - pprev)
+        phm = 0.5 * (phpp[..., :-1] + phpp[..., 1:])
+        pdx_ = jnp.concatenate([pd, z1], axis=-1)
+        Hm = w_to_m((pdx_[..., :-1] - pdx_[..., 1:]) / dnw[1:] - kw * mupp[..., None])
+        Upp = Upp + dtau * (R['U'] - Mu * (al_u * (xp(pd) - pd) / dx + (xp(phm) - phm) / dx) - dphx * avx(Hm))
+        Vpp = Vpp + dtau * (R['V'] - Mv * (al_v * (yp(pd) - pd) / dy + (yp(phm) - phm) / dy) - dphy * avy(Hm))
+        divV = (Upp - xm(Upp)) / dx + (Vpp - ym(Vpp)) / dy
+        dmu = -jnp.sum(divV * dn, axis=-1)
+        mupp = mupp + dtau * (R['mu'] + dmu)
+        Om = jnp.concatenate([z1, jnp.cumsum(dn * (c1 * dmu[..., None] + divV), axis=-1)], axis=-1)
+        Om = Om.at[..., -1].set(0.0)
+        Fx = Upp * thx; Fy = Vpp * thy
+        Fz = Om * jnp.concatenate([z1, thw], axis=-1)
+        Thpp = Thpp + dtau * (R['Th'] - (Fx - xm(Fx)) / dx - (Fy - ym(Fy)) / dy - (Fz[..., :-1] - Fz[..., 1:]) / dn)
+        Wold = Wpp[..., 1:]
+        phstar = phpp[..., 1:] + dtau * (R['phi'][..., 1:] + Om[..., 1:] * alw + (G / Mw1) * b_ * Wold)
+        phsf = jnp.concatenate([z1, phstar], axis=-1)
+        dphs = phsf[..., 1:] - phsf[..., :-1]; dpho = phpp[..., 1:] - phpp[..., :-1]
+        P0k = A * Thpp - B * (a_ * dphs + b_ * dpho)
+        P0x = jnp.concatenate([P0k, z1], axis=-1)
+        rhs = Wold + dtau * (R['W'][..., 1:] - G * kw * mupp[..., None]) + dtau * G * (P0x[..., :-1] - P0x[..., 1:]) / dnw[1:]
+        Wn = thomas(lower, diagc, upper, rhs)
+        Wn = (Wn - dtau * rd * Wt) / (1.0 + dtau * rd)            # implicit Rayleigh damping of the total w
+        phn = phstar + c * Wn
+        return (Upp, Vpp, mupp, Thpp, jnp.concatenate([z1, Wn], -1), jnp.concatenate([z1, phn], -1), pnow)
+
+    z = jnp.zeros_like
+    X0 = (z(st['U']), z(st['V']), z(st['mu']), z(Th), z(st['W']), z(st['phi']), z(Th))
+    Upp, Vpp, mupp, Thpp, Wpp, phpp, _ = jax.lax.fori_loop(0, nsteps, step, X0)
+    return dict(U=st['U'] + Upp, V=st['V'] + Vpp, mu=st['mu'] + mupp, Th=Th + Thpp, W=st['W'] + Wpp, phi=st['phi'] + phpp,
+                sl=st['sl'])
+
+
+def make_stepper(gr, dt, ns):
+    n1, n2 = max(1, round(ns / 3)), max(1, round(ns / 2))
+    def step(s):
+        s1 = acoustic(s, stage_R(s, s, gr), gr, dt / 3 / n1, n1)
+        s2 = acoustic(s, stage_R(s1, s, gr), gr, dt / 2 / n2, n2)
+        return acoustic(s, stage_R(s2, s, gr), gr, dt / ns, ns)
+    return jax.jit(step)
+
+
+def refresh_slope(s, gr):
+    """lapse slope dT/d(-ln p) per layer for the PGF curvature terms. It is a slowly varying background field,
+    refreshed between chunks (not every step): taken every step it feeds grid-scale T noise straight back into the
+    pressure gradient and was unstable over steep terrain (R2 development notes)."""
+    d = diag(s, gr); Tm = d['p'] * d['al'] / RD
+    pe = J(gr, 'Bw') * s['mu'][..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
+    return dict(s, sl=layer_slope(Tm, pe[..., :-1], jnp.log(pe[..., :-1] / pe[..., 1:])))
+
+
+def run(gr, s, dt, ns, tend, every=None, cb=None):
+    """every: steps per chunk (callback and slope refresh); default 1 h."""
+    stepper = make_stepper(gr, dt, ns); n = int(round(tend / dt))
+    many = jax.jit(lambda s, k: jax.lax.fori_loop(0, k, lambda _, x: stepper(x), s), static_argnums=1)
+    done = 0; every = every or max(1, int(round(3600.0 / dt)))
+    while done < n:
+        s = refresh_slope(s, gr)
+        k = min(every, n - done); s = many(s, k); done += k
+        if cb: cb(done * dt, s)
+    return s
