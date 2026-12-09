@@ -10,9 +10,9 @@
  {
   "slug": "tn-r2c-bench",
   "inputs": "none",
-  "cmd": "python3 ../../regional/r2c_bench.py 6 /kaggle/working/r2c.json",
+  "cmd": "R3D_X64=0 python3 ../../regional/r2c_bench.py 6 /kaggle/working/r2c.json",
   "acc": "NvidiaTeslaT4",
-  "note": "R2c MEGAM-R 9 km benchmark (double, P100) - HOLD: P100 retired; precision to settle before relaunch",
+  "note": "R2c MEGAM-R 9 km benchmark (single precision, T4) - relaunch after the weekly quota reset",
   "account": "1",
   "at": "2026-12-09T18:20Z"
  },
