@@ -3038,5 +3038,14 @@
   "note": "F1-DNH: Day-10 exam part 2 on cand2 + 0.25 deg start SST only",
   "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore wx2.py /kaggle/working/libm_wx2020L2_fields.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 2 4 /kaggle/working/wx_2.json > /kaggle/working/wx_2.log 2>&1; tail -3 /kaggle/working/wx_2.log",
   "at": "2026-12-09T11:33Z"
+ },
+ {
+  "slug": "tn-r2c-bench",
+  "inputs": "none",
+  "cmd": "python3 ../../regional/r2c_bench.py 6 /kaggle/working/r2c.json",
+  "account": "1",
+  "acc": "NvidiaTeslaP100",
+  "note": "R2c MEGAM-R 9 km benchmark (double, P100)",
+  "at": "2026-12-09T16:45Z"
  }
 ]
