@@ -21,15 +21,20 @@ def rest_terrain(nx, ny, dx):
 
 
 def rest_profile():
-    zf = np.arange(0.0, 40001.0, 5.0)
+    zf = np.arange(0.0, 60001.0, 5.0)
     Tf = np.where(zf < 16000.0, 300.0 - 6.5e-3 * zf, 300.0 - 6.5e-3 * 16000.0)
     return zf, Tf, r3d.profile_p(zf, T=Tf)
 
 
-def rest(hours, out, sigma=False, nx=128, ny=96, nz=50, dx=9000.0, dt=45.0, ns=6):
+def rest(hours, out, sigma=False, nx=128, ny=96, nz=50, dx=9000.0, dt=45.0, ns=6, L75=False):
     hs = rest_terrain(nx, ny, dx); zf, Tf, pf = rest_profile()
-    gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 25000.0, eta_c=None if sigma else 0.2)
-    gr = r3d.set_damping(gr, 7000.0)
+    if L75:                                                        # R2a-75 (registered 10 Dec): global tp75 layers
+        nz = 75
+        gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, eta_c=0.2, levels=r3d.tp_eta(75))
+        gr = r3d.set_damping(gr, 15000.0)
+    else:
+        gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 25000.0, eta_c=None if sigma else 0.2)
+        gr = r3d.set_damping(gr, 7000.0)
     s = r3d.init_state(gr, zf, Tf, pf)
     mb = float(np.sum(gr['mub'])); m0 = mb + float(jnp.sum(s['mu'])); rec = []; t0 = time.time()   # mu is mu' (perturbation)
     def cb(t, s):
@@ -49,19 +54,27 @@ def schar_h(x):
 
 
 def schar_profile():
-    zf = np.arange(0.0, 30001.0, 5.0)
+    zf = np.arange(0.0, 60001.0, 5.0)
     thf = 288.0 * np.exp(1e-4 * zf / G)                           # N = 0.01, theta(0) = 288 K (p0 = 1000 hPa)
-    pf = r3d.profile_p(zf, theta=thf)
+    with np.errstate(invalid='ignore'):
+        pf = r3d.profile_p(zf, theta=thf)
+    ok = np.isfinite(pf) & (pf > 1.0)                              # constant N: p -> 0 near 35 km; keep the valid part
+    zf, thf, pf = zf[ok], thf[ok], pf[ok]
     Tf = thf * (pf / r3d.P0) ** r3d.KAP
     return zf, Tf, pf, thf
 
 
-def schar(hours, out, nx=600, ny=4, nz=65, dx=500.0, dt=4.0, ns=8, U0=10.0):
+def schar(hours, out, nx=600, ny=4, nz=65, dx=500.0, dt=4.0, ns=8, U0=10.0, L75=False):
     x = (np.arange(nx) + 0.5) * dx - 0.5 * nx * dx               # x = 0 at the domain centre
     hs = np.repeat(schar_h(x)[:, None], ny, axis=1)
     zf, Tf, pf, thf = schar_profile()
-    gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 19500.0, eta_c=0.2)
-    gr = r3d.set_damping(gr, 9500.0)                               # damping above 10 km
+    if L75:                                                        # R2b-75 (registered 10 Dec): global tp75 layers
+        nz = 75
+        gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, eta_c=0.2, levels=r3d.tp_eta(75))
+        gr = r3d.set_damping(gr, 15000.0)
+    else:
+        gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 19500.0, eta_c=0.2)
+        gr = r3d.set_damping(gr, 9500.0)                           # damping above 10 km
     s = r3d.init_state(gr, zf, Tf, pf, u0=U0)
     M = r3d.masses(s['mu'], gr)[0]
     L = 0.5 * nx * dx; dist = L - np.abs(x)                       # distance from the domain edge
@@ -80,7 +93,8 @@ def schar(hours, out, nx=600, ny=4, nz=65, dx=500.0, dt=4.0, ns=8, U0=10.0):
 
 if __name__ == '__main__':
     c = sys.argv[1]
+    opt = sys.argv[4] if len(sys.argv) > 4 else ''
     if c == 'rest':
-        rest(float(sys.argv[2]), sys.argv[3], sigma=len(sys.argv) > 4 and sys.argv[4] == 'sigma')
+        rest(float(sys.argv[2]), sys.argv[3], sigma=opt == 'sigma', L75=opt == 'L75')
     else:
-        schar(float(sys.argv[2]), sys.argv[3])
+        schar(float(sys.argv[2]), sys.argv[3], L75=opt == 'L75')

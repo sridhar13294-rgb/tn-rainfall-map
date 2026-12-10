@@ -45,13 +45,28 @@ def hybrid_B(eta, eta_c):
 
 
 # ---------------------------------------------------------------- grid + base state
-def make_grid(nx, ny, nz, dx, dy, hs, zf, pf, ztop, eta_c=0.2):
+def tp_eta(m=75, ptop=200.0):
+    """eta interfaces (ground -> top) placed as the global model's 'tpNN' layers (mm2.sigma_bounds: thin layers in the
+    boundary layer, near the tropopause and the top); the global top interface p = 0 becomes the lid at ptop (Pa)."""
+    s = np.linspace(0, 1, 20001)
+    dens = 1.0 + 1.3 * np.exp(-((s - 0.17) / 0.08) ** 2) + 1.5 * np.exp(-((1 - s) / 0.08) ** 2) + 1.0 * np.exp(-(s / 0.05) ** 2)
+    cum = np.concatenate([[0], np.cumsum(0.5 * (dens[1:] + dens[:-1]) * np.diff(s))]); cum /= cum[-1]
+    b = np.interp(np.linspace(0, 1, m + 1), cum, s)                 # sigma, top (0) -> ground (1), as mm2.sigma_bounds
+    p = np.maximum(b * P0, ptop); p[0] = ptop
+    return ((p - ptop) / (P0 - ptop))[::-1], ptop
+
+
+def make_grid(nx, ny, nz, dx, dy, hs, zf, pf, ztop, eta_c=0.2, levels=None):
     """eta levels: uniform dz over flat ground (p(0) = P0) in the test profile (zf, pf); pt = p(ztop).
     hs [nx, ny] terrain height (m). Base state: isothermal TB, p(z=0) = P0, in the same coordinate."""
-    zw0 = np.linspace(0.0, ztop, nz + 1)
-    pw0 = np.interp(zw0, zf, pf)
-    pt = pw0[-1]
-    eta_w = (pw0 - pt) / (P0 - pt); eta_w[0], eta_w[-1] = 1.0, 0.0
+    if levels is None:                                             # uniform dz over flat ground in the test profile
+        zw0 = np.linspace(0.0, ztop, nz + 1)
+        pw0 = np.interp(zw0, zf, pf)
+        pt = pw0[-1]
+        eta_w = (pw0 - pt) / (P0 - pt)
+    else:                                                          # given levels, e.g. tp_eta(75): (eta_w, pt)
+        eta_w, pt = levels; eta_w = np.array(eta_w, float); assert len(eta_w) == nz + 1
+    eta_w[0], eta_w[-1] = 1.0, 0.0
     eta_m = 0.5 * (eta_w[:-1] + eta_w[1:])
     dn = eta_w[:-1] - eta_w[1:]
     dnw = np.empty(nz + 1); dnw[0] = dn[0]; dnw[1:nz] = eta_m[:-1] - eta_m[1:]; dnw[nz] = eta_m[-1]
