@@ -1,5 +1,5 @@
 """R2c: 9 km speed / memory benchmark of the MEGAM-R dry core (registered docs/rootcause.md 9 Dec 11:11 IST).
-Spec 9 km domain size 730 x 490 x 50, dt 45 s, dry core only; idealised start = R2a atmosphere with a uniform 10 m/s
+Spec 9 km domain size 730 x 490, 75 layers (10 Dec), dt 45 s, dry core only; idealised start = R2a atmosphere with a uniform 10 m/s
 westerly over synthetic terrain of the domain's size (Himalaya-like ridge + Western Ghats-like ridge + hills, filtered).
 usage: python3 r2c_bench.py <hours> <out.json>      env R3D_X64=0 for single precision (WRF default)
 Timing: one warm-up hour (compile + first chunk) excluded; the rest timed with block_until_ready."""
@@ -18,9 +18,10 @@ def terrain(nx, ny, dx):
     return him + ghats + hills
 
 
-def main(hours, out, nx=730, ny=490, nz=50, dx=9000.0, dt=45.0, ns=6):
+def main(hours, out, nx=730, ny=490, nz=75, dx=9000.0, dt=45.0, ns=6):
     hs = terrain(nx, ny, dx); zf, Tf, pf = C.rest_profile()
-    gr = r3d.set_damping(r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 25000.0), 7000.0)
+    # 75 layers, tp75 packing, lid 30 hPa (10 Dec decision; same grid as R2a-75b / R2b-75b)
+    gr = r3d.set_damping(r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, levels=r3d.tp_eta(75)), 7000.0)
     s = r3d.init_state(gr, zf, Tf, pf, u0=10.0)
     if not r3d.X64:
         s = jax.tree_util.tree_map(lambda a: a.astype(jnp.float32), s)
