@@ -31,7 +31,7 @@ def rest(hours, out, sigma=False, nx=128, ny=96, nz=50, dx=9000.0, dt=45.0, ns=6
     if L75:                                                        # R2a-75 (registered 10 Dec): global tp75 layers
         nz = 75
         gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, eta_c=0.2, levels=r3d.tp_eta(75))
-        gr = r3d.set_damping(gr, 15000.0)
+        gr = r3d.set_damping(gr, 7000.0)
     else:
         gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 25000.0, eta_c=None if sigma else 0.2)
         gr = r3d.set_damping(gr, 7000.0)
@@ -64,14 +64,26 @@ def schar_profile():
     return zf, Tf, pf, thf
 
 
+def schar_profile_iso(ziso=19500.0):
+    """Schar's constant-N atmosphere up to its own top (19.5 km), isothermal above (for lids above 19.5 km: constant N
+    there would reach ~100 K at 25 km; R2b-75 fail-5why, 10 Dec)."""
+    zf = np.arange(0.0, 60001.0, 5.0)
+    lo = zf <= ziso
+    thl = 288.0 * np.exp(1e-4 * zf[lo] / G)
+    pl = r3d.profile_p(zf[lo], theta=thl); Tl = thl * (pl / r3d.P0) ** r3d.KAP
+    Tf = np.concatenate([Tl, np.full((~lo).sum(), Tl[-1])])
+    pf = r3d.profile_p(zf, T=Tf)
+    return zf, Tf, pf, Tf * (r3d.P0 / pf) ** r3d.KAP
+
+
 def schar(hours, out, nx=600, ny=4, nz=65, dx=500.0, dt=4.0, ns=8, U0=10.0, L75=False):
     x = (np.arange(nx) + 0.5) * dx - 0.5 * nx * dx               # x = 0 at the domain centre
     hs = np.repeat(schar_h(x)[:, None], ny, axis=1)
-    zf, Tf, pf, thf = schar_profile()
-    if L75:                                                        # R2b-75 (registered 10 Dec): global tp75 layers
+    zf, Tf, pf, thf = schar_profile_iso() if L75 else schar_profile()
+    if L75:                                                        # R2b-75 (registered 10 Dec): tp75 packing, lid 30 hPa
         nz = 75
         gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, eta_c=0.2, levels=r3d.tp_eta(75))
-        gr = r3d.set_damping(gr, 15000.0)
+        gr = r3d.set_damping(gr, float(gr['phib'][0, 0, -1] / G - 10000.0))
     else:
         gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 19500.0, eta_c=0.2)
         gr = r3d.set_damping(gr, 9500.0)                           # damping above 10 km

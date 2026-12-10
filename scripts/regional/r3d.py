@@ -45,15 +45,16 @@ def hybrid_B(eta, eta_c):
 
 
 # ---------------------------------------------------------------- grid + base state
-def tp_eta(m=75, ptop=200.0):
-    """eta interfaces (ground -> top) placed as the global model's 'tpNN' layers (mm2.sigma_bounds: thin layers in the
-    boundary layer, near the tropopause and the top); the global top interface p = 0 becomes the lid at ptop (Pa)."""
+def tp_eta(m=75, ptop=3000.0):
+    """eta interfaces (ground -> top) with the global model's 'tpNN' packing (mm2.sigma_bounds: thin layers in the
+    boundary layer, near the tropopause and at the top), fitted between the ground and the regional lid ptop (Pa):
+    p = ptop + sigma (P0 - ptop) over sea-level ground. The global top interface is p = 0; copying it (lid 2 hPa)
+    made a top layer spanning a 4.4-fold pressure drop and the core went unstable (R2-75 fail-5why, 10 Dec)."""
     s = np.linspace(0, 1, 20001)
     dens = 1.0 + 1.3 * np.exp(-((s - 0.17) / 0.08) ** 2) + 1.5 * np.exp(-((1 - s) / 0.08) ** 2) + 1.0 * np.exp(-(s / 0.05) ** 2)
     cum = np.concatenate([[0], np.cumsum(0.5 * (dens[1:] + dens[:-1]) * np.diff(s))]); cum /= cum[-1]
     b = np.interp(np.linspace(0, 1, m + 1), cum, s)                 # sigma, top (0) -> ground (1), as mm2.sigma_bounds
-    p = np.maximum(b * P0, ptop); p[0] = ptop
-    return ((p - ptop) / (P0 - ptop))[::-1], ptop
+    return b[::-1].copy(), ptop                                    # eta = sigma between the lid and P0
 
 
 def make_grid(nx, ny, nz, dx, dy, hs, zf, pf, ztop, eta_c=0.2, levels=None):
@@ -115,7 +116,8 @@ def init_state(gr, zf, Tf, pf, u0=0.0, v0=0.0):
     terrain; the w-level heights are the profile's heights of the level pressures (exact), so each layer holds the
     profile's own thickness and its temperature is the layer-mean one (T = alpha p_h / R). Uniform wind u0, v0."""
     nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
-    ps = np.interp(gr['hs'], zf, pf); mu = ps - gr['pt']
+    ps = np.exp(np.interp(gr['hs'], zf, np.log(pf))); mu = ps - gr['pt']   # log-p interpolation (linear in p left a
+    # 0.4 mm height error at the ground = 0.002 K in a 60 m bottom layer = 1e-5 m/s2 false push on steep slopes)
     M = gr['c1'][None, None, :] * mu[..., None] + gr['c2'][None, None, :]
     pe = gr['Bw'] * mu[..., None] + (gr['eta_w'] - gr['Bw']) * (P0 - gr['pt']) + gr['pt']
     ze = np.interp(np.log(pe), np.log(pf[::-1]), zf[::-1]); ze[..., 0] = gr['hs']
@@ -222,7 +224,30 @@ def phi_mass_p(phip, mu, gr, sl=None):
     return out + RD * (s_ * um * (um - D) / 2.0 + q_ * (h ** 3 + D ** 3 / 8.0) / 6.0 - q_ * um * D ** 2 / 24.0)
 
 
-def layer_slope(T, lo, D):
+def layer_slope(T, lo, D, width=0.08, band=12):
+    """slope and curvature of T in -ln p at mass levels from a WEIGHTED least-squares quadratic over a fixed depth
+    (Gaussian weights, half-width `width` in -ln p, ~650 m): independent of the layer thickness, so thin layers
+    (75-layer grid) do not turn rounding/interpolation noise into curvature (R2a-75 diagnosis, 10 Dec)."""
+    c = jnp.log(P0 / lo) + 0.5 * D
+    nz = T.shape[-1]; S, Q = [], []
+    for k in range(nz):
+        j0, j1 = max(0, k - band), min(nz, k + band + 1)
+        x = c[..., j0:j1] - c[..., k:k + 1]; y = T[..., j0:j1] - T[..., k:k + 1]
+        w = jnp.exp(-(x / width) ** 2)
+        x2 = 0.5 * x * x
+        # normal equations for y = a + b x + q x^2/2 (weighted)
+        m = lambda u, v: jnp.sum(w * u * v, axis=-1)
+        one = jnp.ones_like(x)
+        A = jnp.stack([jnp.stack([m(one, one), m(one, x), m(one, x2)], -1),
+                       jnp.stack([m(x, one), m(x, x), m(x, x2)], -1),
+                       jnp.stack([m(x2, one), m(x2, x), m(x2, x2)], -1)], -2)
+        r = jnp.stack([m(one, y), m(x, y), m(x2, y)], -1)
+        sol = jnp.linalg.solve(A, r[..., None])[..., 0]
+        S.append(sol[..., 1]); Q.append(sol[..., 2])
+    return jnp.stack([jnp.stack(S, -1), jnp.stack(Q, -1)], axis=-1)
+
+
+def layer_slope_nb(T, lo, D):
     """dT/d(-ln p) at mass levels: derivative of the quadratic through each level and its two neighbours
     (second order on uneven layers; one-sided quadratic through the bottom/top three levels at the ends)."""
     c = jnp.log(P0 / lo) + 0.5 * D                                 # layer centres in -ln p
