@@ -49,6 +49,45 @@ def rest(hours, out, sigma=False, nx=128, ny=96, nz=50, dx=9000.0, dt=45.0, ns=6
                    pt=gr['pt'], rec=rec), open(out, 'w'), indent=1)
 
 
+def real_terrain(npz, lon0=72.0, lon1=90.0, lat0=8.0, lat1=30.0, dx=9000.0, buf=15):
+    """real ground heights (ERA5 0.25 deg, reg_oro_fetch.py) resampled to a uniform dx grid (local equirectangular,
+    no map factor: idealised test) and tapered to 0 m over `buf` points at the edges (the test is doubly periodic)."""
+    z = np.load(npz); la, lo, zs = z['lat'].astype(float), z['lon'].astype(float), np.maximum(z['zs'].astype(float), 0.0)
+    if la[0] > la[-1]: la, zs = la[::-1], zs[::-1]
+    R = 6.371e6; latm = np.deg2rad(0.5 * (lat0 + lat1))
+    nx = int(round(R * np.cos(latm) * np.deg2rad(lon1 - lon0) / dx)); ny = int(round(R * np.deg2rad(lat1 - lat0) / dx))
+    xl = lon0 + (np.arange(nx) + 0.5) * dx / (R * np.cos(latm)) * 180 / np.pi
+    yl = lat0 + (np.arange(ny) + 0.5) * dx / R * 180 / np.pi
+    from scipy.interpolate import RegularGridInterpolator
+    f = RegularGridInterpolator((la, lo), zs)
+    YY, XX = np.meshgrid(yl, xl, indexing='xy')
+    hs = f(np.stack([YY.T.ravel() * 0 + np.repeat(yl[None, :], nx, 0).ravel(), np.repeat(xl[:, None], ny, 1).ravel()], -1)).reshape(nx, ny)
+    tx = np.minimum(1.0, np.minimum(np.arange(nx) + 0.5, nx - 0.5 - np.arange(nx)) / buf)
+    ty = np.minimum(1.0, np.minimum(np.arange(ny) + 0.5, ny - 0.5 - np.arange(ny)) / buf)
+    w = np.outer(np.sin(0.5 * np.pi * tx) ** 2, np.sin(0.5 * np.pi * ty) ** 2)
+    return hs * w, xl, yl
+
+
+def rest_real(hours, out, npz, dt=45.0, ns=6):
+    """still air over REAL Indian terrain (Himalaya, Western/Eastern Ghats, Sri Lanka), 75 layers: information run."""
+    hs, xl, yl = real_terrain(npz); nx, ny = hs.shape; dx = 9000.0
+    zf, Tf, pf = rest_profile()
+    gr = r3d.set_damping(r3d.make_grid(nx, ny, 75, dx, dx, hs, zf, pf, 0.0, eta_c=0.2, levels=r3d.tp_eta(75)), 7000.0)
+    s = r3d.init_state(gr, zf, Tf, pf)
+    mb = float(np.sum(gr['mub'])); m0 = mb + float(jnp.sum(s['mu'])); rec = []; t0 = time.time()
+    def cb(t, s):
+        d = r3d.diag(s, gr); u = np.maximum(np.abs(np.asarray(d['u'])), np.abs(np.asarray(d['v'])))
+        i, j, k = np.unravel_index(u.argmax(), u.shape)
+        r = dict(h=t / 3600, uvmax=float(u.max()), wmax=float(jnp.max(jnp.abs(d['w']))), at_lon=float(xl[i]), at_lat=float(yl[j]),
+                 k=int(k), hs=float(hs[i, j]), mass=abs((mb + float(jnp.sum(s['mu']))) / m0 - 1),
+                 finite=bool(jnp.all(jnp.isfinite(s['Th']))), wall=round(time.time() - t0, 1))
+        rec.append(r); print(json.dumps(r), flush=True)
+    r3d.run(gr, s, dt, ns, hours * 3600, cb=cb)
+    json.dump(dict(case='R2a-real (info)', grid=[nx, ny, 75], hs_max=float(hs.max()),
+                   slope_max=float(max(np.abs(np.diff(hs, axis=0)).max(), np.abs(np.diff(hs, axis=1)).max()) / dx), rec=rec),
+              open(out, 'w'), indent=1)
+
+
 def schar_h(x):
     return 250.0 * np.exp(-(x / 5000.0) ** 2) * np.cos(np.pi * x / 4000.0) ** 2
 
@@ -106,7 +145,9 @@ def schar(hours, out, nx=600, ny=4, nz=65, dx=500.0, dt=4.0, ns=8, U0=10.0, L75=
 if __name__ == '__main__':
     c = sys.argv[1]
     opt = sys.argv[4] if len(sys.argv) > 4 else ''
-    if c == 'rest':
+    if c == 'rest_real':
+        rest_real(float(sys.argv[2]), sys.argv[3], sys.argv[4])
+    elif c == 'rest':
         rest(float(sys.argv[2]), sys.argv[3], sigma=opt == 'sigma', L75=opt == 'L75')
     else:
         schar(float(sys.argv[2]), sys.argv[3], L75=opt == 'L75')
