@@ -341,7 +341,8 @@ def to_w(f, gr):
 
 
 # ---------------------------------------------------------------- large-step tendency
-def tendency(s, gr):
+def slow_tend(s, gr):
+    """advection (slow) tendencies, evaluated at the RK state t*."""
     d = diag(s, gr); mu, U, V, W, Th, phi = s['mu'], s['U'], s['V'], s['W'], s['Th'], s['phi']
     dx, dy, nz = gr['dx'], gr['dy'], gr['nz']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw')
     Om, dmu = omega(U, V, gr)
@@ -363,6 +364,36 @@ def tendency(s, gr):
     Omv = avy(Om)
     Fzv = jnp.concatenate([z1, Omv[..., 1:nz] * vface3(v, -Omv[..., 1:nz]), z1], axis=-1)
     RV = -(Fxv - xm(Fxv)) / dx - (yp(Fyv) - Fyv) / dy - (Fzv[..., :-1] - Fzv[..., 1:]) / dn
+    ddx = lambda f: (xp(f) - f) / dx; ddy = lambda f: (yp(f) - f) / dy
+    # W (levels 1..nz); w at the ground from the kinematic condition (for advection only)
+    hs = J(gr, 'hs')
+    w0 = 0.5 * (u[..., 0] * ddx(hs) + xm(u[..., 0] * ddx(hs))) + 0.5 * (v[..., 0] * ddy(hs) + ym(v[..., 0] * ddy(hs)))
+    wf = w.at[..., 0].set(w0)
+    Uw = to_w(U, gr); Vw = to_w(V, gr); wi = wf[..., 1:]
+    Fxw = Uw * face5(wi, Uw, 0); Fyw = Vw * face5(wi, Vw, 1)
+    Omm = 0.5 * (Om[..., :-1] + Om[..., 1:])
+    Fzw = jnp.concatenate([Omm * vface3(wf, -Omm), z1], axis=-1)
+    RWi = -(Fxw - xm(Fxw)) / dx - (Fyw - ym(Fyw)) / dy - (Fzw[..., :-1] - Fzw[..., 1:]) / dnw[1:]
+    # phi (advective form, levels 1..nz)
+    phii = phi[..., 1:]; phbi = J(gr, 'phib')[..., 1:]
+    Uwc = 0.5 * (Uw + xm(Uw)); Vwc = 0.5 * (Vw + ym(Vw))
+    D5 = lambda q, vel, ax, sh: face5(q, vel, ax) - face5(sh(q), vel, ax)
+    dphidx = (D5(phii, Uwc, 0, xm) + D5(phbi, Uwc, 0, xm)) / dx
+    dphidy = (D5(phii, Vwc, 1, ym) + D5(phbi, Vwc, 1, ym)) / dy
+    etw = J(gr, 'eta_w')
+    dphideta = jnp.concatenate([(phi[..., :-2] - phi[..., 2:]) / (etw[:-2] - etw[2:]),
+                                ((phi[..., -2] - phi[..., -1]) / (etw[-2] - etw[-1]))[..., None]], axis=-1) + J(gr, 'dphib_eta')
+    Mw1 = d['Mw'][..., 1:]
+    Rphi = -(Uwc * dphidx + Vwc * dphidy + Om[..., 1:] * dphideta) / Mw1
+    return dict(mu=dmu, U=RU, V=RV, W=jnp.concatenate([z1, RWi], -1), Th=RTh, phi=jnp.concatenate([z1, Rphi], -1))
+
+
+def fast_tend(s, gr):
+    """acoustic (fast) tendencies - pressure gradient, buoyancy, g W/M - evaluated at the stage-start state t only, so
+    they are computed ONCE per large step (memory and time: R2a-real out-of-memory, 11 Dec)."""
+    d = diag(s, gr); mu, W, phi = s['mu'], s['W'], s['phi']
+    dx, dy, nz = gr['dx'], gr['dy'], gr['nz']
+    z1 = jnp.zeros(W.shape[:-1] + (1,))
     # pressure gradient (fast), WRF perturbation form with the hybrid mass
     Hw = hydro_dev(d['pp'], mu, gr); Hm = w_to_m(Hw)
     # phi at mass levels interpolated linearly in ln p_h inside the layer, and the pressure term as R T d(ln p): both
@@ -388,31 +419,13 @@ def tendency(s, gr):
     dphim_x = ddx(phipm) + J(gr, 'dphibm_x') / dx; dphim_y = ddy(phipm) + J(gr, 'dphibm_y') / dy
     FU = -(d['Mu'] * (ddx(phipm) + pint_x / dx) + dphim_x * avx(Hm))
     FV = -(d['Mv'] * (ddy(phipm) + pint_y / dy) + dphim_y * avy(Hm))
-    # W (levels 1..nz); w at the ground from the kinematic condition (for advection only)
-    hs = J(gr, 'hs')
-    w0 = 0.5 * (u[..., 0] * ddx(hs) + xm(u[..., 0] * ddx(hs))) + 0.5 * (v[..., 0] * ddy(hs) + ym(v[..., 0] * ddy(hs)))
-    wf = w.at[..., 0].set(w0)
-    Uw = to_w(U, gr); Vw = to_w(V, gr); wi = wf[..., 1:]
-    Fxw = Uw * face5(wi, Uw, 0); Fyw = Vw * face5(wi, Vw, 1)
-    Omm = 0.5 * (Om[..., :-1] + Om[..., 1:])
-    Fzw = jnp.concatenate([Omm * vface3(wf, -Omm), z1], axis=-1)
-    RWi = -(Fxw - xm(Fxw)) / dx - (Fyw - ym(Fyw)) / dy - (Fzw[..., :-1] - Fzw[..., 1:]) / dnw[1:]
     FWi = G * Hw
-    # phi (advective form, levels 1..nz)
-    phii = phi[..., 1:]; phbi = J(gr, 'phib')[..., 1:]
-    Uwc = 0.5 * (Uw + xm(Uw)); Vwc = 0.5 * (Vw + ym(Vw))
-    D5 = lambda q, vel, ax, sh: face5(q, vel, ax) - face5(sh(q), vel, ax)
-    dphidx = (D5(phii, Uwc, 0, xm) + D5(phbi, Uwc, 0, xm)) / dx
-    dphidy = (D5(phii, Vwc, 1, ym) + D5(phbi, Vwc, 1, ym)) / dy
-    etw = J(gr, 'eta_w')
-    dphideta = jnp.concatenate([(phi[..., :-2] - phi[..., 2:]) / (etw[:-2] - etw[2:]),
-                                ((phi[..., -2] - phi[..., -1]) / (etw[-2] - etw[-1]))[..., None]], axis=-1) + J(gr, 'dphib_eta')
-    Mw1 = d['Mw'][..., 1:]
-    Rphi = -(Uwc * dphidx + Vwc * dphidy + Om[..., 1:] * dphideta) / Mw1
-    Fphi = G * W[..., 1:] / Mw1
-    slow = dict(mu=dmu, U=RU, V=RV, W=jnp.concatenate([z1, RWi], -1), Th=RTh, phi=jnp.concatenate([z1, Rphi], -1))
-    fast = dict(U=FU, V=FV, W=jnp.concatenate([z1, FWi], -1), phi=jnp.concatenate([z1, Fphi], -1))
-    return slow, fast
+    Fphi = G * W[..., 1:] / d['Mw'][..., 1:]
+    return dict(U=FU, V=FV, W=jnp.concatenate([z1, FWi], -1), phi=jnp.concatenate([z1, Fphi], -1))
+
+
+def tendency(s, gr):
+    return slow_tend(s, gr), fast_tend(s, gr)
 
 
 def cdiv(U, V, th_t, gr):
@@ -423,14 +436,21 @@ def cdiv(U, V, th_t, gr):
     return -(Fx - xm(Fx)) / gr['dx'] - (Fy - ym(Fy)) / gr['dy'] - (Fz[..., :-1] - Fz[..., 1:]) / dn
 
 
-def stage_R(s_star, s_t, gr):
-    """as r2d.stage_R: slow terms at t*, acoustic terms at t (see r2d for the reasoning)."""
-    slow, _ = tendency(s_star, gr); _, fast = tendency(s_t, gr)
+def pre_t(s_t, gr):
+    """everything stage_R needs from the stage-start state t (the same for all three RK stages)."""
     th_t = s_t['Th'] / masses(s_t['mu'], gr)[0]
-    Rmu = omega(s_t['U'], s_t['V'], gr)[1]
-    RTh = slow['Th'] - cdiv(s_star['U'], s_star['V'], th_t, gr) + cdiv(s_t['U'], s_t['V'], th_t, gr)
-    al_t = diag(s_t, gr)['al']; alw = to_w(al_t, gr)
-    Oms = omega(s_star['U'], s_star['V'], gr)[0][..., 1:]; Omt = omega(s_t['U'], s_t['V'], gr)[0][..., 1:]
+    Omt, Rmu = omega(s_t['U'], s_t['V'], gr)
+    return dict(fast=fast_tend(s_t, gr), th_t=th_t, Rmu=Rmu, cdiv_t=cdiv(s_t['U'], s_t['V'], th_t, gr),
+                alw=to_w(diag(s_t, gr)['al'], gr), Omt=Omt[..., 1:])
+
+
+def stage_R(s_star, s_t, gr, pre=None):
+    """as r2d.stage_R: slow terms at t*, acoustic terms at t (see r2d for the reasoning)."""
+    pre = pre_t(s_t, gr) if pre is None else pre
+    slow = slow_tend(s_star, gr); fast = pre['fast']; th_t = pre['th_t']; Rmu = pre['Rmu']
+    RTh = slow['Th'] - cdiv(s_star['U'], s_star['V'], th_t, gr) + pre['cdiv_t']
+    alw = pre['alw']
+    Oms = omega(s_star['U'], s_star['V'], gr)[0][..., 1:]; Omt = pre['Omt']
     z1 = jnp.zeros(alw.shape[:-1] + (1,))
     Rphi = slow['phi'] + jnp.concatenate([z1, (Omt - Oms) * alw], axis=-1)
     R = dict(mu=Rmu, Th=RTh, U=slow['U'] + fast['U'], V=slow['V'] + fast['V'], W=slow['W'] + fast['W'],
@@ -447,8 +467,9 @@ def stage_R(s_star, s_t, gr):
 
 
 # ---------------------------------------------------------------- acoustic sub-steps
-def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1):
-    dx, dy = gr['dx'], gr['dy']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw'); c1 = J(gr, 'c1')
+def acoustic_setup(st, gr):
+    """state-t pieces of the acoustic system (identical for the three RK stages): computed once per large step."""
+    dx, dy = gr['dx'], gr['dy']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw')
     dq = dph_dmu(mufull(st['mu'], gr), gr); dqx = jnp.concatenate([dq, jnp.zeros(dq.shape[:-1] + (1,))], axis=-1)
     kw = (dqx[..., :-1] - dqx[..., 1:]) / dnw[1:]                  # d/dmu of d p_h/deta at w levels 1..nz (at t)
     d = diag(st, gr); Th = st['Th']
@@ -463,6 +484,17 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1):
     alw = to_w(al, gr)
     phim_t = 0.5 * (st['phi'][..., :-1] + st['phi'][..., 1:])
     dphx = (xp(phim_t) - phim_t + J(gr, 'dphiba_x')) / dx; dphy = (yp(phim_t) - phim_t + J(gr, 'dphiba_y')) / dy
+    return dict(kw=kw, A=A, B=B, Mu=Mu, Mv=Mv, Mw1=Mw1, al_u=al_u, al_v=al_v, thx=thx, thy=thy, thw=thw, alw=alw,
+                dphx=dphx, dphy=dphy)
+
+
+def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None):
+    dx, dy = gr['dx'], gr['dy']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw'); c1 = J(gr, 'c1')
+    P = acoustic_setup(st, gr) if P is None else P
+    kw, A, B, Mu, Mv, Mw1 = P['kw'], P['A'], P['B'], P['Mu'], P['Mv'], P['Mw1']
+    al_u, al_v, thx, thy, thw, alw, dphx, dphy = (P[k] for k in ('al_u', 'al_v', 'thx', 'thy', 'thw', 'alw', 'dphx', 'dphy'))
+    Th = st['Th']
+    sh2 = Th.shape[:-1] + (1,); z1 = jnp.zeros(sh2)
     a_, b_ = 0.5 * (1 + beta), 0.5 * (1 - beta)
     c = dtau * G * a_ / Mw1                                        # phi''_new = phi* + c W''_new  (levels 1..nz)
     k_ = dtau * G * a_ / dnw[1:]
@@ -517,9 +549,10 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1):
 def make_stepper(gr, dt, ns):
     n1, n2 = max(1, round(ns / 3)), max(1, round(ns / 2))
     def step(s):
-        s1 = acoustic(s, stage_R(s, s, gr), gr, dt / 3 / n1, n1)
-        s2 = acoustic(s, stage_R(s1, s, gr), gr, dt / 2 / n2, n2)
-        return acoustic(s, stage_R(s2, s, gr), gr, dt / ns, ns)
+        pre = pre_t(s, gr); P = acoustic_setup(s, gr)
+        s1 = acoustic(s, stage_R(s, s, gr, pre), gr, dt / 3 / n1, n1, P=P)
+        s2 = acoustic(s, stage_R(s1, s, gr, pre), gr, dt / 2 / n2, n2, P=P)
+        return acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P)
     return jax.jit(step)
 
 

@@ -49,7 +49,7 @@ def rest(hours, out, sigma=False, nx=128, ny=96, nz=50, dx=9000.0, dt=45.0, ns=6
                    pt=gr['pt'], rec=rec), open(out, 'w'), indent=1)
 
 
-def real_terrain(npz, lon0=72.0, lon1=90.0, lat0=8.0, lat1=30.0, dx=9000.0, buf=15):
+def real_terrain(npz, lon0=74.0, lon1=88.0, lat0=8.0, lat1=29.0, dx=9000.0, buf=15):
     """real ground heights (ERA5 0.25 deg, reg_oro_fetch.py) resampled to a uniform dx grid (local equirectangular,
     no map factor: idealised test) and tapered to 0 m over `buf` points at the edges (the test is doubly periodic)."""
     z = np.load(npz); la, lo, zs = z['lat'].astype(float), z['lon'].astype(float), np.maximum(z['zs'].astype(float), 0.0)
@@ -68,9 +68,15 @@ def real_terrain(npz, lon0=72.0, lon1=90.0, lat0=8.0, lat1=30.0, dx=9000.0, buf=
     return hs * w, xl, yl
 
 
-def rest_real(hours, out, npz, dt=45.0, ns=6):
-    """still air over REAL Indian terrain (Himalaya, Western/Eastern Ghats, Sri Lanka), 75 layers: information run."""
-    hs, xl, yl = real_terrain(npz); nx, ny = hs.shape; dx = 9000.0
+REAL_BOXES = dict(south=(74.0, 81.5, 7.0, 16.0), himalaya=(79.0, 90.0, 24.5, 31.0))   # lon0, lon1, lat0, lat1
+
+
+def rest_real(hours, out, npz, box='south', dt=45.0, ns=6):
+    """still air over REAL Indian terrain, 75 layers: information run. Boxes: 'south' (Western Ghats, Nilgiris,
+    Palani hills, Tamil Nadu, N Sri Lanka) and 'himalaya' (central/eastern Himalaya incl. Everest); a whole 9 km
+    region does not fit this machine's 7 GB (11 Dec)."""
+    lo0, lo1, la0, la1 = REAL_BOXES[box]
+    hs, xl, yl = real_terrain(npz, lo0, lo1, la0, la1); nx, ny = hs.shape; dx = 9000.0
     zf, Tf, pf = rest_profile()
     gr = r3d.set_damping(r3d.make_grid(nx, ny, 75, dx, dx, hs, zf, pf, 0.0, eta_c=0.2, levels=r3d.tp_eta(75)), 7000.0)
     s = r3d.init_state(gr, zf, Tf, pf)
@@ -83,7 +89,7 @@ def rest_real(hours, out, npz, dt=45.0, ns=6):
                  finite=bool(jnp.all(jnp.isfinite(s['Th']))), wall=round(time.time() - t0, 1))
         rec.append(r); print(json.dumps(r), flush=True)
     r3d.run(gr, s, dt, ns, hours * 3600, cb=cb)
-    json.dump(dict(case='R2a-real (info)', grid=[nx, ny, 75], hs_max=float(hs.max()),
+    json.dump(dict(case='R2a-real (info) ' + box, grid=[nx, ny, 75], hs_max=float(hs.max()),
                    slope_max=float(max(np.abs(np.diff(hs, axis=0)).max(), np.abs(np.diff(hs, axis=1)).max()) / dx), rec=rec),
               open(out, 'w'), indent=1)
 
@@ -146,7 +152,7 @@ if __name__ == '__main__':
     c = sys.argv[1]
     opt = sys.argv[4] if len(sys.argv) > 4 else ''
     if c == 'rest_real':
-        rest_real(float(sys.argv[2]), sys.argv[3], sys.argv[4])
+        rest_real(float(sys.argv[2]), sys.argv[3], sys.argv[4], box=sys.argv[5] if len(sys.argv) > 5 else 'south')
     elif c == 'rest':
         rest(float(sys.argv[2]), sys.argv[3], sigma=opt == 'sigma', L75=opt == 'L75')
     else:
