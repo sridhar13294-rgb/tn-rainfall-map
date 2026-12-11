@@ -143,10 +143,13 @@ avy = lambda a: 0.5 * (a + yp(a))
 
 
 def face5(q, vel, ax):
-    """5th-order upwind-biased value at the face between q[i] and q[i+1] along axis ax (periodic)."""
-    p = (lambda a, s=1: jnp.roll(a, -s, axis=ax))
-    m = (lambda a, s=1: jnp.roll(a, s, axis=ax))
-    qm2, qm1, q0, qp1, qp2, qp3 = m(q, 2), m(q), q, p(q), p(q, 2), p(q, 3)
+    """5th-order upwind-biased value at the face between q[i] and q[i+1] along axis ax (periodic). One wrap-pad and
+    six slices (fusible) instead of five rolls (each a full copy on CPU): R2c memory work, 11 Dec."""
+    n = q.shape[ax]
+    pw = [(0, 0)] * q.ndim; pw[ax] = (2, 3)
+    qp_ = jnp.pad(q, pw, mode='wrap')
+    sl = lambda o: jax.lax.slice_in_dim(qp_, o, o + n, axis=ax)
+    qm2, qm1, q0, qp1, qp2, qp3 = sl(0), sl(1), sl(2), sl(3), sl(4), sl(5)
     cen = (37.0 * (q0 + qp1) - 8.0 * (qm1 + qp2) + (qm2 + qp3)) / 60.0
     upw = (10.0 * (qp1 - q0) - 5.0 * (qp2 - qm1) + (qp3 - qm2)) / 60.0
     return cen - jnp.sign(vel) * upw
