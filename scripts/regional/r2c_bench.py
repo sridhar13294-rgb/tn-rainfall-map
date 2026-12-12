@@ -18,7 +18,7 @@ def terrain(nx, ny, dx):
     return him + ghats + hills
 
 
-def main(hours, out, nx=730, ny=490, nz=75, dx=9000.0, dt=45.0, ns=6):
+def main(hours, out, nx=730, ny=490, nz=75, dx=9000.0, dt=float(os.environ.get('R2C_DT', 45.0)), ns=int(os.environ.get('R2C_NS', 6))):
     hs = terrain(nx, ny, dx); zf, Tf, pf = C.rest_profile()
     # 75 layers, tp75 packing, lid 30 hPa (10 Dec decision; same grid as R2a-75b / R2b-75b)
     gr = r3d.set_damping(r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, levels=r3d.tp_eta(75)), 7000.0)
@@ -32,8 +32,10 @@ def main(hours, out, nx=730, ny=490, nz=75, dx=9000.0, dt=45.0, ns=6):
         r = dict(h=t / 3600, umax=float(jnp.max(jnp.abs(d['u']))), wmax=float(jnp.max(jnp.abs(d['w']))),
                  finite=bool(jnp.all(jnp.isfinite(s['Th']))), wall=round(now - t0, 1))
         rec.append(r); print(json.dumps(r), flush=True)
-    r3d.run(gr, s, dt, ns, hours * 3600, cb=cb)
-    per_h = (marks[-1] - marks[0]) / (len(marks) - 1)                 # seconds per model hour after the warm-up hour
+    every = int(round(3600.0 / dt))                                # steps per output chunk
+    nch = int(round(hours * 3600.0 / (every * dt)))                 # whole chunks only: a short last chunk recompiles
+    r3d.run(gr, s, dt, ns, nch * every * dt, every=every, cb=cb)
+    per_h = (marks[-1] - marks[0]) / (len(marks) - 1) * 3600.0 / (every * dt)   # s per model hour after the warm-up chunk
     dev = jax.devices()[0]
     try:
         peak = dev.memory_stats().get('peak_bytes_in_use', 0) / 1e9
