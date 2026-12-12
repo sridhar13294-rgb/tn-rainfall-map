@@ -46,7 +46,10 @@ def truth(out):
         h = int(round(t / 3600)); np.savez(f'{od}/h{h}.npz', **window(s))
         print(json.dumps(dict(h=h, wall=round(time.time() - t0), finite=bool(jnp.all(jnp.isfinite(s['Th']))),
                               rss_gb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2))), flush=True)
-    r3d.run(gr, s, DT, NS, HOURS * 3600, every=int(round(3600 / DT)), cb=cb)   # 67 steps = 1.005 h per output
+    nper = int(round(3600 / DT))                                   # 67 steps = 1.005 h per output
+    # run a whole number of 67-step chunks: a shorter last chunk recompiles the loop, and that compile ran this
+    # 7 GB machine out of memory twice at hour 17-18 (R3 notes, 12 Dec)
+    r3d.run(gr, s, DT, NS, HOURS * nper * DT, every=nper, cb=cb)
 
 
 def regional(tnpz, out):
