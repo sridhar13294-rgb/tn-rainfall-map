@@ -41,10 +41,11 @@ def truth(out, sub=None):
     s = r3d.init_state(gr, zf, Tf, pf, u0=U0)
     s = bubble(gr, s, (I0 + 15) * DX, (J0 + NYR / 2) * DX)        # starts 135 km inside the window's west edge
     import os, resource
+    nper = int(round(3600 / DT)) if sub is None else sub
     od = out + '.d'; os.makedirs(od, exist_ok=True)               # one file per hour (keeps memory flat)
     np.savez(f'{od}/h0.npz', **window(s)); t0 = time.time()
     def cb(t, s):
-        h = int(round(t / 3600)); np.savez(f'{od}/h{h}.npz', **window(s))
+        h = int(round(t / (nper * DT))); np.savez(f'{od}/h{h}.npz', **window(s))   # file = boundary-interval count
         print(json.dumps(dict(h=h, wall=round(time.time() - t0), finite=bool(jnp.all(jnp.isfinite(s['Th']))),
                               rss_gb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2))), flush=True)
     nper = int(round(3600 / DT)) if sub is None else sub           # 67 steps = 1.005 h per output (R3); 11 (R3-2)
