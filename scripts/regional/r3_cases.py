@@ -39,16 +39,21 @@ def truth(out):
     gr, zf, Tf, pf = grid(NXT, NYT)
     s = r3d.init_state(gr, zf, Tf, pf, u0=U0)
     s = bubble(gr, s, (I0 + 15) * DX, (J0 + NYR / 2) * DX)        # starts 135 km inside the window's west edge
-    snaps = {0: window(s)}; t0 = time.time()
+    import os, resource
+    od = out + '.d'; os.makedirs(od, exist_ok=True)               # one file per hour (keeps memory flat)
+    np.savez(f'{od}/h0.npz', **window(s)); t0 = time.time()
     def cb(t, s):
-        h = int(round(t / 3600)); snaps[h] = window(s)
-        print(json.dumps(dict(h=h, wall=round(time.time() - t0), finite=bool(jnp.all(jnp.isfinite(s['Th']))))), flush=True)
+        h = int(round(t / 3600)); np.savez(f'{od}/h{h}.npz', **window(s))
+        print(json.dumps(dict(h=h, wall=round(time.time() - t0), finite=bool(jnp.all(jnp.isfinite(s['Th']))),
+                              rss_gb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2))), flush=True)
     r3d.run(gr, s, DT, NS, HOURS * 3600, every=int(round(3600 / DT)), cb=cb)   # 67 steps = 1.005 h per output
-    np.savez(out, **{f'{k}_{h}': v for h, d in snaps.items() for k, v in d.items()}, hours=np.array(sorted(snaps)))
 
 
 def regional(tnpz, out):
-    T = np.load(tnpz); hours = list(T['hours'])
+    import os, glob
+    od = tnpz + '.d'; hours = sorted(int(os.path.basename(p)[1:-4]) for p in glob.glob(od + '/h*.npz'))
+    cache = {h: np.load(f'{od}/h{h}.npz') for h in hours}
+    T = {f'{k}_{h}': cache[h][k] for h in hours for k in KEYS}
     gr, zf, Tf, pf = grid(NXR, NYR)
     gr = r3d.set_lbc(gr, DT)
     snap = lambda h: {k: jnp.asarray(T[f'{k}_{h}']) for k in KEYS}
