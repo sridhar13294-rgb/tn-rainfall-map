@@ -169,7 +169,14 @@ def vface3(q, vel):
 
 
 def thomas(a, b, c, d):
-    """tridiagonal solve along the last axis."""
+    """tridiagonal solve along the last axis: the library's batched solver (cuSPARSE gtsv on GPU, LAPACK on CPU).
+    The hand-written scan below took 0.18 s of each 0.22 s acoustic sub-step on the T4 (R2c fail-5why, 12 Dec);
+    results agree to rounding (2e-16)."""
+    return jax.lax.linalg.tridiagonal_solve(a, b, c, d[..., None])[..., 0]
+
+
+def thomas_scan(a, b, c, d):
+    """the original sequential Thomas solve (kept for reference/tests)."""
     sh = d.shape; n = sh[-1]
     a, b, c, d = (t.reshape(-1, n) for t in (a, b, c, d))
     def fwd(carry, xs):
