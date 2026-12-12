@@ -35,7 +35,8 @@ def window(s):
     return {k: np.asarray(s[k])[I0:I0 + NXR, J0:J0 + NYR] for k in KEYS}
 
 
-def truth(out):
+def truth(out, sub=None):
+    """sub: boundary-data interval in steps (None: 67-step hourly outputs as registered for R3; R3-2: 11 steps)."""
     gr, zf, Tf, pf = grid(NXT, NYT)
     s = r3d.init_state(gr, zf, Tf, pf, u0=U0)
     s = bubble(gr, s, (I0 + 15) * DX, (J0 + NYR / 2) * DX)        # starts 135 km inside the window's west edge
@@ -46,13 +47,14 @@ def truth(out):
         h = int(round(t / 3600)); np.savez(f'{od}/h{h}.npz', **window(s))
         print(json.dumps(dict(h=h, wall=round(time.time() - t0), finite=bool(jnp.all(jnp.isfinite(s['Th']))),
                               rss_gb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2))), flush=True)
-    nper = int(round(3600 / DT))                                   # 67 steps = 1.005 h per output
+    nper = int(round(3600 / DT)) if sub is None else sub           # 67 steps = 1.005 h per output (R3); 11 (R3-2)
+    nch = HOURS if sub is None else HOURS * 6                      # R3-2: 6 x 11 = 66 steps per scored 'hour'
     # run a whole number of 67-step chunks: a shorter last chunk recompiles the loop, and that compile ran this
     # 7 GB machine out of memory twice at hour 17-18 (R3 notes, 12 Dec)
-    r3d.run(gr, s, DT, NS, HOURS * nper * DT, every=nper, cb=cb)
+    r3d.run(gr, s, DT, NS, nch * nper * DT, every=nper, cb=cb)
 
 
-def regional(tnpz, out):
+def regional(tnpz, out, sub=None):
     import os, glob
     od = tnpz + '.d'; hours = sorted(int(os.path.basename(p)[1:-4]) for p in glob.glob(od + '/h*.npz'))
     cache = {h: np.load(f'{od}/h{h}.npz') for h in hours}
@@ -61,7 +63,8 @@ def regional(tnpz, out):
     gr = r3d.set_lbc(gr, DT)
     snap = lambda h: {k: jnp.asarray(T[f'{k}_{h}']) for k in KEYS}
     s = dict(snap(0)); s = r3d.refresh_slope(s, gr)
-    nper = int(round(3600 / DT))
+    nper = int(round(3600 / DT)) if sub is None else sub
+    every = 1 if sub is None else 6                                # score every 6 boundary intervals in R3-2
     s.update(B0=snap(0), B1=snap(1), tb=jnp.asarray(0.0), dtb=jnp.asarray(1.0 / nper))
     stepper = r3d.make_stepper(gr, DT, NS)
     many = jax.jit(lambda s: jax.lax.fori_loop(0, nper, lambda _, x: stepper(x), s))
@@ -71,6 +74,10 @@ def regional(tnpz, out):
     rec = []
     for h in hours[1:]:
         s = many(s)
+        if h + 1 in hours:
+            s_next = dict(B0=snap(h), B1=snap(h + 1))
+        if h % every:
+            s = dict(s, **s_next, tb=jnp.asarray(0.0)); continue
         tr = snap(h)
         dR = r3d.diag(s, gr); dT = r3d.diag(tr, gr)
         dth = np.abs(np.asarray(dR['th'] - dT['th']))[inner]
@@ -78,7 +85,7 @@ def regional(tnpz, out):
         dw = np.abs(np.asarray(dR['w'][..., 1:] - dT['w'][..., 1:]))[inner]
         th_anom = float(np.abs(np.asarray(dT['th']) - np.asarray(r3d.diag(snap(0), gr)['th']).mean(axis=(0, 1)))[inner].max())
         dps = float(np.abs(np.asarray(s['mu'] - tr['mu']))[inner].max()) / 100.0
-        r = dict(h=int(h), dth_max=float(dth.max()), dth_rms=float(np.sqrt((dth ** 2).mean())), duv_max=float(du.max()),
+        r = dict(h=int(h) // every, steps=int(h) * nper, dth_max=float(dth.max()), dth_rms=float(np.sqrt((dth ** 2).mean())), duv_max=float(du.max()),
                  duv_rms=float(np.sqrt((du ** 2).mean())), dw_max=float(dw.max()), dps_hpa=dps, truth_th_anom=th_anom,
                  finite=bool(jnp.all(jnp.isfinite(s['Th']))))
         rec.append(r); print(json.dumps(r), flush=True)
@@ -88,7 +95,8 @@ def regional(tnpz, out):
 
 
 if __name__ == '__main__':
+    sub = int(sys.argv[-1][4:]) if sys.argv[-1].startswith('sub=') else None
     if sys.argv[1] == 'truth':
-        truth(sys.argv[2])
+        truth(sys.argv[2], sub)
     else:
-        regional(sys.argv[2], sys.argv[3])
+        regional(sys.argv[2], sys.argv[3], sub)
