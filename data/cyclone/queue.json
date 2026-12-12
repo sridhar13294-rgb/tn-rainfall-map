@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-f1dnh-trk-0",
-  "account": "4",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz",
-  "note": "F1-DNH: tracks + P3 part 0 on cand2 + 0.25 deg start SST only",
-  "cmd": "XLA_FLAGS=\"--xla_gpu_deterministic_ops=true --xla_disable_hlo_passes=constant_folding\" python -W ignore hind2.py /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json 0 2 /kaggle/working/h0.json > /kaggle/working/h0.log 2>&1; tail -6 /kaggle/working/h0.log"
- },
- {
   "slug": "tn-f1dnh-trk-1",
   "account": "4",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz",
