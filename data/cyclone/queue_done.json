@@ -3108,5 +3108,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "R2c fail-5why: per-part GPU timing (diagnosis, not scored)",
   "at": "2026-12-12T03:47Z"
+ },
+ {
+  "slug": "tn-r2c2-bench",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r2c_bench.py 6 /kaggle/working/r2c.json && R3D_X64=0 python3 ../../regional/r2c_profile.py /kaggle/working/r2c_prof.json",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "R2c-2: batched tridiagonal solver",
+  "at": "2026-12-12T04:39Z"
  }
 ]
