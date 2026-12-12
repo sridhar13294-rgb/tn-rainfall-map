@@ -151,7 +151,9 @@ def schar(hours, out, nx=600, ny=4, nz=65, dx=500.0, dt=4.0, ns=8, U0=10.0, L75=
 if __name__ == '__main__':
     c = sys.argv[1]
     opt = sys.argv[4] if len(sys.argv) > 4 else ''
-    if c == 'rest_real':
+    if c == 'rest' and opt == 'L75dt54':                               # R2a-75c (12 Dec): WRF's 54 s / 4 acoustic steps
+        rest(float(sys.argv[2]), sys.argv[3], L75=True, dt=54.0, ns=4)
+    elif c == 'rest_real':
         rest_real(float(sys.argv[2]), sys.argv[3], sys.argv[4], box=sys.argv[5] if len(sys.argv) > 5 else 'south')
     elif c == 'rest':
         rest(float(sys.argv[2]), sys.argv[3], sigma=opt == 'sigma', L75=opt == 'L75')
