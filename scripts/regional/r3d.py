@@ -473,7 +473,39 @@ def stage_R(s_star, s_t, gr, pre=None):
         R['V'] = R['V'] - avy(jnp.asarray(rl['r']))[..., None] * (s_star['V'] - Mv * rl['v0'])
         R['Th'] = R['Th'] - r * (s_star['Th'] - M * jnp.asarray(rl['th0']))
         R['W'] = R['W'] - r * s_star['W']
+    lb = gr.get('lbc')
+    if lb is not None and 'B0' in s_star:                          # lateral boundaries from a driving model (step 3)
+        tb = s_star['tb']
+        for k, F1, F2 in (('mu', lb['F1m'][..., 0], lb['F2m'][..., 0]), ('U', lb['F1u'], lb['F2u']), ('V', lb['F1v'], lb['F2v']),
+                          ('W', lb['F1m'], lb['F2m']), ('Th', lb['F1m'], lb['F2m']), ('phi', lb['F1m'], lb['F2m'])):
+            D = s_star['B0'][k] + tb * (s_star['B1'][k] - s_star['B0'][k]) - s_star[k]
+            lap = xp(D) + xm(D) + yp(D) + ym(D) - 4.0 * D
+            R[k] = R[k] + F1 * D - F2 * lap
     return R
+
+
+def set_lbc(gr, dt, nspec=1, nrelax=4):
+    """Davies (1976) relaxation zone as in WRF (Skamarock et al. 2019, sec. 6.2): the outer `nspec` points are tied to
+    the driving model (F1 = 1/(2 dt)), the next `nrelax` points relaxed with F1 = (nspec + nrelax - n)/(nrelax - 1) /
+    (10 dt) and a smoothing term F2 = (same ramp)/(50 dt) on the 5-point Laplacian of (driver - model). The core stays
+    periodic in its operators; whatever crosses an edge lands in the other side's zone and is replaced by the driver."""
+    nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
+    def ramp(nd):
+        F1 = np.where(nd < nspec, 0.5 / dt, np.where(nd < nspec + nrelax, (nspec + nrelax - nd) / (nrelax - 1) / (10 * dt), 0.0))
+        F2 = np.where((nd >= nspec) & (nd < nspec + nrelax), (nspec + nrelax - nd) / (nrelax - 1) / (50 * dt), 0.0)
+        return F1, F2
+    i = np.arange(nx); j = np.arange(ny)
+    dxm = np.minimum(i, nx - 1 - i); dym = np.minimum(j, ny - 1 - j)
+    dxu = np.minimum(i + 0.5, nx - 1.5 - i).clip(0)                # U at i+1/2 (the wrap face counts as the edge)
+    dyv = np.minimum(j + 0.5, ny - 1.5 - j).clip(0)
+    nd_m = np.minimum(dxm[:, None], dym[None, :]).astype(float)
+    nd_u = np.minimum(np.floor(dxu)[:, None], dym[None, :]).astype(float)
+    nd_v = np.minimum(dxm[:, None], np.floor(dyv)[None, :]).astype(float)
+    L = {}
+    for nm, nd in (('m', nd_m), ('u', nd_u), ('v', nd_v)):
+        F1, F2 = ramp(nd); L['F1' + nm] = jnp.asarray(F1)[..., None]; L['F2' + nm] = jnp.asarray(F2)[..., None]
+    gr['lbc'] = L
+    return gr
 
 
 # ---------------------------------------------------------------- acoustic sub-steps
@@ -552,8 +584,9 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None):
     z = jnp.zeros_like
     X0 = (z(st['U']), z(st['V']), z(st['mu']), z(Th), z(st['W']), z(st['phi']), z(Th))
     Upp, Vpp, mupp, Thpp, Wpp, phpp, _ = jax.lax.fori_loop(0, nsteps, step, X0)
-    return dict(U=st['U'] + Upp, V=st['V'] + Vpp, mu=st['mu'] + mupp, Th=Th + Thpp, W=st['W'] + Wpp, phi=st['phi'] + phpp,
-                sl=st['sl'])
+    out = {k: v for k, v in st.items() if k not in ('U', 'V', 'mu', 'Th', 'W', 'phi')}   # sl, B0, B1, tb ...
+    out.update(U=st['U'] + Upp, V=st['V'] + Vpp, mu=st['mu'] + mupp, Th=Th + Thpp, W=st['W'] + Wpp, phi=st['phi'] + phpp)
+    return out
 
 
 def make_stepper(gr, dt, ns):
@@ -562,7 +595,10 @@ def make_stepper(gr, dt, ns):
         pre = pre_t(s, gr); P = acoustic_setup(s, gr)
         s1 = acoustic(s, stage_R(s, s, gr, pre), gr, dt / 3 / n1, n1, P=P)
         s2 = acoustic(s, stage_R(s1, s, gr, pre), gr, dt / 2 / n2, n2, P=P)
-        return acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P)
+        out = acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P)
+        if 'tb' in out:
+            out = dict(out, tb=out['tb'] + out['dtb'])             # boundary-time fraction advances one step
+        return out
     return jax.jit(step)
 
 
