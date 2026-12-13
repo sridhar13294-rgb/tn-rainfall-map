@@ -177,11 +177,15 @@ def water(s, cr, gr):
     return vap, cl
 
 
+SETUP_ONLY = ('Db', 'Mb', 'peb', 'phibm', 'thb')                  # base-state arrays not read by the step or the physics
+# (measured 14 Dec by tracing the R4a step + physics; a step that did read one would fail with KeyError, not silently)
+
+
 def split_grid(gr):
     """R4b attempt 3: the grid's large arrays (base state etc.) as one shared set of device arrays, passed to the jitted
     functions as ARGUMENTS; closed over, every executable kept its own constant copy (~2 GB at 730 x 490 x 75)."""
-    big = {k: jnp.asarray(v) for k, v in gr.items() if isinstance(v, np.ndarray) and v.size > 4096}
-    small = {k: v for k, v in gr.items() if k not in big}
+    big = {k: jnp.asarray(v) for k, v in gr.items() if isinstance(v, np.ndarray) and v.size > 4096 and k not in SETUP_ONLY}
+    small = {k: v for k, v in gr.items() if k not in big and k not in SETUP_ONLY}
     return big, small
 
 

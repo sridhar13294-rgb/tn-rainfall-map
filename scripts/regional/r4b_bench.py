@@ -8,6 +8,23 @@ import os, sys, json, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import r3d, r2_cases as C, r4phys, r4_cases as R4, r2c_bench as B
 import jax, jax.numpy as jnp
+import subprocess, threading
+
+SMI = {'peak': 0.0}
+
+
+def smi_watch():
+    """R4b attempt 7: whole-GPU memory peak (MiB) from nvidia-smi every 200 ms - counts XLA buffers, library workspaces
+    (cuSPARSE) and the CUDA context, i.e. everything."""
+    try:
+        pr = subprocess.Popen(['nvidia-smi', '--query-gpu=memory.used', '--format=csv,noheader,nounits', '-lms', '200'], stdout=subprocess.PIPE, text=True)
+        for line in pr.stdout:
+            try:
+                SMI['peak'] = max(SMI['peak'], float(line.strip().split()[0]) / 1024.0)
+            except Exception:
+                pass
+    except Exception:
+        SMI['peak'] = -1.0
 
 
 def gpu_mem(tag):
@@ -19,6 +36,7 @@ def gpu_mem(tag):
 
 
 def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=9000.0, dt=54.0, ns=4):
+    threading.Thread(target=smi_watch, daemon=True).start()
     hs = B.terrain(nx, ny, dx); zf, Tf, pf = C.rest_profile()
     gr = r3d.set_damping(r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, levels=r3d.tp_eta(75)), 7000.0)
     gr['f'] = np.full((nx, ny), 2 * 7.292e-5 * np.sin(np.radians(15.0)))
@@ -47,7 +65,7 @@ def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=
         r = dict(h=(n + 1) * k * dtp / 3600, umax=float(jnp.max(jnp.abs(dd['u']))), wmax=float(jnp.max(jnp.abs(dd['w']))),
                  rain_mean=float(jnp.mean(cr['rain'])), finite=bool(jnp.all(jnp.isfinite(s['Th']))), wall=round(now - t0, 1))
         rec.append(r); print(json.dumps(r), flush=True)
-        if n == 0: gpu_mem('after first chunk')
+        if n == 0: gpu_mem('after first chunk'); print('SMI peak so far %.2f GiB' % SMI['peak'], flush=True)
     per_h = (marks[-1] - marks[0]) / (len(marks) - 1) * 3600.0 / (k * dtp)
     dev = jax.devices()[0]
     try:
@@ -55,7 +73,7 @@ def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=
     except Exception:
         peak = None
     res = dict(case='R4b', device=str(dev), kind=getattr(dev, 'device_kind', ''), x64=r3d.X64, grid=[nx, ny, nz], dt=dt, ns=ns,
-               nphys=nphys, rad_every=rad_every, nblock=nblock, sec_per_model_hour=per_h, min_per_5day=per_h * 120 / 60, peak_gb=peak, rec=rec)
+               nphys=nphys, rad_every=rad_every, nblock=nblock, smi_peak_gib=SMI['peak'], allocator=os.environ.get('XLA_PYTHON_CLIENT_ALLOCATOR', 'default'), sec_per_model_hour=per_h, min_per_5day=per_h * 120 / 60, peak_gb=peak, rec=rec)
     json.dump(res, open(out, 'w'), indent=1); print(json.dumps({k_: v for k_, v in res.items() if k_ != 'rec'}), flush=True)
 
 
