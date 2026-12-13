@@ -3160,5 +3160,23 @@
   "acc": "NvidiaTeslaT4",
   "note": "R2c-3: dt 54 s, 4 acoustic steps",
   "at": "2026-12-12T22:13Z"
+ },
+ {
+  "slug": "tn-r4a-tc9",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4_cases.py --hours 240 --every 6 --out /kaggle/working/R4a.json > /kaggle/working/r4a.log 2>&1; tail -3 /kaggle/working/r4a.log",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "R4a scored: RJ11 TC 9 km 10 days, MEGAM physics",
+  "at": "2026-12-13T04:46Z"
+ },
+ {
+  "slug": "tn-r4b-bench",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 > /kaggle/working/r4b.log 2>&1; tail -3 /kaggle/working/r4b.log",
+  "account": "4",
+  "acc": "NvidiaTeslaT4",
+  "note": "R4b scored: speed with physics, 730x490x75",
+  "at": "2026-12-13T04:47Z"
  }
 ]
