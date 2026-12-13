@@ -1,6 +1,6 @@
-tn-r4b-bench6
+tn-r4b-bench7
 none
-XLA_PYTHON_CLIENT_MEM_FRACTION=0.85 R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep MEM /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log
+XLA_PYTHON_CLIENT_ALLOCATOR=platform R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep -E "MEM|SMI" /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log
 NvidiaTeslaT4
 4
-#R4b attempt 6: XLA memory fraction 0.85 2026-12-13T20:08Z
+#R4b attempt 7: platform allocator, set-up arrays off GPU, nvidia-smi peak 2026-12-13T20:29Z
