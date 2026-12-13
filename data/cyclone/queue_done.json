@@ -3187,5 +3187,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "D4-1: Courant diagnostics before the R4a blow-up",
   "at": "2026-12-13T05:19Z"
+ },
+ {
+  "slug": "tn-r4b-bench2",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; tail -3 /kaggle/working/r4b.log",
+  "account": "4",
+  "acc": "NvidiaTeslaT4",
+  "note": "R4b attempt 2: physics in 10 x-strips",
+  "at": "2026-12-13T08:19Z"
  }
 ]
