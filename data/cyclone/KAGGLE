@@ -1,6 +1,6 @@
-tn-r4-m42
+tn-r4b-bench3
 none
-R3D_X64=0 python3 ../../regional/m42_gpu.py /kaggle/working/m42.json > /kaggle/working/m42.log 2>&1; tail -8 /kaggle/working/m42.log
+R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep MEM /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log
 NvidiaTeslaT4
 4
-#M4-2: T4 compile-time memory report of the coupled runner 2026-12-13T09:45Z
+#R4b attempt 3: grid arrays as arguments (one device copy) 2026-12-13T10:17Z
