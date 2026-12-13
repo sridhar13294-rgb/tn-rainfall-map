@@ -1,6 +1,6 @@
-tn-r4b-bench5
+tn-r4b-bench6
 none
-XLA_PYTHON_CLIENT_MEM_FRACTION=0.92 R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep MEM /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log
+XLA_PYTHON_CLIENT_MEM_FRACTION=0.85 R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep MEM /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log
 NvidiaTeslaT4
 4
-#R4b attempt 5: XLA memory fraction 0.92 2026-12-13T19:46Z
+#R4b attempt 6: XLA memory fraction 0.85 2026-12-13T20:08Z
