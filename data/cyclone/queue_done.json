@@ -3223,5 +3223,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "M4-2: T4 compile-time memory report of the coupled runner",
   "at": "2026-12-13T09:46Z"
+ },
+ {
+  "slug": "tn-r4b-bench3",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep MEM /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log",
+  "account": "4",
+  "acc": "NvidiaTeslaT4",
+  "note": "R4b attempt 3: grid arrays as arguments (one device copy)",
+  "at": "2026-12-13T10:18Z"
  }
 ]
