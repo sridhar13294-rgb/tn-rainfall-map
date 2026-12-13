@@ -1,1 +1,10 @@
-[]
+[
+ {
+  "slug": "tn-r4-d46",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4_cases.py --hours 72 --every 1 --dt 36 --ns 4 --nphys 7 --smag 0.25 --wdamp 1 --out /kaggle/working/d46.json > /kaggle/working/d46.log 2>&1; tail -4 /kaggle/working/d46.log",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "D4-6: dt 36 s (Courant cause test), Smagorinsky + w damping"
+ }
+]
