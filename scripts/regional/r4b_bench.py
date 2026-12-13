@@ -2,7 +2,7 @@
 (730 x 490 x 75 at 9 km, dt 54 s, 4 acoustic steps, single precision, one T4). Limit: <= 120 min per 5-day forecast,
 <= 12 GB.  Start: the R2c atmosphere and synthetic terrain plus the Reed-Jablonowski humidity profile as vapour; ground
 above 50 m is land (land physics branch included), the rest sea at 302.15 K.
-usage: python3 r4b_bench.py <hours> <out.json> [nphys] [rad_every]   (physics every nphys dynamics steps)
+usage: python3 r4b_bench.py <hours> <out.json> [nphys] [rad_every] [nblock]   (physics every nphys dynamics steps)
 Timing: the first chunk (compile) excluded; the rest timed with block_until_ready."""
 import os, sys, json, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,7 +10,7 @@ import r3d, r2_cases as C, r4phys, r4_cases as R4, r2c_bench as B
 import jax, jax.numpy as jnp
 
 
-def main(hours, out, nphys=5, rad_every=2, nx=730, ny=490, nz=75, dx=9000.0, dt=54.0, ns=4):
+def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=9000.0, dt=54.0, ns=4):
     hs = B.terrain(nx, ny, dx); zf, Tf, pf = C.rest_profile()
     gr = r3d.set_damping(r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, levels=r3d.tp_eta(75)), 7000.0)
     gr['f'] = np.full((nx, ny), 2 * 7.292e-5 * np.sin(np.radians(15.0)))
@@ -24,7 +24,7 @@ def main(hours, out, nphys=5, rad_every=2, nx=730, ny=490, nz=75, dx=9000.0, dt=
     dtp = dt * nphys
     cfg = R4.load_cfg(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data', 'cyclone', 'kaggle_cfg', 'cand2_d10_sshr.json'))
     M = r4phys.make_physics(cfg, nx, ny, nz, dtp, 15.0, 80.0, extra=dict(evap_out=1, rad_every=rad_every))
-    M.land = jnp.asarray(hs > 50.0)
+    M.land = jnp.asarray(hs > 50.0); M.nblock = nblock                # R4b attempt 2: physics in x-strips (10 x 35,770 columns)
     d = r3d.diag(s, gr); T_low = np.asarray(d['th'][..., 0] * (d['p'][..., 0] / r3d.P0) ** r3d.KAP)
     cr = r4phys.make_carry(M, T_low, np.where(hs > 50.0, 0.0, 302.15).astype(np.float32), 160.0, 0.0)
     many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
@@ -45,10 +45,10 @@ def main(hours, out, nphys=5, rad_every=2, nx=730, ny=490, nz=75, dx=9000.0, dt=
     except Exception:
         peak = None
     res = dict(case='R4b', device=str(dev), kind=getattr(dev, 'device_kind', ''), x64=r3d.X64, grid=[nx, ny, nz], dt=dt, ns=ns,
-               nphys=nphys, rad_every=rad_every, sec_per_model_hour=per_h, min_per_5day=per_h * 120 / 60, peak_gb=peak, rec=rec)
+               nphys=nphys, rad_every=rad_every, nblock=nblock, sec_per_model_hour=per_h, min_per_5day=per_h * 120 / 60, peak_gb=peak, rec=rec)
     json.dump(res, open(out, 'w'), indent=1); print(json.dumps({k_: v for k_, v in res.items() if k_ != 'rec'}), flush=True)
 
 
 if __name__ == '__main__':
     a = sys.argv
-    main(float(a[1]), a[2], *(int(x) for x in a[3:5]))
+    main(float(a[1]), a[2], *(int(x) for x in a[3:6]))

@@ -77,13 +77,52 @@ def columns(s, gr):
     return dict(d=d, qv=qv, dpl=dpl, pw=pw, pc=pc, T=T, q=qv / (1.0 + qv), u=um, v=vm, ps=pw[..., 0])
 
 
+DD_KEEP = ('cnet', 'caut', 'rain', 'E', 'h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app')
+
+
+def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO):
+    """column() + surface_cols() on one block of columns (the Model's per-column attributes set to the block)."""
+    keep = (M.land, M.LA, M.LO, M.fcor)
+    M.land, M.LA, M.LO = land, LA, LO; M.fcor = 2 * 7.292e-5 * jnp.sin(jnp.radians(LA)); M._pp = pp
+    try:
+        tnd, dd = M.column(T, q, u, v, ps, cr, rad_fresh=True)
+        cr2 = M.surface_cols(T, q, u, v, ps, cr, tnd, dd)
+    finally:
+        M.land, M.LA, M.LO, M.fcor = keep
+    return tnd, cr2, {k: dd[k] for k in DD_KEEP if k in dd}
+
+
+def run_columns(M, T, q, u, v, ps, pp, cr, nblock):
+    """R4b attempt 2 (13 Dec): the physics over the domain in nblock x-strips with jax.lax.map (columns are
+    independent), so the column temporaries exist for one strip at a time. nblock = 1: the whole domain at once."""
+    nx, ny = ps.shape
+    land, LA, LO = jnp.asarray(M.land), jnp.asarray(M.LA, jnp.float32), jnp.asarray(M.LO, jnp.float32)
+    if nblock <= 1:
+        return _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO)
+    assert nx % nblock == 0, (nx, nblock); w = nx // nblock
+    sp = lambda a: hasattr(a, 'shape') and a.ndim >= 2 and tuple(a.shape[-2:]) == (nx, ny)
+    def split(a):                                                  # [..., nx, ny] -> [nblock, ..., w, ny]
+        b = a.reshape(a.shape[:-2] + (nblock, w, ny)); return jnp.moveaxis(b, -3, 0)
+    def merge(a):                                                  # [nblock, ..., w, ny] -> [..., nx, ny]
+        b = jnp.moveaxis(a, 0, -3); return b.reshape(b.shape[:-3] + (nx, ny))
+    ins = dict(T=T, q=q, u=u, v=v, ps=ps, pp=pp, cr=cr, land=land, LA=LA, LO=LO)
+    leaves, tdef = jax.tree_util.tree_flatten(ins)
+    flags = [sp(l) for l in leaves]
+    xs = [split(l) for l, f in zip(leaves, flags) if f]
+    def body(xb):
+        it = iter(xb); lv = [next(it) if f else l for l, f in zip(leaves, flags)]
+        a = jax.tree_util.tree_unflatten(tdef, lv)
+        return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'])
+    out = jax.lax.map(body, xs)
+    return jax.tree_util.tree_map(lambda a: merge(a) if (a.ndim >= 3 and a.shape[-1] == ny and a.shape[-2] == w) else a[0], out)
+
+
 def physics(M, s, cr, gr):
     """one physics call: returns the held tendencies (coupled: per unit eta, as the core's R) and the new carry."""
     c = columns(s, gr)
-    M._pp = (top_first(c['pc']), top_first(c['dpl']), top_first(c['pw']))
+    pp = (top_first(c['pc']), top_first(c['dpl']), top_first(c['pw']))
     T, q, u, v = (top_first(c[k]) for k in ('T', 'q', 'u', 'v'))
-    tnd, dd = M.column(T, q, u, v, c['ps'], cr, rad_fresh=True)
-    cr2 = M.surface_cols(T, q, u, v, c['ps'], cr, tnd, dd)
+    tnd, cr2, dd = run_columns(M, T, q, u, v, c['ps'], pp, cr, getattr(M, 'nblock', 1))
     dT, dq = tnd['T'], tnd['q']
     if 'cnet' in dd:                                               # the global model's cloud_apply split step, applied as a held tendency
         dT = dT + LV / CP_PHYS * dd['cnet']; dq = dq - dd['cnet']

@@ -178,6 +178,7 @@ def main():
     a.add_argument('--every', type=float, default=6.0); a.add_argument('--cfg', default=os.path.join(HERE, '..', '..', 'data', 'cyclone', 'kaggle_cfg', 'cand2_d10_sshr.json'))
     a.add_argument('--rad_every', type=int, default=2); a.add_argument('--out', default='R4a.json')
     a.add_argument('--phys_off', type=int, default=0)
+    a.add_argument('--nblock', type=int, default=1)               # physics in x-strips (memory), r4phys.run_columns
     a.add_argument('--dump_q', type=float, default=0.0)            # D4-2: at the first output whose max physics heating exceeds this (K/h), break it down by process and stop
     A = a.parse_args()
     t0 = time.time(); DT_RUN[0] = A.dt
@@ -187,6 +188,7 @@ def main():
     cfg = load_cfg(A.cfg)
     # fixed SST (DCMIP: the slab's wind cooling off), evaporation total kept for the water budget, radiation every rad_every calls
     M = r4phys.make_physics(cfg, A.n, A.n, gr['nz'], dtp, 10.0, 90.0, extra=dict(ent=0.0, evap_out=1, rad_every=A.rad_every, phys_off=bool(A.phys_off)))
+    M.nblock = A.nblock
     cr = r4phys.make_carry(M, aux['T_low'], np.full((A.n, A.n), T0, np.float32), 244.0, 0.0)
     many, phys1 = r4phys.make_runner(gr, A.dt, A.ns, A.nphys, M)
     phys, cr, _ = phys1(s, cr)
