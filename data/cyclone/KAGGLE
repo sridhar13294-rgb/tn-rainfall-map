@@ -1,6 +1,6 @@
-tn-r4b-bench2
+tn-r4a-tc9b
 none
-R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; tail -3 /kaggle/working/r4b.log
+R3D_X64=0 python3 ../../regional/r4_cases.py --hours 240 --every 6 --dump_q 400 --out /kaggle/working/R4a.json > /kaggle/working/r4a.log 2>&1; tail -12 /kaggle/working/r4a.log
 NvidiaTeslaT4
-4
-#R4b attempt 2: physics in 10 x-strips 2026-12-13T08:18Z
+1
+#R4a attempt 2: corrected physics carry T0 (start temperature) 2026-12-13T08:35Z
