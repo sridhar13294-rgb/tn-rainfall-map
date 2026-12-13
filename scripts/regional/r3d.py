@@ -468,12 +468,52 @@ def cdiv(U, V, th_t, gr):
     return -(Fx - xm(Fx)) / gr['dx'] - (Fy - ym(Fy)) / gr['dy'] - (Fz[..., :-1] - Fz[..., 1:]) / dn
 
 
+def smag_tend(s, gr):
+    """D4-5a: 2-D Smagorinsky horizontal diffusion as WRF km_opt 4 (Skamarock et al. 2019 sec. 4.2), on coordinate
+    surfaces, from the state at t: Km = (cs dx)^2 sqrt((du/dx - dv/dy)^2 + (du/dy + dv/dx)^2), Kh = 3 Km (Pr 1/3),
+    both capped at 0.1 dx^2/dt. Coupled tendencies M div(K grad phi) for u, v, w (Km) and theta, qv (Kh)."""
+    d = diag(s, gr); dx, dy = gr['dx'], gr['dy']; cs = gr['smag']; dt = gr['smag_dt']
+    u, v = d['u'], d['v']
+    um = 0.5 * (u + xm(u)); vm = 0.5 * (v + ym(v))
+    dudx = (u - xm(u)) / dx; dvdy = (v - ym(v)) / dy
+    dudy = (yp(um) - ym(um)) / (2 * dy); dvdx = (xp(vm) - xm(vm)) / (2 * dx)
+    cap = 0.1 * dx * dy / dt
+    Km = jnp.minimum((cs * dx) ** 2 * jnp.sqrt((dudx - dvdy) ** 2 + (dudy + dvdx) ** 2), cap)
+    Kh = jnp.minimum(3.0 * Km, cap)
+    def div_kgrad(f, K):                                           # f and K at the same points
+        Fx = avx(K) * (xp(f) - f) / dx; Fy = avy(K) * (yp(f) - f) / dy
+        return (Fx - xm(Fx)) / dx + (Fy - ym(Fy)) / dy
+    lap = lambda f: (xp(f) - 2 * f + xm(f)) / dx ** 2 + (yp(f) - 2 * f + ym(f)) / dy ** 2
+    out = dict(U=d['Mu'] * avx(Km) * lap(u), V=d['Mv'] * avy(Km) * lap(v), Th=d['M'] * div_kgrad(d['th'], Kh))
+    Kw = to_w(Km, gr); w = d['w'][..., 1:]
+    z1 = jnp.zeros(w.shape[:-1] + (1,))
+    out['W'] = jnp.concatenate([z1, d['Mw'][..., 1:] * Kw * lap(w)], -1)
+    if 'qv' in d:
+        out['Qv'] = d['M'] * div_kgrad(d['qv'], Kh)
+    return out
+
+
+def wdamp_tend(s, gr):
+    """D4-5b: WRF w damping (w_damping = 1): where the vertical Courant number Cr = |Omega/Mw| dt/dnw exceeds 1,
+    rw_tend -= sign(w) * 0.3 m/s2 * (Cr - 1) * Mw (Skamarock et al. 2019)."""
+    d = diag(s, gr); dt = gr['wdamp_dt']; nz = gr['nz']
+    Om, _ = omega(s['U'], s['V'], gr)
+    Mw = d['Mw']; cr = jnp.abs(Om / Mw) * dt / J(gr, 'dnw')
+    t = -jnp.sign(d['w']) * 0.3 * jnp.maximum(cr - 1.0, 0.0) * Mw
+    return t.at[..., 0].set(0.0).at[..., nz].set(0.0)
+
+
 def pre_t(s_t, gr):
     """everything stage_R needs from the stage-start state t (the same for all three RK stages)."""
     th_t = s_t['Th'] / masses(s_t['mu'], gr)[0]
     Omt, Rmu = omega(s_t['U'], s_t['V'], gr)
-    return dict(fast=fast_tend(s_t, gr), th_t=th_t, Rmu=Rmu, cdiv_t=cdiv(s_t['U'], s_t['V'], th_t, gr),
-                alw=to_w(diag(s_t, gr)['al'], gr), Omt=Omt[..., 1:])
+    out = dict(fast=fast_tend(s_t, gr), th_t=th_t, Rmu=Rmu, cdiv_t=cdiv(s_t['U'], s_t['V'], th_t, gr),
+               alw=to_w(diag(s_t, gr)['al'], gr), Omt=Omt[..., 1:])
+    if gr.get('smag'):
+        out['diff'] = smag_tend(s_t, gr)
+    if gr.get('wdamp'):
+        out['wdamp'] = wdamp_tend(s_t, gr)
+    return out
 
 
 def stage_R(s_star, s_t, gr, pre=None):
@@ -487,6 +527,11 @@ def stage_R(s_star, s_t, gr, pre=None):
     Rphi = slow['phi'] + jnp.concatenate([z1, (Omt - Oms) * alw], axis=-1)
     R = dict(mu=Rmu, Th=RTh, U=slow['U'] + fast['U'], V=slow['V'] + fast['V'], W=slow['W'] + fast['W'],
              phi=Rphi + fast['phi'])
+    if 'diff' in pre:                                              # D4-5a Smagorinsky diffusion (from state t)
+        for k in ('U', 'V', 'W', 'Th'):
+            R[k] = R[k] + pre['diff'][k]
+    if 'wdamp' in pre:                                             # D4-5b w damping (from state t)
+        R['W'] = R['W'] + pre['wdamp']
     if 'phys' in s_star:                                           # MEGAM column physics, held between physics calls (step 4)
         for k in ('Th', 'U', 'V'):
             R[k] = R[k] + s_star['phys'][k]
@@ -650,12 +695,12 @@ def pd_limit(Fx, Fy, Fz, avail, dt, gr):
     return Fx, Fy, Fz
 
 
-def qv_update(s_t, s_star, s_new, flx, dt_stage, gr, last):
+def qv_update(s_t, s_star, s_new, flx, dt_stage, gr, last, extra=0.0):
     """Qv after one RK stage: Qv_t + dt (transport of qv(t*) by the stage's mean mass fluxes + physics + boundaries).
     Using the acoustic-mean fluxes makes the transport consistent with the dry-mass change (uniform qv stays uniform)."""
     M_star = masses(s_star['mu'], gr)[0]
     Fx, Fy, Fz = q_fluxes(s_star['Qv'] / M_star, flx[0], flx[1], gr)
-    src = s_star['phys']['Qv'] if 'phys' in s_star else 0.0
+    src = (s_star['phys']['Qv'] if 'phys' in s_star else 0.0) + extra
     lb = gr.get('lbc')
     if lb is not None and 'B0' in s_star and 'Qv' in s_star['B0']:
         D = s_star['B0']['Qv'] + s_star['tb'] * (s_star['B1']['Qv'] - s_star['B0']['Qv']) - s_star['Qv']
@@ -680,11 +725,12 @@ def make_step(gr, dt, ns):
             out = acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P)
         else:                                                      # moist core (step 4)
             s1, f1 = acoustic(s, stage_R(s, s, gr, pre), gr, dt / 3 / n1, n1, P=P, avg=True)
-            s1 = qv_update(s, s, s1, f1, dt / 3, gr, False)
+            dq = pre['diff']['Qv'] if 'diff' in pre else 0.0
+            s1 = qv_update(s, s, s1, f1, dt / 3, gr, False, dq)
             s2, f2 = acoustic(s, stage_R(s1, s, gr, pre), gr, dt / 2 / n2, n2, P=P, avg=True)
-            s2 = qv_update(s, s1, s2, f2, dt / 2, gr, False)
+            s2 = qv_update(s, s1, s2, f2, dt / 2, gr, False, dq)
             out, f3 = acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P, avg=True)
-            out = qv_update(s, s2, out, f3, dt, gr, True)
+            out = qv_update(s, s2, out, f3, dt, gr, True, dq)
         if 'tb' in out:
             out = dict(out, tb=out['tb'] + out['dtb'])             # boundary-time fraction advances one step
         return out

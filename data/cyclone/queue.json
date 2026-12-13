@@ -1,1 +1,26 @@
-[]
+[
+ {
+  "slug": "tn-r4-d45a",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4_cases.py --hours 36 --every 1 --smag 0.25 --out /kaggle/working/d45a.json > /kaggle/working/d45a.log 2>&1; tail -4 /kaggle/working/d45a.log",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "D4-5a: Smagorinsky cs 0.25"
+ },
+ {
+  "slug": "tn-r4-d45b",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4_cases.py --hours 36 --every 1 --wdamp 1 --out /kaggle/working/d45b.json > /kaggle/working/d45b.log 2>&1; tail -4 /kaggle/working/d45b.log",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "D4-5b: WRF w damping"
+ },
+ {
+  "slug": "tn-r4b-bench4",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep MEM /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log",
+  "account": "4",
+  "acc": "NvidiaTeslaT4",
+  "note": "R4b attempt 4: donated state/carry"
+ }
+]
