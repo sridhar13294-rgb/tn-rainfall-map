@@ -130,6 +130,19 @@ def breakdown(s, cr, gr, M, phys1, stem):
     out.update(i=int(i), j=int(j), k_ground=int(k), held_kph=float(q[i, j, k]), T=tf(c['T']).tolist(), q=tf(c['q']).tolist(),
                p=tf(c['pc']).tolist(), w=np.asarray(d['w'])[i, j].tolist(), cql=np.asarray(cr['cql'])[:, i, j].tolist(),
                cfa=np.asarray(cr['cfa'])[:, i, j].tolist(), rain_col=float(np.asarray(dd['rain'])[i, j]))
+    # D4-4: horizontal structure of the updraft around the hottest column (21 x 21 points, periodic), +-6 levels
+    nx, ny = q.shape[:2]; ii = (np.arange(-10, 11) + i) % nx; jj = (np.arange(-10, 11) + j) % ny
+    wm = np.asarray(r3d.w_to_m(d['w'][..., 1:])) if False else 0.5 * (np.asarray(d['w'])[..., 1:] + np.asarray(d['w'])[..., :-1])
+    ks = np.clip(np.arange(k - 6, k + 7), 0, q.shape[2] - 1)
+    win = wm[np.ix_(ii, jj, ks)]; thw = np.asarray(d['th'])[np.ix_(ii, jj, ks)]; qvw = np.asarray(d['qv'])[np.ix_(ii, jj, ks)]
+    w0 = win[..., 6]; wmax = float(w0.max()); nhalf = int((w0 > 0.5 * wmax).sum())
+    a = w0 - w0.mean(); P = np.abs(np.fft.fft2(a)) ** 2; kx = np.fft.fftfreq(21); KX, KY = np.meshgrid(kx, kx, indexing='ij'); K = np.hypot(KX, KY)
+    band = (K >= 1 / 3.0) & (K <= 0.5 * np.sqrt(2) + 1e-9)
+    out.update(d44=dict(w_max=wmax, n_half=nhalf, half_width_dx=float(np.sqrt(nhalf / np.pi)), frac_2_3dx=float(P[band].sum() / max(P.sum(), 1e-30)),
+                        w_row=w0[:, 10].tolist(), w_col=w0[10, :].tolist()))
+    np.savez(stem + '.npz', w=win, th=thw, qv=qvw, i=i, j=j, k=k)
+    print('D4-4 updraft: w_max %.2f m/s, points above half max %d (equivalent half-width %.2f dx), variance at 2-3 dx %.0f %%' % (wmax, nhalf, out['d44']['half_width_dx'], 100 * out['d44']['frac_2_3dx']), flush=True)
+    print('D4-4 w along x through the core:', ' '.join('%.1f' % v for v in w0[:, 10][5:16]), flush=True)
     json.dump(out, open(stem + '.json', 'w'), indent=1)
     L = len(out['p']); kk = L - 1 - k
     print('D4-2 column', i, j, 'level(top-first)', kk, 'p %.0f hPa' % (out['p'][kk] / 100), 'held %.1f K/h' % out['held_kph'], flush=True)
