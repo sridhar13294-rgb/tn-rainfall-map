@@ -177,12 +177,24 @@ def water(s, cr, gr):
     return vap, cl
 
 
+def split_grid(gr):
+    """R4b attempt 3: the grid's large arrays (base state etc.) as one shared set of device arrays, passed to the jitted
+    functions as ARGUMENTS; closed over, every executable kept its own constant copy (~2 GB at 730 x 490 x 75)."""
+    big = {k: jnp.asarray(v) for k, v in gr.items() if isinstance(v, np.ndarray) and v.size > 4096}
+    small = {k: v for k, v in gr.items() if k not in big}
+    return big, small
+
+
 def make_runner(gr, dt, ns, nphys, M):
-    """jitted: nphys dynamics steps with the held physics tendencies, then one physics call."""
-    stepper = r3d.make_stepper(gr, dt, ns)
-    def interval(sc):
+    """jitted: nphys dynamics steps with the held physics tendencies, then one physics call. The grid's big arrays go in
+    as arguments (one device copy); the returned functions keep the old call signatures."""
+    G, small = split_grid(gr)
+    def interval(sc, Gd):
+        g = dict(small, **Gd); step = r3d.make_step(g, dt, ns)
         s, cr = sc
-        s = jax.lax.fori_loop(0, nphys, lambda _, x: stepper(x), s)
-        phys, cr, _ = physics(M, s, cr, gr)
+        s = jax.lax.fori_loop(0, nphys, lambda _, x: step(x), s)
+        phys, cr, _ = physics(M, s, cr, g)
         return (dict(s, phys=phys), cr)
-    return jax.jit(lambda sc, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x), sc), static_argnums=1), jax.jit(lambda s, cr: physics(M, s, cr, gr, full_diag=True))
+    _many = jax.jit(lambda sc, Gd, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x, Gd), sc), static_argnums=2)
+    _p1 = jax.jit(lambda s, cr, Gd: physics(M, s, cr, dict(small, **Gd), full_diag=True))
+    return (lambda sc, k: _many(sc, G, k)), (lambda s, cr: _p1(s, cr, G))

@@ -666,6 +666,11 @@ def qv_update(s_t, s_star, s_new, flx, dt_stage, gr, last):
 
 
 def make_stepper(gr, dt, ns):
+    return jax.jit(make_step(gr, dt, ns))
+
+
+def make_step(gr, dt, ns):
+    """the large step, not jitted (so a caller can trace it with the grid's arrays as arguments: R4b attempt 3)."""
     n1, n2 = max(1, round(ns / 3)), max(1, round(ns / 2))
     def step(s):
         pre = pre_t(s, gr); P = acoustic_setup(s, gr)
@@ -683,7 +688,7 @@ def make_stepper(gr, dt, ns):
         if 'tb' in out:
             out = dict(out, tb=out['tb'] + out['dtb'])             # boundary-time fraction advances one step
         return out
-    return jax.jit(step)
+    return step
 
 
 def refresh_slope(s, gr):

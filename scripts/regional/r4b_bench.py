@@ -10,6 +10,14 @@ import r3d, r2_cases as C, r4phys, r4_cases as R4, r2c_bench as B
 import jax, jax.numpy as jnp
 
 
+def gpu_mem(tag):
+    """device memory in use / peak so far (GB), printed as a diagnostic (R4b attempt 3)."""
+    try:
+        m = jax.devices()[0].memory_stats(); print('MEM %s in_use %.2f peak %.2f GB' % (tag, m.get('bytes_in_use', 0) / 1e9, m.get('peak_bytes_in_use', 0) / 1e9), flush=True)
+    except Exception:
+        pass
+
+
 def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=9000.0, dt=54.0, ns=4):
     hs = B.terrain(nx, ny, dx); zf, Tf, pf = C.rest_profile()
     gr = r3d.set_damping(r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, 0.0, levels=r3d.tp_eta(75)), 7000.0)
@@ -27,8 +35,9 @@ def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=
     M.land = jnp.asarray(hs > 50.0); M.nblock = nblock                # R4b attempt 2: physics in x-strips (10 x 35,770 columns)
     d = r3d.diag(s, gr); T_low = np.asarray(d['th'][..., 0] * (d['p'][..., 0] / r3d.P0) ** r3d.KAP)
     cr = r4phys.make_carry(M, T_low, np.where(hs > 50.0, 0.0, 302.15).astype(np.float32), 160.0, 0.0, r4phys.top_first(r4phys.columns(s, gr)['T']))
+    gpu_mem('state+carry')
     many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
-    phys, cr, _ = phys1(s, cr); s = dict(s, phys=phys)
+    phys, cr, _ = phys1(s, cr); s = dict(s, phys=phys); jax.block_until_ready(phys['Th']); gpu_mem('after start physics')
     k = max(1, int(round(3600.0 / dtp)))                            # physics intervals per output chunk (~1 h)
     nch = int(round(hours * 3600.0 / (k * dtp)))
     rec = []; marks = []; t0 = time.time()
@@ -38,6 +47,7 @@ def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=
         r = dict(h=(n + 1) * k * dtp / 3600, umax=float(jnp.max(jnp.abs(dd['u']))), wmax=float(jnp.max(jnp.abs(dd['w']))),
                  rain_mean=float(jnp.mean(cr['rain'])), finite=bool(jnp.all(jnp.isfinite(s['Th']))), wall=round(now - t0, 1))
         rec.append(r); print(json.dumps(r), flush=True)
+        if n == 0: gpu_mem('after first chunk')
     per_h = (marks[-1] - marks[0]) / (len(marks) - 1) * 3600.0 / (k * dtp)
     dev = jax.devices()[0]
     try:
