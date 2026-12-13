@@ -116,6 +116,27 @@ def setup(n=222, dx=9000.0, nz=75, lat=10.0, zd=5000.0):
     return gr, s, aux, f
 
 
+def breakdown(s, cr, gr, M, phys1, stem):
+    """D4-2: heating by process (K/h) in the column of the largest held physics heating, top-first levels, plus the
+    column's T, q, w and the carried cloud. Saves the profiles and the column inputs to <stem>.npz/.json."""
+    c = r4phys.columns(s, gr); d = c['d']
+    q = np.asarray(s['phys']['Th'] / d['M']) * 3600.0
+    i, j, k = np.unravel_index(np.argmax(np.abs(q)), q.shape)
+    phys, cr2, dd = phys1(s, cr)
+    col = lambda a: np.asarray(a)[:, i, j] * 3600.0
+    out = {nm: col(dd[nm]).tolist() for nm in ('h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app') if nm in dd}
+    if 'cnet' in dd: out['h_cnet'] = (col(dd['cnet']) * r4phys.LV / r4phys.CP_PHYS).tolist()
+    tf = lambda a: np.asarray(r4phys.top_first(a))[:, i, j]
+    out.update(i=int(i), j=int(j), k_ground=int(k), held_kph=float(q[i, j, k]), T=tf(c['T']).tolist(), q=tf(c['q']).tolist(),
+               p=tf(c['pc']).tolist(), w=np.asarray(d['w'])[i, j].tolist(), cql=np.asarray(cr['cql'])[:, i, j].tolist(),
+               cfa=np.asarray(cr['cfa'])[:, i, j].tolist(), rain_col=float(np.asarray(dd['rain'])[i, j]))
+    json.dump(out, open(stem + '.json', 'w'), indent=1)
+    L = len(out['p']); kk = L - 1 - k
+    print('D4-2 column', i, j, 'level(top-first)', kk, 'p %.0f hPa' % (out['p'][kk] / 100), 'held %.1f K/h' % out['held_kph'], flush=True)
+    for nm in ('h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app', 'h_cnet'):
+        if nm in out: print('  %-8s at level %7.2f  column max %7.2f  min %7.2f K/h' % (nm, out[nm][kk], max(out[nm]), min(out[nm])), flush=True)
+
+
 def load_cfg(path):
     c = json.load(open(path)); return c['variants'][0]['set']
 
@@ -157,6 +178,7 @@ def main():
     a.add_argument('--every', type=float, default=6.0); a.add_argument('--cfg', default=os.path.join(HERE, '..', '..', 'data', 'cyclone', 'kaggle_cfg', 'cand2_d10_sshr.json'))
     a.add_argument('--rad_every', type=int, default=2); a.add_argument('--out', default='R4a.json')
     a.add_argument('--phys_off', type=int, default=0)
+    a.add_argument('--dump_q', type=float, default=0.0)            # D4-2: at the first output whose max physics heating exceeds this (K/h), break it down by process and stop
     A = a.parse_args()
     t0 = time.time(); DT_RUN[0] = A.dt
     gr, s, aux, f = setup(A.n, A.dx)
@@ -177,6 +199,9 @@ def main():
         st = stats(s, cr, gr, M, A.dx); st['h'] = (n + 1) * A.every; st['wall_s'] = time.time() - t1; rec.append(st)
         print(json.dumps(st), flush=True)
         json.dump(dict(args=vars(A), rec=rec), open(A.out, 'w'), indent=1)
+        if A.dump_q > 0 and st.get('qth_kph', 0) > A.dump_q:
+            breakdown(s, cr, gr, M, phys1, A.out.replace('.json', '_dump'))
+            break
         if not st['finite']: break
 
 
