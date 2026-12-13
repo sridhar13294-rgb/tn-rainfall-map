@@ -3205,5 +3205,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "R4a attempt 2: corrected physics carry T0 (start temperature)",
   "at": "2026-12-13T08:36Z"
+ },
+ {
+  "slug": "tn-r4-d43",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4_cases.py --hours 36 --every 1 --nphys 1 --rad_every 10 --out /kaggle/working/d43.json > /kaggle/working/d43.log 2>&1; tail -4 /kaggle/working/d43.log",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "D4-3: physics every dynamics step (timing cause test)",
+  "at": "2026-12-13T09:34Z"
  }
 ]
