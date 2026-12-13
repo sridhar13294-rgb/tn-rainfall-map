@@ -1,6 +1,6 @@
-tn-r4-d45a
+tn-r4-d45b
 none
-R3D_X64=0 python3 ../../regional/r4_cases.py --hours 36 --every 1 --smag 0.25 --out /kaggle/working/d45a.json > /kaggle/working/d45a.log 2>&1; tail -4 /kaggle/working/d45a.log
+R3D_X64=0 python3 ../../regional/r4_cases.py --hours 36 --every 1 --wdamp 1 --out /kaggle/working/d45b.json > /kaggle/working/d45b.log 2>&1; tail -4 /kaggle/working/d45b.log
 NvidiaTeslaT4
 1
-#D4-5a: Smagorinsky cs 0.25 2026-12-13T19:21Z
+#D4-5b: WRF w damping 2026-12-13T19:23Z
