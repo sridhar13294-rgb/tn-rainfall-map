@@ -1,6 +1,6 @@
-tn-r4a-tc9
+tn-r4b-bench
 none
-R3D_X64=0 python3 ../../regional/r4_cases.py --hours 240 --every 6 --out /kaggle/working/R4a.json > /kaggle/working/r4a.log 2>&1; tail -3 /kaggle/working/r4a.log
+R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 > /kaggle/working/r4b.log 2>&1; tail -3 /kaggle/working/r4b.log
 NvidiaTeslaT4
-1
-#R4a scored: RJ11 TC 9 km 10 days, MEGAM physics 2026-12-13T04:45Z
+4
+#R4b scored: speed with physics, 730x490x75 2026-12-13T04:47Z
