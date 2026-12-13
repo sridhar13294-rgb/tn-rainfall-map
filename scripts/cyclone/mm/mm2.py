@@ -1522,7 +1522,12 @@ class Model:
         aux = primitive_equations.compute_diagnostic_state_sigma(state.replace(tracers={}), self.coords)
         T = (aux.temperature_variation + self.ref_t[:, None, None]) / self.K; q = state.tracers['specific_humidity']
         u = aux.cos_lat_u[0] / cl / self.MPS; v = aux.cos_lat_u[1] / cl / self.MPS; ps = jnp.exp(hor.to_nodal(state.log_surface_pressure))[0] / self.PA
-        tnd, d = self.column(T, q, u, v, ps, cr, rad_fresh=True, div=hor.to_nodal(state.divergence) * self.SEC, om=self.omega_nodal(state) if (self.S.get('midlev', 0) or self.S.get('lsc_sub', 0)) else None); dt = self.dt_s; sea = (~self.land) & (cr['sst'] > 0)
+        tnd, d = self.column(T, q, u, v, ps, cr, rad_fresh=True, div=hor.to_nodal(state.divergence) * self.SEC, om=self.omega_nodal(state) if (self.S.get('midlev', 0) or self.S.get('lsc_sub', 0)) else None)
+        return self.surface_cols(T, q, u, v, ps, cr, tnd, d)
+    def surface_cols(self, T, q, u, v, ps, cr, tnd, d):
+        """(13 Dec, MEGAM-R step 4) the grid-independent part of surface(): ocean, land, rain total and the carry, from the
+        column fields and one column() call. Shared with the regional model (scripts/regional/r4phys.py); unchanged code."""
+        S = dict(self.S); S.update(cr['prm']); dt = self.dt_s; sea = (~self.land) & (cr['sst'] > 0)
         # mixed layer: strong winds stir up cooler water (about ent K/day at 25 m/s), recovering slowly toward the start
         if 'ocean' in cr:                                                                           # ocean column: heat, wind stirring, cold wake
             p1 = self.pres(ps)[0][-1]; rho1 = p1 / (RD * T[-1] * (1 + 0.61 * q[-1]))

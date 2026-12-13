@@ -24,6 +24,7 @@ jax.config.update('jax_enable_x64', X64)
 G, RD, CP, P0 = 9.81, 287.0, 1004.0, 1.0e5
 CV = CP - RD; GAM = CP / CV; KAP = RD / CP
 TB = 250.0
+RV_RD = 461.6 / 287.0                                              # Rv / Rd (moist equation of state, step 4)
 BETA = 0.1
 
 
@@ -310,13 +311,25 @@ def diag(s, gr):
     M, Mu, Mv, Mw = masses(mu, gr)
     al = ((phi[..., 1:] - phi[..., :-1]) + J(gr, 'dphib')) / (M * J(gr, 'dn'))
     th = s['Th'] / M
+    qv = s['Qv'] / M if 'Qv' in s else None                        # water vapour mixing ratio (kg per kg dry air), step 4
+    thm = th if qv is None else th * (1.0 + RV_RD * qv)            # WRF moist theta in the equation of state (Skamarock et al. 2019 eq. 2.13)
     # p'/pbar from the equation of state written in ratios to the base state, so single precision keeps p' accurate:
     # ln(p/pb) = gamma [ln(theta/thb) - ln(alpha/ab)],  alpha/ab = (1 + dphi'/dphib) / (1 + c1 mu'/Mb)
-    p = P0 * (RD * th / (P0 * al)) ** GAM
+    p = P0 * (RD * thm / (P0 * al)) ** GAM
     pp = p - J(gr, 'pb')
     lpp = jnp.log(p / J(gr, 'pb'))
-    return dict(M=M, Mu=Mu, Mv=Mv, Mw=Mw, al=al, th=th, p=p, pp=pp, lpp=lpp, alp=al - J(gr, 'ab'),
-                u=s['U'] / Mu, v=s['V'] / Mv, w=s['W'] / Mw)
+    out = dict(M=M, Mu=Mu, Mv=Mv, Mw=Mw, al=al, th=th, p=p, pp=pp, lpp=lpp, alp=al - J(gr, 'ab'),
+               u=s['U'] / Mu, v=s['V'] / Mv, w=s['W'] / Mw)
+    if qv is not None:
+        out['qv'] = qv
+    return out
+
+
+def t_eff(d):
+    """temperature in the pressure-gradient terms: alpha p / R with the FULL specific volume alpha = alpha_d / (1 + q)
+    (WRF: alpha = alpha_d / (1 + qv + qc + ...); only vapour is carried by the dynamics, clouds stay in the physics)."""
+    Tm = d['p'] * d['al'] / RD
+    return Tm if 'qv' not in d else Tm / (1.0 + d['qv'])
 
 
 def hydro_dev(pp, mu, gr):
@@ -395,6 +408,12 @@ def slow_tend(s, gr):
                                 ((phi[..., -2] - phi[..., -1]) / (etw[-2] - etw[-1]))[..., None]], axis=-1) + J(gr, 'dphib_eta')
     Mw1 = d['Mw'][..., 1:]
     Rphi = -(Uwc * dphidx + Vwc * dphidy + Om[..., 1:] * dphideta) / Mw1
+    if gr.get('f') is not None:                                    # Coriolis (f-plane or f(y)); map factor 1, no cos(lat) w terms
+        f = J(gr, 'f')
+        Vu = 0.25 * (V + xp(V) + ym(V) + xp(ym(V)))                    # V at the U point (i+1/2, j)
+        Uv = 0.25 * (U + xm(U) + yp(U) + xm(yp(U)))                    # U at the V point (i, j+1/2)
+        RU = RU + avx(f)[..., None] * Vu
+        RV = RV - avy(f)[..., None] * Uv
     return dict(mu=dmu, U=RU, V=RV, W=jnp.concatenate([z1, RWi], -1), Th=RTh, phi=jnp.concatenate([z1, Rphi], -1))
 
 
@@ -405,11 +424,14 @@ def fast_tend(s, gr):
     dx, dy, nz = gr['dx'], gr['dy'], gr['nz']
     z1 = jnp.zeros(W.shape[:-1] + (1,))
     # pressure gradient (fast), WRF perturbation form with the hybrid mass
-    Hw = hydro_dev(d['pp'], mu, gr); Hm = w_to_m(Hw)
+    Hw = hydro_dev(d['pp'], mu, gr)
+    if 'qv' in d:                                                  # water loading: (1/(1+q)) dp/deta - mu_d (WRF eq. 2.11-2.12)
+        qw = to_w(d['qv'], gr); Hw = (Hw - qw * d['Mw'][..., 1:]) / (1.0 + qw)
+    Hm = w_to_m(Hw)
     # phi at mass levels interpolated linearly in ln p_h inside the layer, and the pressure term as R T d(ln p): both
     # exact for an isothermal hydrostatic layer, so a horizontally uniform isothermal atmosphere has zero PGF along any
     # coordinate surface (Simmons & Burridge 1981 idea); the base state's own discrete PGF is subtracted (WRF practice).
-    Tm = d['p'] * d['al'] / RD
+    Tm = t_eff(d)
     mf = mufull(mu, gr)
     phipm = phi_mass_p(phi, mf, gr, s['sl'])                       # phi_m - phibm, from perturbations only
     lpp = d['lpp']                                                 # ln p - ln pbar
@@ -465,6 +487,9 @@ def stage_R(s_star, s_t, gr, pre=None):
     Rphi = slow['phi'] + jnp.concatenate([z1, (Omt - Oms) * alw], axis=-1)
     R = dict(mu=Rmu, Th=RTh, U=slow['U'] + fast['U'], V=slow['V'] + fast['V'], W=slow['W'] + fast['W'],
              phi=Rphi + fast['phi'])
+    if 'phys' in s_star:                                           # MEGAM column physics, held between physics calls (step 4)
+        for k in ('Th', 'U', 'V'):
+            R[k] = R[k] + s_star['phys'][k]
     rl = gr.get('relax')
     if rl is not None:                                             # lateral relaxation (Schar test only)
         r = jnp.asarray(rl['r'])[..., None]; ru = avx(jnp.asarray(rl['r']))[..., None]
@@ -530,7 +555,7 @@ def acoustic_setup(st, gr):
                 dphx=dphx, dphy=dphy)
 
 
-def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None):
+def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None, avg=False):
     dx, dy = gr['dx'], gr['dy']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw'); c1 = J(gr, 'c1')
     P = acoustic_setup(st, gr) if P is None else P
     kw, A, B, Mu, Mv, Mw1 = P['kw'], P['A'], P['B'], P['Mu'], P['Mv'], P['Mw1']
@@ -583,19 +608,78 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None):
 
     z = jnp.zeros_like
     X0 = (z(st['U']), z(st['V']), z(st['mu']), z(Th), z(st['W']), z(st['phi']), z(Th))
-    Upp, Vpp, mupp, Thpp, Wpp, phpp, _ = jax.lax.fori_loop(0, nsteps, step, X0)
+    if avg:                                                        # also the mean of the acoustic U'', V'' (scalar transport, step 4)
+        def step2(i, XS):
+            X, sU, sV = XS; X = step(i, X); return (X, sU + X[0], sV + X[1])
+        X, sU, sV = jax.lax.fori_loop(0, nsteps, step2, (X0, z(st['U']), z(st['V'])))
+        Upp, Vpp, mupp, Thpp, Wpp, phpp, _ = X
+    else:
+        Upp, Vpp, mupp, Thpp, Wpp, phpp, _ = jax.lax.fori_loop(0, nsteps, step, X0)
     out = {k: v for k, v in st.items() if k not in ('U', 'V', 'mu', 'Th', 'W', 'phi')}   # sl, B0, B1, tb ...
     out.update(U=st['U'] + Upp, V=st['V'] + Vpp, mu=st['mu'] + mupp, Th=Th + Thpp, W=st['W'] + Wpp, phi=st['phi'] + phpp)
+    if avg:
+        return out, (st['U'] + sU / nsteps, st['V'] + sV / nsteps)
     return out
+
+
+def q_fluxes(q, Ua, Va, gr):
+    """flux-form transport of a mixing ratio q (per dry mass) by the mass fluxes Ua, Va (and the Omega they imply):
+    face values as theta (5th order horizontal, 3rd order vertical). Returns the three face fluxes."""
+    nz = gr['nz']; Om, _ = omega(Ua, Va, gr); z1 = jnp.zeros(Ua.shape[:-1] + (1,))
+    Fx = Ua * face5(q, Ua, 0); Fy = Va * face5(q, Va, 1)
+    Fz = jnp.concatenate([z1, Om[..., 1:nz] * vface3(q, -Om[..., 1:nz]), z1], axis=-1)
+    return Fx, Fy, Fz
+
+
+def flux_div(Fx, Fy, Fz, gr):
+    return -(Fx - xm(Fx)) / gr['dx'] - (Fy - ym(Fy)) / gr['dy'] - (Fz[..., :-1] - Fz[..., 1:]) / J(gr, 'dn')
+
+
+def pd_limit(Fx, Fy, Fz, avail, dt, gr):
+    """positive-definite flux renormalisation (Skamarock 2006 MWR; WRF pd_moist, applied on the last RK stage): each
+    cell's OUTGOING fluxes are scaled so it cannot export more than it holds; every face takes its donor cell's factor,
+    so the total stays exactly conserved."""
+    dx, dy, dn = gr['dx'], gr['dy'], J(gr, 'dn')
+    out = dt * ((jnp.maximum(Fx, 0) + jnp.maximum(-xm(Fx), 0)) / dx + (jnp.maximum(Fy, 0) + jnp.maximum(-ym(Fy), 0)) / dy
+                + (jnp.maximum(Fz[..., :-1], 0) + jnp.maximum(-Fz[..., 1:], 0)) / dn)
+    r = jnp.clip(jnp.maximum(avail, 0.0) / jnp.maximum(out, 1e-30), 0.0, 1.0)
+    Fx = Fx * jnp.where(Fx > 0, r, xp(r)); Fy = Fy * jnp.where(Fy > 0, r, yp(r))
+    z1 = jnp.ones(r.shape[:-1] + (1,))
+    rlo = jnp.concatenate([z1, r], -1); rhi = jnp.concatenate([r, z1], -1)      # cells below / above each w level
+    Fz = Fz * jnp.where(Fz > 0, rhi, rlo)                                       # Fz > 0: downward, donor is the cell above
+    return Fx, Fy, Fz
+
+
+def qv_update(s_t, s_star, s_new, flx, dt_stage, gr, last):
+    """Qv after one RK stage: Qv_t + dt (transport of qv(t*) by the stage's mean mass fluxes + physics + boundaries).
+    Using the acoustic-mean fluxes makes the transport consistent with the dry-mass change (uniform qv stays uniform)."""
+    M_star = masses(s_star['mu'], gr)[0]
+    Fx, Fy, Fz = q_fluxes(s_star['Qv'] / M_star, flx[0], flx[1], gr)
+    src = s_star['phys']['Qv'] if 'phys' in s_star else 0.0
+    lb = gr.get('lbc')
+    if lb is not None and 'B0' in s_star and 'Qv' in s_star['B0']:
+        D = s_star['B0']['Qv'] + s_star['tb'] * (s_star['B1']['Qv'] - s_star['B0']['Qv']) - s_star['Qv']
+        src = src + lb['F1m'] * D - lb['F2m'] * (xp(D) + xm(D) + yp(D) + ym(D) - 4.0 * D)
+    if last:
+        Fx, Fy, Fz = pd_limit(Fx, Fy, Fz, s_t['Qv'] + dt_stage * src, dt_stage, gr)
+    return dict(s_new, Qv=s_t['Qv'] + dt_stage * (flux_div(Fx, Fy, Fz, gr) + src))
 
 
 def make_stepper(gr, dt, ns):
     n1, n2 = max(1, round(ns / 3)), max(1, round(ns / 2))
     def step(s):
         pre = pre_t(s, gr); P = acoustic_setup(s, gr)
-        s1 = acoustic(s, stage_R(s, s, gr, pre), gr, dt / 3 / n1, n1, P=P)
-        s2 = acoustic(s, stage_R(s1, s, gr, pre), gr, dt / 2 / n2, n2, P=P)
-        out = acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P)
+        if 'Qv' not in s:                                          # dry core: unchanged (steps 1-3)
+            s1 = acoustic(s, stage_R(s, s, gr, pre), gr, dt / 3 / n1, n1, P=P)
+            s2 = acoustic(s, stage_R(s1, s, gr, pre), gr, dt / 2 / n2, n2, P=P)
+            out = acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P)
+        else:                                                      # moist core (step 4)
+            s1, f1 = acoustic(s, stage_R(s, s, gr, pre), gr, dt / 3 / n1, n1, P=P, avg=True)
+            s1 = qv_update(s, s, s1, f1, dt / 3, gr, False)
+            s2, f2 = acoustic(s, stage_R(s1, s, gr, pre), gr, dt / 2 / n2, n2, P=P, avg=True)
+            s2 = qv_update(s, s1, s2, f2, dt / 2, gr, False)
+            out, f3 = acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P, avg=True)
+            out = qv_update(s, s2, out, f3, dt, gr, True)
         if 'tb' in out:
             out = dict(out, tb=out['tb'] + out['dtb'])             # boundary-time fraction advances one step
         return out
@@ -607,7 +691,7 @@ def refresh_slope(s, gr):
     from the start (in real runs it is to come from the smooth driving-model profiles), never from the evolving state:
     refreshed from the state (every step, or even hourly) it feeds grid-scale T noise back into the pressure gradient,
     which was unstable over the 6 km ridge (R2a fail-5why, 9 Dec)."""
-    d = diag(s, gr); Tm = d['p'] * d['al'] / RD
+    d = diag(s, gr); Tm = t_eff(d)
     pe = J(gr, 'Bw') * mufull(s['mu'], gr)[..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
     return dict(s, sl=layer_slope(Tm, pe[..., :-1], jnp.log(pe[..., :-1] / pe[..., 1:])))
 

@@ -1,0 +1,115 @@
+"""MEGAM-R build step 4 (Stage 3, docs/regional_spec.md; test R4 registered in docs/rootcause.md 13 Dec 09:40 IST).
+
+Couples the MEGAM column physics - the SAME code as the global model (scripts/cyclone/mm/mm2.py: Model.column and
+Model.surface_cols) - to the regional core r3d.py:
+  * every physics interval dtp (a whole number of dynamics steps) the regional columns are handed to Model.column in its
+    own layout ([L, X, Y], top first, SI) with the regional model's own full (moist) hydrostatic layer pressures;
+  * the returned tendencies (T, q, u, v, plus the prognostic cloud's net condensation cnet, which the global model applies
+    as a split step) are HELD and added to the large-step tendencies until the next call (WRF practice);
+  * Model.surface_cols updates the surface/cloud carry exactly as in the global model (sea surface, rain, clouds, radiation
+    cache, skin).
+Conversions (water conserved exactly): the physics changes specific humidity q at fixed layer pressure thickness dp, i.e.
+adds water mass dq dp / g; the core carries qv per DRY mass with dry layer mass M dn / g = dp / (g (1 + qv)), so
+dqv = dq (1 + qv). Temperature: d(theta) = dT (P0 / p)^kappa at the layer's pressure.
+Clouds (cloud fraction, cloud water) stay in the physics carry, not advected - as in the adopted global configuration
+(cand2: cld_prog 2, cld_adv off).
+"""
+import os, sys, numpy as np, jax, jax.numpy as jnp
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', 'cyclone', 'mm'))
+import r3d
+import mm2
+from mm2 import LV, CP as CP_PHYS
+
+P0, KAP = r3d.P0, r3d.KAP
+
+
+def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None):
+    """an mm2.Model holding only what column()/surface_cols() use, for an nx x ny regional grid (no global grid built)."""
+    M = mm2.Model.__new__(mm2.Model)
+    S = dict(mm2.DEFAULTS); S.update(cfg_set or {}); S.update(extra or {})
+    M.S = S; M.dt_s = float(dtp); M.hyb = True
+    s_ = np.linspace(0.01, 0.99, nz).astype(np.float32)           # placeholders; hyb=True replaces them by pres()
+    M.sig = s_; M.dsig = np.full(nz, 1.0 / nz, np.float32); M.sigb = np.linspace(0, 1, nz + 1).astype(np.float32)
+    M.land = jnp.zeros((nx, ny), bool)
+    M.LA = np.broadcast_to(np.asarray(lat, np.float32), (nx, ny)).copy(); M.LO = np.broadcast_to(np.asarray(lon, np.float32), (nx, ny)).copy()
+    M.lat = np.zeros(2); M.sppt_on = False; M.gw = None; M.veg = None; M._jit = {}
+    M.fcor = jnp.asarray(2 * 7.292e-5 * np.sin(np.radians(M.LA)), jnp.float32)
+    M._pp = None
+    M.pres = lambda ps, xp=jnp: M._pp                              # the regional column pressures, set before each call
+    return M
+
+
+def make_carry(M, T_low, sst, doy0, utc0):
+    """the physics carry as mm2.Model.init builds it, for the options in M.S (sea points; land fields unused at sea)."""
+    S = M.S; nx, ny = sst.shape; L = len(M.sig); z2 = jnp.zeros((nx, ny), jnp.float32); z3 = jnp.zeros((L, nx, ny), jnp.float32)
+    cr = dict(sst=jnp.asarray(sst, jnp.float32), tl=jnp.asarray(T_low, jnp.float32), w=jnp.full((nx, ny), 0.6 * S['bucket'] * 1000, jnp.float32),
+              rain=z2, t=jnp.float32(0.0), sst0=jnp.asarray(sst, jnp.float32), T0=z3, prm=M.params(), doy0=jnp.float32(doy0), utc0=jnp.float32(utc0))
+    if S.get('evap_out', 0): cr['evap'] = z2
+    if S.get('sfc_mo', 0): cr['q0v'] = z2
+    if S.get('cld_prog', 0):
+        cr.update(cfa=z3, cql=z3, cTp=z3, cinit=z2)
+        if S['cld_prog'] >= 2: cr['cnet'] = z3
+    if S.get('skin_ifs', 0): cr['ts'] = jnp.stack([jnp.asarray(T_low, jnp.float32)] * 4)
+    if S.get('soil_fr', 0): cr['tl2'] = jnp.asarray(T_low, jnp.float32)
+    if S.get('land_rc', 0): cr['swd'] = z2
+    if S['rad'] == 'radcloud' and S['rad_every'] > 1:
+        cr['rad'] = dict(heating=z3, sw_net_sfc=z2, lw_dn_sfc=z2, olr=z2, cover=z2)
+        if S.get('ent_top', 0): cr['rad'].update(lw_cld=z3, cloud=z3)
+    assert not S.get('q_adv', 0) and not S.get('cld_fix', 0) and not S.get('ocean3d'), 'options not wired for the regional model yet'
+    return cr
+
+
+top_first = lambda a: jnp.moveaxis(a, -1, 0)[::-1]                # [nx, ny, nz] (k = 0 ground) -> [L, nx, ny] (top first)
+ground_first = lambda a: jnp.moveaxis(a[::-1], 0, -1)
+
+
+def columns(s, gr):
+    """regional state -> physics column fields (full moist hydrostatic pressures)."""
+    d = r3d.diag(s, gr); qv = d['qv']; dn = r3d.J(gr, 'dn')
+    dpl = d['M'] * dn * (1.0 + qv)                                 # full layer pressure thickness (Pa)
+    pw = gr['pt'] + jnp.cumsum(dpl[..., ::-1], axis=-1)[..., ::-1]
+    pw = jnp.concatenate([pw, jnp.full(pw.shape[:-1] + (1,), gr['pt'])], axis=-1)   # interfaces, k = 0 ground .. nz lid
+    lo, hi = pw[..., :-1], pw[..., 1:]
+    pc = (lo - hi) / jnp.log(lo / hi)
+    T = d['th'] * (pc / P0) ** KAP
+    um = 0.5 * (d['u'] + r3d.xm(d['u'])); vm = 0.5 * (d['v'] + r3d.ym(d['v']))
+    return dict(d=d, qv=qv, dpl=dpl, pw=pw, pc=pc, T=T, q=qv / (1.0 + qv), u=um, v=vm, ps=pw[..., 0])
+
+
+def physics(M, s, cr, gr):
+    """one physics call: returns the held tendencies (coupled: per unit eta, as the core's R) and the new carry."""
+    c = columns(s, gr)
+    M._pp = (top_first(c['pc']), top_first(c['dpl']), top_first(c['pw']))
+    T, q, u, v = (top_first(c[k]) for k in ('T', 'q', 'u', 'v'))
+    tnd, dd = M.column(T, q, u, v, c['ps'], cr, rad_fresh=True)
+    cr2 = M.surface_cols(T, q, u, v, c['ps'], cr, tnd, dd)
+    dT, dq = tnd['T'], tnd['q']
+    if 'cnet' in dd:                                               # the global model's cloud_apply split step, applied as a held tendency
+        dT = dT + LV / CP_PHYS * dd['cnet']; dq = dq - dd['cnet']
+    Mm, Mu, Mv = c['d']['M'], c['d']['Mu'], c['d']['Mv']
+    phys = dict(Th=Mm * ground_first(dT) * (P0 / c['pc']) ** KAP,
+                Qv=Mm * ground_first(dq) * (1.0 + c['qv']),
+                U=Mu * r3d.avx(ground_first(tnd['u'])), V=Mv * r3d.avy(ground_first(tnd['v'])))
+    if M.S.get('phys_off'):                                        # dynamics-only check (physics carry still updated)
+        phys = jax.tree_util.tree_map(jnp.zeros_like, phys)
+    return phys, cr2, dd
+
+
+def water(s, cr, gr):
+    """column water (kg m-2) as the sum of vapour (core) and cloud water (physics carry)."""
+    c = columns(s, gr)
+    vap = jnp.sum(c['qv'] * c['d']['M'] * r3d.J(gr, 'dn'), axis=-1) / mm2.G
+    cl = jnp.sum(cr['cql'] * top_first(c['dpl']), axis=0) / mm2.G if 'cql' in cr else 0.0
+    return vap, cl
+
+
+def make_runner(gr, dt, ns, nphys, M):
+    """jitted: nphys dynamics steps with the held physics tendencies, then one physics call."""
+    stepper = r3d.make_stepper(gr, dt, ns)
+    def interval(sc):
+        s, cr = sc
+        s = jax.lax.fori_loop(0, nphys, lambda _, x: stepper(x), s)
+        phys, cr, _ = physics(M, s, cr, gr)
+        return (dict(s, phys=phys), cr)
+    return jax.jit(lambda sc, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x), sc), static_argnums=1), jax.jit(lambda s, cr: physics(M, s, cr, gr))

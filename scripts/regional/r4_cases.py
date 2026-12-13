@@ -1,0 +1,167 @@
+"""MEGAM-R step 4, test R4a (registered docs/rootcause.md 13 Dec 09:40 IST): idealised tropical cyclone of Reed &
+Jablonowski (2011, MWR 139; JAMES 3; DCMIP-2012 test 5-1 / DCMIP-2016 TC) on an f-plane at 10 N, doubly periodic,
+SST 302.15 K fixed, MEGAM column physics (the adopted global configuration cand2 + sst_hr), 75 layers (tp75, lid 30 hPa).
+
+Analytic start (DCMIP-2016 TC document, eqs. for the moist vortex):
+  q(z) = q0 exp(-z/zq1) exp(-(z/zq2)^2)  (z <= zt), qt above;  Tv0 = T0 (1 + 0.608 q0)
+  Tv(r,z) = (Tv0 - G z) / (1 + 2 Rd (Tv0 - G z) z / (g zp^2 [1 - pb/dp exp((r/rp)^1.5 + (z/zp)^2)]))
+  p(r,z)  = (pb - dp exp(-(r/rp)^1.5 - (z/zp)^2)) ((Tv0 - G z)/Tv0)^(g/(Rd G))       (z <= zt)
+          = pt exp(g (zt - z)/(Rd Tvt))                                               (z > zt)
+  vT(r,z) = -f r/2 + sqrt(f^2 r^2/4 - 1.5 (r/rp)^1.5 (Tv0 - G z) Rd /
+                          (1 + 2 Rd (Tv0 - G z) z/(g zp^2) - pb/dp exp((r/rp)^1.5 + (z/zp)^2)))   (0 above zt)
+  T0 302.15 K, G 0.007 K/m, pb 101500 Pa, dp 1115 Pa, rp 282 km, zp 7 km, q0 0.021, zq1 3 km, zq2 8 km, zt 15 km, qt 1e-11.
+Model start: dry hydrostatic pressure p_d(z) = pt + int_z^top rho g (1 - q) dz per column -> mu and the level heights
+(exact geometry); qv = q/(1-q) at the level height; full pressure at the levels from the DISCRETE moist hydrostatic
+relation of the core (so W starts in balance); theta from the moist equation of state; winds from vT at the U/V points.
+"""
+import os, sys, json, time, numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import jax, jax.numpy as jnp
+import r3d, r4phys
+
+g, Rd = r3d.G, r3d.RD
+T0, GAM_, PB, DP, RP, ZP, Q0, ZQ1, ZQ2, ZT, QT = 302.15, 0.007, 101500.0, 1115.0, 282000.0, 7000.0, 0.021, 3000.0, 8000.0, 15000.0, 1e-11
+TV0 = T0 * (1 + 0.608 * Q0); TVT = TV0 - GAM_ * ZT; PTT = PB * (TVT / TV0) ** (g / (Rd * GAM_))
+EXPN = g / (Rd * GAM_)
+
+
+def rj_q(z):
+    return np.where(z <= ZT, Q0 * np.exp(-z / ZQ1) * np.exp(-(z / ZQ2) ** 2), QT)
+
+
+def rj_p(r, z):
+    lo = (PB - DP * np.exp(-(r / RP) ** 1.5 - (z / ZP) ** 2)) * (np.maximum(TV0 - GAM_ * z, 1.0) / TV0) ** EXPN
+    return np.where(z <= ZT, lo, PTT * np.exp(g * (ZT - z) / (Rd * TVT)))
+
+
+def rj_tv(r, z):
+    tb_ = TV0 - GAM_ * z
+    lo = tb_ / (1 + 2 * Rd * tb_ * z / (g * ZP ** 2 * (1 - PB / DP * np.exp((r / RP) ** 1.5 + (z / ZP) ** 2))))
+    return np.where(z <= ZT, lo, TVT)
+
+
+def rj_vt(r, z, f):
+    tb_ = TV0 - GAM_ * z
+    den = 1 + 2 * Rd * tb_ * z / (g * ZP ** 2) - PB / DP * np.exp((r / RP) ** 1.5 + (z / ZP) ** 2)
+    v = -f * r / 2 + np.sqrt(np.maximum(f ** 2 * r ** 2 / 4 - 1.5 * (r / RP) ** 1.5 * tb_ * Rd / den, 0.0))
+    return np.where(z <= ZT, v, 0.0)
+
+
+def dry_table(rr, zf):
+    """p_d(r, z) on a radial table: dry pressure integrated down from the top of zf, where q ~ 0 (p_d = p there)."""
+    R, Z = np.meshgrid(rr, zf, indexing='ij')
+    p = rj_p(R, Z); tv = rj_tv(R, Z); q = rj_q(Z)
+    rho_d = p / (Rd * tv) * (1 - q)
+    dz = np.diff(zf)
+    inc = 0.5 * (rho_d[:, 1:] + rho_d[:, :-1]) * g * dz
+    pd = p[:, -1:] + np.concatenate([np.cumsum(inc[:, ::-1], axis=1)[:, ::-1], np.zeros((len(rr), 1))], axis=1)
+    return pd
+
+
+def rj_init(gr, xc, yc, f):
+    nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
+    x, y = gr['x'], gr['y']
+    zf = np.arange(0.0, 32000.0, 10.0); rr = np.arange(0.0, 1.5e6 + 1, 1000.0)
+    PD = dry_table(rr, zf)
+    def periodic(d, L):
+        return (d + L / 2) % L - L / 2
+    Lx, Ly = nx * gr['dx'], ny * gr['dy']
+    dxm = periodic(x[:, None] - xc, Lx); dym = periodic(y[None, :] - yc, Ly); rm = np.hypot(dxm, dym)
+    # mu and level heights per column (radial interpolation of the dry table, then height of each eta-level pressure)
+    ir = np.clip(rm / 1000.0, 0, len(rr) - 1.001); i0 = ir.astype(int); w = ir - i0
+    pdc = (1 - w)[..., None] * PD[i0] + w[..., None] * PD[i0 + 1]          # [nx, ny, nzf]
+    pt = gr['pt']; mu = pdc[..., 0] - pt
+    pe = gr['Bw'] * mu[..., None] + (gr['eta_w'] - gr['Bw']) * (r3d.P0 - pt) + pt
+    ze = np.empty((nx, ny, nz + 1))
+    lpd = np.log(pdc[..., ::-1])
+    for i in range(nx):
+        for j in range(ny):
+            ze[i, j] = np.interp(np.log(pe[i, j]), lpd[i, j], zf[::-1])
+    ze[..., 0] = 0.0
+    zm = 0.5 * (ze[..., 1:] + ze[..., :-1])
+    q = rj_q(zm); qv = q / (1 - q)
+    phi = g * ze
+    M = gr['c1'] * mu[..., None] + gr['c2']
+    al = (phi[..., 1:] - phi[..., :-1]) / (M * gr['dn'])
+    # full pressure at the levels from the core's discrete moist hydrostatic relation: Hw = qw Mw at w levels 1..nz
+    ph = r3d.ph_m(mu, gr, np)
+    qw = np.concatenate([(gr['dn'][1:] * qv[..., :-1] + gr['dn'][:-1] * qv[..., 1:]) / (gr['dn'][:-1] + gr['dn'][1:]), qv[..., -1:]], axis=-1)
+    Mw = gr['c1w'][1:] * mu[..., None] + gr['c2w'][1:]
+    D = np.zeros((nx, ny, nz + 1))
+    for k in range(nz, 0, -1):
+        D[..., k - 1] = D[..., k] + gr['dnw'][k] * qw[..., k - 1] * Mw[..., k - 1]
+    p = ph + D[..., :nz]
+    thm = (p / r3d.P0) ** (1.0 / r3d.GAM) * r3d.P0 * al / Rd
+    th = thm / (1 + r3d.RV_RD * qv)
+    # winds at the U (i+1/2, j) and V (i, j+1/2) points, at the level height
+    def wind(xs, ys, comp):
+        ddx = periodic(xs[:, None] - xc, Lx); ddy = periodic(ys[None, :] - yc, Ly); r = np.hypot(ddx, ddy)
+        vt = rj_vt(r[..., None], zm, f)
+        return (-vt * ddy[..., None] / np.maximum(r[..., None], 1.0)) if comp == 'u' else (vt * ddx[..., None] / np.maximum(r[..., None], 1.0))
+    u = wind(x + 0.5 * gr['dx'], y, 'u'); v = wind(x, y + 0.5 * gr['dy'], 'v')
+    muu = 0.5 * (mu + np.roll(mu, -1, 0)); muv = 0.5 * (mu + np.roll(mu, -1, 1))
+    Mu = gr['c1'] * muu[..., None] + gr['c2']; Mv = gr['c1'] * muv[..., None] + gr['c2']
+    s = dict(mu=jnp.asarray(mu - gr['mub']), U=jnp.asarray(Mu * u), V=jnp.asarray(Mv * v), W=jnp.zeros((nx, ny, nz + 1)),
+             Th=jnp.asarray(M * th), phi=jnp.asarray(phi - gr['phib']), Qv=jnp.asarray(M * qv))
+    return s, dict(T_low=th[..., 0] * (p[..., 0] / r3d.P0) ** r3d.KAP)
+
+
+def setup(n=222, dx=9000.0, nz=75, lat=10.0, zd=5000.0):
+    hs = np.zeros((n, n))
+    zf = np.linspace(0, 30000, 3001); pf = rj_p(0 * zf + 1e7, zf)
+    gr = r3d.make_grid(n, n, nz, dx, dx, hs, zf, pf, None, levels=r3d.tp_eta(nz, ptop=3000.0))
+    gr = r3d.set_damping(gr, zd)
+    f = 2 * 7.292e-5 * np.sin(np.radians(lat)); gr['f'] = np.full((n, n), f)
+    s, aux = rj_init(gr, n * dx / 2, n * dx / 2, f)
+    return gr, s, aux, f
+
+
+def load_cfg(path):
+    c = json.load(open(path)); return c['variants'][0]['set']
+
+
+def stats(s, cr, gr, M, dx):
+    c = r4phys.columns(s, gr)
+    ps = np.asarray(c['ps']); u1 = np.asarray(c['u'][..., 0]); v1 = np.asarray(c['v'][..., 0]); wsp = np.hypot(u1, v1)
+    i, j = np.unravel_index(np.argmin(ps), ps.shape)
+    vap, cl = r4phys.water(s, cr, gr)
+    return dict(ps_min=float(ps.min()) / 100.0, wmax=float(wsp.max()), ci=int(i), cj=int(j), x_km=float((i + 0.5) * dx / 1e3), y_km=float((j + 0.5) * dx / 1e3),
+                vap=float(np.asarray(vap).sum()), cld=float(np.asarray(cl).sum()), rain=float(np.asarray(cr['rain']).sum()),
+                evap=float(np.asarray(cr['evap']).sum()) if 'evap' in cr else None, mu=float(np.asarray(s['mu'], np.float64).sum()),
+                wabs=float(np.abs(np.asarray(s['W'])).max()), finite=bool(np.isfinite(ps).all()))
+
+
+def main():
+    import argparse
+    a = argparse.ArgumentParser()
+    a.add_argument('--n', type=int, default=222); a.add_argument('--dx', type=float, default=9000.0)
+    a.add_argument('--dt', type=float, default=54.0); a.add_argument('--ns', type=int, default=4)
+    a.add_argument('--nphys', type=int, default=5); a.add_argument('--hours', type=float, default=240.0)
+    a.add_argument('--every', type=float, default=6.0); a.add_argument('--cfg', default=os.path.join(HERE, '..', '..', 'data', 'cyclone', 'kaggle_cfg', 'cand2_d10_sshr.json'))
+    a.add_argument('--rad_every', type=int, default=2); a.add_argument('--out', default='R4a.json')
+    a.add_argument('--phys_off', type=int, default=0)
+    A = a.parse_args()
+    t0 = time.time()
+    gr, s, aux, f = setup(A.n, A.dx)
+    s = r3d.refresh_slope(s, gr)
+    dtp = A.dt * A.nphys
+    cfg = load_cfg(A.cfg)
+    # fixed SST (DCMIP: the slab's wind cooling off), evaporation total kept for the water budget, radiation every rad_every calls
+    M = r4phys.make_physics(cfg, A.n, A.n, gr['nz'], dtp, 10.0, 90.0, extra=dict(ent=0.0, evap_out=1, rad_every=A.rad_every, phys_off=bool(A.phys_off)))
+    cr = r4phys.make_carry(M, aux['T_low'], np.full((A.n, A.n), T0, np.float32), 244.0, 0.0)
+    many, phys1 = r4phys.make_runner(gr, A.dt, A.ns, A.nphys, M)
+    phys, cr, _ = phys1(s, cr)
+    s = dict(s, phys=phys)
+    k_out = int(round(A.every * 3600 / dtp)); nout = int(round(A.hours / A.every))
+    st0 = stats(s, cr, gr, M, A.dx); st0['h'] = 0.0; rec = [st0]
+    print('init %.0f s' % (time.time() - t0), json.dumps(st0), flush=True)
+    for n in range(nout):
+        t1 = time.time(); s, cr = many((s, cr), k_out)
+        st = stats(s, cr, gr, M, A.dx); st['h'] = (n + 1) * A.every; st['wall_s'] = time.time() - t1; rec.append(st)
+        print(json.dumps(st), flush=True)
+        json.dump(dict(args=vars(A), rec=rec), open(A.out, 'w'), indent=1)
+        if not st['finite']: break
+
+
+if __name__ == '__main__':
+    main()
