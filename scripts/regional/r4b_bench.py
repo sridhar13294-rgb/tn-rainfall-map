@@ -37,7 +37,7 @@ def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=
     cr = r4phys.make_carry(M, T_low, np.where(hs > 50.0, 0.0, 302.15).astype(np.float32), 160.0, 0.0, r4phys.top_first(r4phys.columns(s, gr)['T']))
     gpu_mem('state+carry')
     many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
-    phys, cr, _ = phys1(s, cr); s = dict(s, phys=phys); jax.block_until_ready(phys['Th']); gpu_mem('after start physics')
+    phys, cr, dd0 = phys1(s, cr); s = dict(s, phys=phys); jax.block_until_ready(phys['Th']); del dd0; gpu_mem('after start physics')
     k = max(1, int(round(3600.0 / dtp)))                            # physics intervals per output chunk (~1 h)
     nch = int(round(hours * 3600.0 / (k * dtp)))
     rec = []; marks = []; t0 = time.time()

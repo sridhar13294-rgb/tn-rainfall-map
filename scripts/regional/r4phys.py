@@ -195,6 +195,7 @@ def make_runner(gr, dt, ns, nphys, M):
         s = jax.lax.fori_loop(0, nphys, lambda _, x: step(x), s)
         phys, cr, _ = physics(M, s, cr, g)
         return (dict(s, phys=phys), cr)
-    _many = jax.jit(lambda sc, Gd, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x, Gd), sc), static_argnums=2)
+    # donate the (state, carry) argument: the outputs reuse its buffers (R4b attempt 4; callers rebind s, cr)
+    _many = jax.jit(lambda sc, Gd, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x, Gd), sc), static_argnums=2, donate_argnums=0)
     _p1 = jax.jit(lambda s, cr, Gd: physics(M, s, cr, dict(small, **Gd), full_diag=True))
     return (lambda sc, k: _many(sc, G, k)), (lambda s, cr: _p1(s, cr, G))
