@@ -3313,5 +3313,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "D4-6: dt 36 s (Courant cause test), Smagorinsky + w damping",
   "at": "2026-12-13T22:54Z"
+ },
+ {
+  "slug": "tn-r4a-tc9c",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4_cases.py --hours 240 --every 6 --dt 36 --ns 4 --nphys 7 --smag 0.25 --wdamp 1 --out /kaggle/working/R4a.json > /kaggle/working/r4a.log 2>&1; tail -4 /kaggle/working/r4a.log",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "R4a attempt 3 (scored): Smagorinsky + w damping + dt 36 s",
+  "at": "2026-12-13T23:27Z"
  }
 ]
