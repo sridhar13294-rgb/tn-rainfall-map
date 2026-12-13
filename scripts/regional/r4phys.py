@@ -79,10 +79,11 @@ def columns(s, gr):
     return dict(d=d, qv=qv, dpl=dpl, pw=pw, pc=pc, T=T, q=qv / (1.0 + qv), u=um, v=vm, ps=pw[..., 0])
 
 
-DD_KEEP = ('cnet', 'caut', 'rain', 'E', 'h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app')
+DD_MIN = ('cnet', 'caut', 'rain')                                  # what the coupler itself needs
+DD_KEEP = DD_MIN + ('E', 'h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app')   # + process diagnostics (breakdown only)
 
 
-def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO):
+def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO, keep_dd=DD_KEEP):
     """column() + surface_cols() on one block of columns (the Model's per-column attributes set to the block)."""
     keep = (M.land, M.LA, M.LO, M.fcor)
     M.land, M.LA, M.LO = land, LA, LO; M.fcor = 2 * 7.292e-5 * jnp.sin(jnp.radians(LA)); M._pp = pp
@@ -91,16 +92,47 @@ def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO):
         cr2 = M.surface_cols(T, q, u, v, ps, cr, tnd, dd)
     finally:
         M.land, M.LA, M.LO, M.fcor = keep
-    return tnd, cr2, {k: dd[k] for k in DD_KEEP if k in dd}
+    return tnd, cr2, {k: dd[k] for k in keep_dd if k in dd}
 
 
-def run_columns(M, T, q, u, v, ps, pp, cr, nblock):
+def run_columns_loop(M, T, q, u, v, ps, pp, cr, nblock, keep_dd):
+    """R4b attempt 3 (iii): strips cut with dynamic_slice inside a fori_loop and written back with dynamic_update_slice
+    into full-size outputs, so no stacked copy of the inputs or outputs is made (lax.map stacks both)."""
+    nx, ny = ps.shape; assert nx % nblock == 0, (nx, nblock); w = nx // nblock
+    land, LA, LO = jnp.asarray(M.land), jnp.asarray(M.LA, jnp.float32), jnp.asarray(M.LO, jnp.float32)
+    ins = dict(T=T, q=q, u=u, v=v, ps=ps, pp=pp, cr=cr, land=land, LA=LA, LO=LO)
+    sp = lambda a: hasattr(a, 'shape') and a.ndim >= 2 and tuple(a.shape[-2:]) == (nx, ny)
+    def cut(a, i):
+        return jax.lax.dynamic_slice_in_dim(a, i * w, w, axis=a.ndim - 2) if sp(a) else a
+    def one(i):
+        a = jax.tree_util.tree_map(lambda x: cut(x, i), ins)
+        return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'], keep_dd)
+    shp = jax.eval_shape(one, 0)
+    def full(sd):                                                   # full-size output buffer for a strip-shaped leaf
+        s_ = tuple(sd.shape)
+        if len(s_) >= 2 and s_[-2:] == (w, ny):
+            return jnp.zeros(s_[:-2] + (nx, ny), sd.dtype)
+        return jnp.zeros(s_, sd.dtype)
+    out0 = jax.tree_util.tree_map(full, shp)
+    def body(i, acc):
+        o = one(i)
+        def put(A, x):
+            if A.ndim >= 2 and tuple(A.shape[-2:]) == (nx, ny) and tuple(x.shape[-2:]) == (w, ny):
+                return jax.lax.dynamic_update_slice_in_dim(A, x, i * w, axis=A.ndim - 2)
+            return x
+        return jax.tree_util.tree_map(put, acc, o)
+    return jax.lax.fori_loop(0, nblock, body, out0)
+
+
+def run_columns(M, T, q, u, v, ps, pp, cr, nblock, keep_dd=DD_KEEP):
     """R4b attempt 2 (13 Dec): the physics over the domain in nblock x-strips with jax.lax.map (columns are
     independent), so the column temporaries exist for one strip at a time. nblock = 1: the whole domain at once."""
     nx, ny = ps.shape
     land, LA, LO = jnp.asarray(M.land), jnp.asarray(M.LA, jnp.float32), jnp.asarray(M.LO, jnp.float32)
     if nblock <= 1:
-        return _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO)
+        return _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO, keep_dd)
+    if getattr(M, 'strip_loop', False):
+        return run_columns_loop(M, T, q, u, v, ps, pp, cr, nblock, keep_dd)
     assert nx % nblock == 0, (nx, nblock); w = nx // nblock
     sp = lambda a: hasattr(a, 'shape') and a.ndim >= 2 and tuple(a.shape[-2:]) == (nx, ny)
     def split(a):                                                  # [..., nx, ny] -> [nblock, ..., w, ny]
@@ -114,17 +146,17 @@ def run_columns(M, T, q, u, v, ps, pp, cr, nblock):
     def body(xb):
         it = iter(xb); lv = [next(it) if f else l for l, f in zip(leaves, flags)]
         a = jax.tree_util.tree_unflatten(tdef, lv)
-        return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'])
+        return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'], keep_dd)
     out = jax.lax.map(body, xs)
     return jax.tree_util.tree_map(lambda a: merge(a) if (a.ndim >= 3 and a.shape[-1] == ny and a.shape[-2] == w) else a[0], out)
 
 
-def physics(M, s, cr, gr):
+def physics(M, s, cr, gr, full_diag=False):
     """one physics call: returns the held tendencies (coupled: per unit eta, as the core's R) and the new carry."""
     c = columns(s, gr)
     pp = (top_first(c['pc']), top_first(c['dpl']), top_first(c['pw']))
     T, q, u, v = (top_first(c[k]) for k in ('T', 'q', 'u', 'v'))
-    tnd, cr2, dd = run_columns(M, T, q, u, v, c['ps'], pp, cr, getattr(M, 'nblock', 1))
+    tnd, cr2, dd = run_columns(M, T, q, u, v, c['ps'], pp, cr, getattr(M, 'nblock', 1), DD_KEEP if full_diag else DD_MIN)
     dT, dq = tnd['T'], tnd['q']
     if 'cnet' in dd:                                               # the global model's cloud_apply split step, applied as a held tendency
         dT = dT + LV / CP_PHYS * dd['cnet']; dq = dq - dd['cnet']
@@ -153,4 +185,4 @@ def make_runner(gr, dt, ns, nphys, M):
         s = jax.lax.fori_loop(0, nphys, lambda _, x: stepper(x), s)
         phys, cr, _ = physics(M, s, cr, gr)
         return (dict(s, phys=phys), cr)
-    return jax.jit(lambda sc, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x), sc), static_argnums=1), jax.jit(lambda s, cr: physics(M, s, cr, gr))
+    return jax.jit(lambda sc, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x), sc), static_argnums=1), jax.jit(lambda s, cr: physics(M, s, cr, gr, full_diag=True))
