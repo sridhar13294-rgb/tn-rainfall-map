@@ -1,6 +1,6 @@
-tn-r4-d45b
+tn-r4b-bench4
 none
-R3D_X64=0 python3 ../../regional/r4_cases.py --hours 36 --every 1 --wdamp 1 --out /kaggle/working/d45b.json > /kaggle/working/d45b.log 2>&1; tail -4 /kaggle/working/d45b.log
+R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep MEM /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log
 NvidiaTeslaT4
-1
-#D4-5b: WRF w damping 2026-12-13T19:23Z
+4
+#R4b attempt 4: donated state/carry 2026-12-13T19:24Z
