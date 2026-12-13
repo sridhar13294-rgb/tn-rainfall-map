@@ -1,6 +1,6 @@
-tn-r2c3-bench
+tn-r4a-tc9
 none
-R3D_X64=0 R2C_DT=54 R2C_NS=4 python3 ../../regional/r2c_bench.py 6 /kaggle/working/r2c.json
+R3D_X64=0 python3 ../../regional/r4_cases.py --hours 240 --every 6 --out /kaggle/working/R4a.json > /kaggle/working/r4a.log 2>&1; tail -3 /kaggle/working/r4a.log
 NvidiaTeslaT4
 1
-#R2c-3: dt 54 s, 4 acoustic steps 2026-12-12T22:13Z
+#R4a scored: RJ11 TC 9 km 10 days, MEGAM physics 2026-12-13T04:45Z
