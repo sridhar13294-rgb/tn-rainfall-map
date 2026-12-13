@@ -3295,5 +3295,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "R4b attempt 7: platform allocator, set-up arrays off GPU, nvidia-smi peak",
   "at": "2026-12-13T20:30Z"
+ },
+ {
+  "slug": "tn-r4b-bench8",
+  "inputs": "none",
+  "cmd": "XLA_PYTHON_CLIENT_ALLOCATOR=platform R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 5 2 10 > /kaggle/working/r4b.log 2>&1; grep -E \"MEM|SMI\" /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log",
+  "account": "4",
+  "acc": "NvidiaTeslaT4",
+  "note": "R4b attempt 8: physical start (humidity above sea level, RH cap, moist balance)",
+  "at": "2026-12-13T21:12Z"
  }
 ]
