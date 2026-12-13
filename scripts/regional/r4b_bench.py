@@ -42,8 +42,12 @@ def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=
     gr['f'] = np.full((nx, ny), 2 * 7.292e-5 * np.sin(np.radians(15.0)))
     s = r3d.init_state(gr, zf, Tf, pf, u0=10.0)
     M_ = np.asarray(r3d.masses(s['mu'], gr)[0]); phi = np.asarray(s['phi']) + gr['phib']
-    zm = 0.5 * (phi[..., 1:] + phi[..., :-1]) / r3d.G - hs[..., None]
-    q = R4.rj_q(zm) * 0.8; s['Qv'] = jnp.asarray(M_ * q / (1 - q))
+    zm = 0.5 * (phi[..., 1:] + phi[..., :-1]) / r3d.G                 # height above SEA LEVEL (attempts 1-7 used height above the
+    # ground: sea-level humidity, 16 g/kg, on top of the 5.5 km ridge at -15 C -> instant condensation of ~14 g/kg, 330 K/h)
+    d0 = r3d.diag(s, gr); T0_ = np.asarray(d0['th'] * (d0['p'] / r3d.P0) ** r3d.KAP); p0_ = np.asarray(d0['p'])
+    es = 611.2 * np.exp(17.67 * (T0_ - 273.15) / (T0_ - 29.65)); qs = 0.622 * es / np.maximum(p0_ - 0.378 * es, 1.0)
+    q = np.minimum(R4.rj_q(zm), 0.8 * qs); s['Qv'] = jnp.asarray(M_ * q / (1 - q))   # capped at 80 % relative humidity
+    s = R4.moist_rebalance(s, gr)                                   # R4b attempt 8: balanced moist start (attempts 1-7 were not)
     s = r3d.refresh_slope(s, gr)
     if not r3d.X64:
         s = jax.tree_util.tree_map(lambda a: a.astype(jnp.float32) if hasattr(a, 'dtype') else a, s)

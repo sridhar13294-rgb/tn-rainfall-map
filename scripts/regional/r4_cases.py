@@ -106,6 +106,25 @@ def rj_init(gr, xc, yc, f):
     return s, dict(T_low=th[..., 0] * (p[..., 0] / r3d.P0) ** r3d.KAP)
 
 
+def moist_rebalance(s, gr):
+    """make a state with vapour Qv consistent with the moist core, keeping its geometry (phi, mu): full pressure at the
+    levels from the core's DISCRETE moist hydrostatic relation (as rj_init), theta from the moist equation of state.
+    Used where vapour is added to a dry-balanced start (R4b bench; the 14 Dec NaN: adding Qv alone raised the equation-
+    of-state pressure by ~3.6 % and left the water's weight unbalanced)."""
+    mu = np.asarray(s['mu'], np.float64) + gr['mub']; phi = np.asarray(s['phi'], np.float64) + gr['phib']
+    M = gr['c1'] * mu[..., None] + gr['c2']; qv = np.asarray(s['Qv'], np.float64) / M
+    al = (phi[..., 1:] - phi[..., :-1]) / (M * gr['dn'])
+    ph = r3d.ph_m(mu, gr, np); nz = gr['nz']
+    qw = np.concatenate([(gr['dn'][1:] * qv[..., :-1] + gr['dn'][:-1] * qv[..., 1:]) / (gr['dn'][:-1] + gr['dn'][1:]), qv[..., -1:]], axis=-1)
+    Mw = gr['c1w'][1:] * mu[..., None] + gr['c2w'][1:]
+    D = np.zeros(mu.shape + (nz + 1,))
+    for k in range(nz, 0, -1):
+        D[..., k - 1] = D[..., k] + gr['dnw'][k] * qw[..., k - 1] * Mw[..., k - 1]
+    p = ph + D[..., :nz]
+    th = (p / r3d.P0) ** (1.0 / r3d.GAM) * r3d.P0 * al / Rd / (1 + r3d.RV_RD * qv)
+    return dict(s, Th=jnp.asarray(M * th))
+
+
 def setup(n=222, dx=9000.0, nz=75, lat=10.0, zd=5000.0):
     hs = np.zeros((n, n))
     zf = np.linspace(0, 30000, 3001); pf = rj_p(0 * zf + 1e7, zf)
