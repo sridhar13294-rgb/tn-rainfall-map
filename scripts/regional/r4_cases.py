@@ -128,7 +128,24 @@ def stats(s, cr, gr, M, dx):
     return dict(ps_min=float(ps.min()) / 100.0, wmax=float(wsp.max()), ci=int(i), cj=int(j), x_km=float((i + 0.5) * dx / 1e3), y_km=float((j + 0.5) * dx / 1e3),
                 vap=float(np.asarray(vap).sum()), cld=float(np.asarray(cl).sum()), rain=float(np.asarray(cr['rain']).sum()),
                 evap=float(np.asarray(cr['evap']).sum()) if 'evap' in cr else None, mu=float(np.asarray(s['mu'], np.float64).sum()),
-                wabs=float(np.abs(np.asarray(s['W'])).max()), finite=bool(np.isfinite(ps).all()))
+                wabs=float(np.abs(np.asarray(s['W'])).max()), finite=bool(np.isfinite(ps).all()), **courant(s, gr, c))
+
+
+DT_RUN = [54.0]
+
+
+def courant(s, gr, c):
+    """D4-1 diagnostics: max vertical Courant |Omega / Mw| dt / dnw (eta units) with its level, max horizontal Courant,
+    max |w| (m/s) and max physics heating rate (K/h)."""
+    dt = DT_RUN[0]; d = c['d']
+    Om, _ = r3d.omega(s['U'], s['V'], gr); Om = np.asarray(Om[..., 1:-1]); Mw = np.asarray(d['Mw'][..., 1:-1])
+    cz = np.abs(Om / Mw) * dt / gr['dnw'][1:-1]
+    kz = int(np.unravel_index(np.argmax(cz), cz.shape)[-1]) + 1
+    ch = max(float(np.abs(np.asarray(d['u'])).max()), float(np.abs(np.asarray(d['v'])).max())) * dt / gr['dx']
+    out = dict(cz=float(cz.max()), cz_k=kz, ch=ch, w=float(np.abs(np.asarray(d['w'])).max()))
+    if 'phys' in s:
+        out['qth_kph'] = float(np.abs(np.asarray(s['phys']['Th'] / d['M'])).max()) * 3600.0
+    return out
 
 
 def main():
@@ -141,7 +158,7 @@ def main():
     a.add_argument('--rad_every', type=int, default=2); a.add_argument('--out', default='R4a.json')
     a.add_argument('--phys_off', type=int, default=0)
     A = a.parse_args()
-    t0 = time.time()
+    t0 = time.time(); DT_RUN[0] = A.dt
     gr, s, aux, f = setup(A.n, A.dx)
     s = r3d.refresh_slope(s, gr)
     dtp = A.dt * A.nphys
