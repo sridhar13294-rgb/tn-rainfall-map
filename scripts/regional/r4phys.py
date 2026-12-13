@@ -40,11 +40,13 @@ def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None):
     return M
 
 
-def make_carry(M, T_low, sst, doy0, utc0):
-    """the physics carry as mm2.Model.init builds it, for the options in M.S (sea points; land fields unused at sea)."""
+def make_carry(M, T_low, sst, doy0, utc0, T_start):
+    """the physics carry as mm2.Model.init builds it, for the options in M.S (sea points; land fields unused at sea).
+    T_start [L, X, Y] (top first): the START temperature - column() relaxes the layers above sigma = rad_top toward it
+    (T0 = 0 here was the 13 Dec input error: stratosphere pulled toward 0 K)."""
     S = M.S; nx, ny = sst.shape; L = len(M.sig); z2 = jnp.zeros((nx, ny), jnp.float32); z3 = jnp.zeros((L, nx, ny), jnp.float32)
     cr = dict(sst=jnp.asarray(sst, jnp.float32), tl=jnp.asarray(T_low, jnp.float32), w=jnp.full((nx, ny), 0.6 * S['bucket'] * 1000, jnp.float32),
-              rain=z2, t=jnp.float32(0.0), sst0=jnp.asarray(sst, jnp.float32), T0=z3, prm=M.params(), doy0=jnp.float32(doy0), utc0=jnp.float32(utc0))
+              rain=z2, t=jnp.float32(0.0), sst0=jnp.asarray(sst, jnp.float32), T0=jnp.asarray(T_start, jnp.float32), prm=M.params(), doy0=jnp.float32(doy0), utc0=jnp.float32(utc0))
     if S.get('evap_out', 0): cr['evap'] = z2
     if S.get('sfc_mo', 0): cr['q0v'] = z2
     if S.get('cld_prog', 0):

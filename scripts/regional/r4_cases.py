@@ -189,7 +189,7 @@ def main():
     # fixed SST (DCMIP: the slab's wind cooling off), evaporation total kept for the water budget, radiation every rad_every calls
     M = r4phys.make_physics(cfg, A.n, A.n, gr['nz'], dtp, 10.0, 90.0, extra=dict(ent=0.0, evap_out=1, rad_every=A.rad_every, phys_off=bool(A.phys_off)))
     M.nblock = A.nblock
-    cr = r4phys.make_carry(M, aux['T_low'], np.full((A.n, A.n), T0, np.float32), 244.0, 0.0)
+    cr = r4phys.make_carry(M, aux['T_low'], np.full((A.n, A.n), T0, np.float32), 244.0, 0.0, r4phys.top_first(r4phys.columns(s, gr)['T']))
     many, phys1 = r4phys.make_runner(gr, A.dt, A.ns, A.nphys, M)
     phys, cr, _ = phys1(s, cr)
     s = dict(s, phys=phys)

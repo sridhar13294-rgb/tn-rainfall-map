@@ -26,7 +26,7 @@ def main(hours, out, nphys=5, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=
     M = r4phys.make_physics(cfg, nx, ny, nz, dtp, 15.0, 80.0, extra=dict(evap_out=1, rad_every=rad_every))
     M.land = jnp.asarray(hs > 50.0); M.nblock = nblock                # R4b attempt 2: physics in x-strips (10 x 35,770 columns)
     d = r3d.diag(s, gr); T_low = np.asarray(d['th'][..., 0] * (d['p'][..., 0] / r3d.P0) ** r3d.KAP)
-    cr = r4phys.make_carry(M, T_low, np.where(hs > 50.0, 0.0, 302.15).astype(np.float32), 160.0, 0.0)
+    cr = r4phys.make_carry(M, T_low, np.where(hs > 50.0, 0.0, 302.15).astype(np.float32), 160.0, 0.0, r4phys.top_first(r4phys.columns(s, gr)['T']))
     many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
     phys, cr, _ = phys1(s, cr); s = dict(s, phys=phys)
     k = max(1, int(round(3600.0 / dtp)))                            # physics intervals per output chunk (~1 h)
