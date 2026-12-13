@@ -1,6 +1,6 @@
-tn-r4-d43
+tn-r4-m42
 none
-R3D_X64=0 python3 ../../regional/r4_cases.py --hours 36 --every 1 --nphys 1 --rad_every 10 --out /kaggle/working/d43.json > /kaggle/working/d43.log 2>&1; tail -4 /kaggle/working/d43.log
+R3D_X64=0 python3 ../../regional/m42_gpu.py /kaggle/working/m42.json > /kaggle/working/m42.log 2>&1; tail -8 /kaggle/working/m42.log
 NvidiaTeslaT4
-1
-#D4-3: physics every dynamics step (timing cause test) 2026-12-13T09:33Z
+4
+#M4-2: T4 compile-time memory report of the coupled runner 2026-12-13T09:45Z
