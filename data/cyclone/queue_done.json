@@ -3331,5 +3331,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "D4-7: 3000 km domain (environment exhaustion test)",
   "at": "2026-12-14T00:41Z"
+ },
+ {
+  "slug": "tn-r4-d49",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4_cases.py --hours 72 --every 1 --dt 54 --ns 6 --nphys 5 --smag 0.25 --wdamp 1 --zimp 1 --out /kaggle/working/d49.json > /kaggle/working/d49.log 2>&1; tail -4 /kaggle/working/d49.log",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "D4-9: implicit-explicit vertical advection at dt 54 s",
+  "at": "2026-12-14T03:42Z"
  }
 ]
