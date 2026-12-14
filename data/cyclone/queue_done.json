@@ -3322,5 +3322,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "R4a attempt 3 (scored): Smagorinsky + w damping + dt 36 s",
   "at": "2026-12-13T23:27Z"
+ },
+ {
+  "slug": "tn-r4-d47",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4_cases.py --n 333 --hours 240 --every 6 --dt 36 --ns 4 --nphys 7 --smag 0.25 --wdamp 1 --out /kaggle/working/d47.json > /kaggle/working/d47.log 2>&1; tail -4 /kaggle/working/d47.log",
+  "account": "1",
+  "acc": "NvidiaTeslaT4",
+  "note": "D4-7: 3000 km domain (environment exhaustion test)",
+  "at": "2026-12-14T00:41Z"
  }
 ]
