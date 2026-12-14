@@ -1,6 +1,6 @@
-tn-r4-d49
+tn-r4b-bench9
 none
-R3D_X64=0 python3 ../../regional/r4_cases.py --hours 72 --every 1 --dt 54 --ns 6 --nphys 5 --smag 0.25 --wdamp 1 --zimp 1 --out /kaggle/working/d49.json > /kaggle/working/d49.log 2>&1; tail -4 /kaggle/working/d49.log
+R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 7 2 10 2 > /kaggle/working/r4b.log 2>&1; grep -E "MEM|SMI" /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log
 NvidiaTeslaT4
-1
-#D4-9: implicit-explicit vertical advection at dt 54 s 2026-12-14T03:42Z
+4
+#R4b attempt 9: both T4s (domain split along x), adopted settings 2026-12-14T04:20Z
