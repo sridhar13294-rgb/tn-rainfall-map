@@ -363,28 +363,108 @@ def to_w(f, gr):
     return jnp.concatenate([wl, f[..., -1:]], axis=-1)
 
 
+# ---------------------------------------------------------------- implicit-explicit vertical advection (D4-9)
+ZIMP_ALPHA = 0.8
+
+
+def om_split(Om, Mw, gr):
+    """Wicker & Skamarock (2020) adaptive split of the vertical mass flux at w levels: explicit part with Courant
+    number <= ZIMP_ALPHA, remainder for the implicit first-order upwind step. Cr = |Omega / Mwb| dt / dnw with the
+    BASE-state mass Mwb (not the evolving Mw passed in): the split is then the same function of Omega in every RK stage,
+    so explicit + implicit parts add up to exactly the flux that moved the dry mass (D4-9 check 3: using the evolving
+    masses broke uniform-qv preservation by 3e-4)."""
+    Mwb = J(gr, 'c1w') * J(gr, 'mub')[..., None] + J(gr, 'c2w')
+    cr = jnp.abs(Om / Mwb) * gr['zimp_dt'] / J(gr, 'dnw')
+    fe = jnp.minimum(1.0, ZIMP_ALPHA / jnp.maximum(cr, 1e-12))
+    Oe = Om * fe
+    return Oe, Om - Oe
+
+
+def implicit_upwind(Q, M, Oi, dn, dt):
+    """Q (coupled, = M q) at n cells, Oi vertical mass flux at the n+1 cell faces (zero at both ends, > 0 = toward
+    LOWER index), dn cell widths: Q_new = Q - dt div(Oi q_new) with first-order upwind, solved exactly (tridiagonal).
+    Conservative: the column sum of Q dn is unchanged."""
+    lo_f, hi_f = Oi[..., :-1], Oi[..., 1:]                        # face below / above each cell
+    c = dt / dn
+    diag_ = M + c * (jnp.maximum(lo_f, 0.0) - jnp.minimum(hi_f, 0.0))
+    upper = -c * jnp.maximum(hi_f, 0.0)
+    lower = c * jnp.minimum(lo_f, 0.0)
+    lower = lower.at[..., 0].set(0.0); upper = upper.at[..., -1].set(0.0)
+    return M * thomas(lower, diag_, upper, Q)
+
+
+def zimp_tend(R, s_t, s2, gr, dt):
+    """D4-9, last RK stage, BEFORE the acoustic steps (Wicker & Skamarock 2020: the implicit part enters the stage
+    tendency, so pressure and geopotential adjust to it in the acoustic loop): for theta, u, v, w predict X = X_t +
+    dt R_X, take the implicit upwind step with the remainder flux Omega_i of the stage-start state s2, and add
+    (X_implicit - X_pred)/dt to R_X."""
+    nz = gr['nz']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw')
+    M, Mu, Mv, Mw = masses(s2['mu'], gr)
+    def rem(st):
+        Om, _ = omega(st['U'], st['V'], gr); _, O = om_split(Om, Mw, gr)
+        return O.at[..., 0].set(0.0).at[..., nz].set(0.0)
+    Oi = rem(s2)
+    # theta: its vertical transport by the state-t flux runs inside the acoustic loop (cdiv_t + perturbation fluxes), so
+    # the removed explicit share is that of the state-t flux -> the implicit step must carry exactly that share
+    # (D4-9 check: using the stage's flux broke uniform-theta preservation by 0.19 K per step)
+    Oi_t = rem(s_t)
+    vdiv = lambda O, d: (O[..., 1:] - O[..., :-1]) / d
+    R = dict(R)
+    # the transported field is the stage's own state s2 (NOT s_t + dt R: R of u, v, w holds the large fast pressure
+    # terms that the acoustic loop integrates in sub-steps; a one-jump prediction with them is meaningless)
+    zv = gr.get('zimp_vars', ('Th', 'U', 'V', 'W', 'Qv'))
+    for k, Mx, Ox in (('Th', M, Oi_t), ('U', Mu, avx(Oi)), ('V', Mv, avy(Oi))):
+        if k not in zv: continue
+        pred = s2[k]
+        # mass AFTER the implicit share has moved (Mx + dt vdiv(O)), so a uniform field stays exactly uniform
+        R[k] = R[k] + (implicit_upwind(pred, Mx + dt * vdiv(Ox, dn), Ox, dn, dt) - pred) / dt
+    Om_m = 0.5 * (Oi[..., :-1] + Oi[..., 1:])
+    z1 = jnp.zeros(Oi.shape[:-1] + (1,))
+    Ow = jnp.concatenate([z1, Om_m[..., 1:nz - 1], z1], axis=-1)
+    if 'W' not in zv:
+        return R
+    pred = s2['W'][..., 1:nz]
+    Wn = implicit_upwind(pred, Mw[..., 1:nz] + dt * vdiv(Ow, dnw[1:nz]), Ow, dnw[1:nz], dt)
+    R['W'] = R['W'].at[..., 1:nz].add((Wn - pred) / dt)
+    return R
+
+
+def zimp_qv(out, flx, gr, dt):
+    """D4-9, vapour (transported after the acoustic steps with the stage's mean fluxes): implicit remainder with the
+    vertical flux implied by those same fluxes, so explicit + implicit = the flux that moved the dry mass."""
+    nz = gr['nz']
+    M, _, _, Mw = masses(out['mu'], gr)
+    Om, _ = omega(flx[0], flx[1], gr)
+    _, Oi = om_split(Om, Mw, gr)
+    Oi = Oi.at[..., 0].set(0.0).at[..., nz].set(0.0)
+    return dict(out, Qv=implicit_upwind(out['Qv'], M, Oi, J(gr, 'dn'), dt))
+
+
 # ---------------------------------------------------------------- large-step tendency
 def slow_tend(s, gr):
     """advection (slow) tendencies, evaluated at the RK state t*."""
     d = diag(s, gr); mu, U, V, W, Th, phi = s['mu'], s['U'], s['V'], s['W'], s['Th'], s['phi']
     dx, dy, nz = gr['dx'], gr['dy'], gr['nz']; dn = J(gr, 'dn'); dnw = J(gr, 'dnw')
     Om, dmu = omega(U, V, gr)
+    Oa = om_split(Om, d['Mw'], gr)[0] if gr.get('zimp') else Om   # D4-9: explicit part of the vertical transport
+    zv = gr.get('zimp_vars', ('Th', 'U', 'V', 'W', 'Qv'))
+    O_th = Oa if 'Th' in zv else Om; O_u = Oa if 'U' in zv else Om; O_v = Oa if 'V' in zv else Om; O_w = Oa if 'W' in zv else Om
     u, v, w, th = d['u'], d['v'], d['w'], d['th']
     sh2 = U.shape[:-1] + (1,); z1 = jnp.zeros(sh2)
     # Theta
     Fx = U * face5(th, U, 0); Fy = V * face5(th, V, 1)
-    Fz = jnp.concatenate([z1, Om[..., 1:nz] * vface3(th, -Om[..., 1:nz]), z1], axis=-1)
+    Fz = jnp.concatenate([z1, O_th[..., 1:nz] * vface3(th, -O_th[..., 1:nz]), z1], axis=-1)
     RTh = -(Fx - xm(Fx)) / dx - (Fy - ym(Fy)) / dy - (Fz[..., :-1] - Fz[..., 1:]) / dn
     # U (at i+1/2, j)
     Uc = 0.5 * (U + xm(U)); Fxu = Uc * face5(xm(u), Uc, 0)                   # at cell centres
     Vc_u = 0.5 * (V + xp(V)); Fyu = Vc_u * face5(u, Vc_u, 1)                 # at (i+1/2, j+1/2)
-    Omu = avx(Om)
+    Omu = avx(O_u)
     Fzu = jnp.concatenate([z1, Omu[..., 1:nz] * vface3(u, -Omu[..., 1:nz]), z1], axis=-1)
     RU = -(xp(Fxu) - Fxu) / dx - (Fyu - ym(Fyu)) / dy - (Fzu[..., :-1] - Fzu[..., 1:]) / dn
     # V (at i, j+1/2)
     Uc_v = 0.5 * (U + yp(U)); Fxv = Uc_v * face5(v, Uc_v, 0)                 # at (i+1/2, j+1/2)
     Vc = 0.5 * (V + ym(V)); Fyv = Vc * face5(ym(v), Vc, 1)                   # at cell centres
-    Omv = avy(Om)
+    Omv = avy(O_v)
     Fzv = jnp.concatenate([z1, Omv[..., 1:nz] * vface3(v, -Omv[..., 1:nz]), z1], axis=-1)
     RV = -(Fxv - xm(Fxv)) / dx - (yp(Fyv) - Fyv) / dy - (Fzv[..., :-1] - Fzv[..., 1:]) / dn
     ddx = lambda f: (xp(f) - f) / dx; ddy = lambda f: (yp(f) - f) / dy
@@ -394,7 +474,7 @@ def slow_tend(s, gr):
     wf = w.at[..., 0].set(w0)
     Uw = to_w(U, gr); Vw = to_w(V, gr); wi = wf[..., 1:]
     Fxw = Uw * face5(wi, Uw, 0); Fyw = Vw * face5(wi, Vw, 1)
-    Omm = 0.5 * (Om[..., :-1] + Om[..., 1:])
+    Omm = 0.5 * (O_w[..., :-1] + O_w[..., 1:])
     Fzw = jnp.concatenate([Omm * vface3(wf, -Omm), z1], axis=-1)
     RWi = -(Fxw - xm(Fxw)) / dx - (Fyw - ym(Fyw)) / dy - (Fzw[..., :-1] - Fzw[..., 1:]) / dnw[1:]
     # phi (advective form, levels 1..nz)
@@ -460,8 +540,10 @@ def tendency(s, gr):
     return slow_tend(s, gr), fast_tend(s, gr)
 
 
-def cdiv(U, V, th_t, gr):
+def cdiv(U, V, th_t, gr, mu=None):
     dn = J(gr, 'dn'); Om, _ = omega(U, V, gr)
+    if gr.get('zimp') and mu is not None and 'Th' in gr.get('zimp_vars', ('Th',)):   # D4-9: only the explicit part
+        Om = om_split(Om, masses(mu, gr)[3], gr)[0]
     Fx = U * avx(th_t); Fy = V * avy(th_t)
     z1 = jnp.zeros(U.shape[:-1] + (1,))
     Fz = Om * jnp.concatenate([z1, to_w(th_t, gr)[..., :-1], z1], axis=-1)
@@ -508,7 +590,7 @@ def pre_t(s_t, gr):
     """everything stage_R needs from the stage-start state t (the same for all three RK stages)."""
     th_t = s_t['Th'] / masses(s_t['mu'], gr)[0]
     Omt, Rmu = omega(s_t['U'], s_t['V'], gr)
-    out = dict(fast=fast_tend(s_t, gr), th_t=th_t, Rmu=Rmu, cdiv_t=cdiv(s_t['U'], s_t['V'], th_t, gr),
+    out = dict(fast=fast_tend(s_t, gr), th_t=th_t, Rmu=Rmu, cdiv_t=cdiv(s_t['U'], s_t['V'], th_t, gr, s_t['mu']),
                alw=to_w(diag(s_t, gr)['al'], gr), Omt=Omt[..., 1:])
     if gr.get('smag'):
         out['diff'] = smag_tend(s_t, gr)
@@ -521,7 +603,7 @@ def stage_R(s_star, s_t, gr, pre=None):
     """as r2d.stage_R: slow terms at t*, acoustic terms at t (see r2d for the reasoning)."""
     pre = pre_t(s_t, gr) if pre is None else pre
     slow = slow_tend(s_star, gr); fast = pre['fast']; th_t = pre['th_t']; Rmu = pre['Rmu']
-    RTh = slow['Th'] - cdiv(s_star['U'], s_star['V'], th_t, gr) + pre['cdiv_t']
+    RTh = slow['Th'] - cdiv(s_star['U'], s_star['V'], th_t, gr, s_star['mu']) + pre['cdiv_t']
     alw = pre['alw']
     Oms = omega(s_star['U'], s_star['V'], gr)[0][..., 1:]; Omt = pre['Omt']
     z1 = jnp.zeros(alw.shape[:-1] + (1,))
@@ -668,10 +750,12 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None, avg=False):
     return out
 
 
-def q_fluxes(q, Ua, Va, gr):
+def q_fluxes(q, Ua, Va, gr, Mw=None):
     """flux-form transport of a mixing ratio q (per dry mass) by the mass fluxes Ua, Va (and the Omega they imply):
     face values as theta (5th order horizontal, 3rd order vertical). Returns the three face fluxes."""
     nz = gr['nz']; Om, _ = omega(Ua, Va, gr); z1 = jnp.zeros(Ua.shape[:-1] + (1,))
+    if gr.get('zimp') and Mw is not None and 'Qv' in gr.get('zimp_vars', ('Qv',)):
+        Om = om_split(Om, Mw, gr)[0]
     Fx = Ua * face5(q, Ua, 0); Fy = Va * face5(q, Va, 1)
     Fz = jnp.concatenate([z1, Om[..., 1:nz] * vface3(q, -Om[..., 1:nz]), z1], axis=-1)
     return Fx, Fy, Fz
@@ -699,8 +783,8 @@ def pd_limit(Fx, Fy, Fz, avail, dt, gr):
 def qv_update(s_t, s_star, s_new, flx, dt_stage, gr, last, extra=0.0):
     """Qv after one RK stage: Qv_t + dt (transport of qv(t*) by the stage's mean mass fluxes + physics + boundaries).
     Using the acoustic-mean fluxes makes the transport consistent with the dry-mass change (uniform qv stays uniform)."""
-    M_star = masses(s_star['mu'], gr)[0]
-    Fx, Fy, Fz = q_fluxes(s_star['Qv'] / M_star, flx[0], flx[1], gr)
+    M_star, _, _, Mw_star = masses(s_star['mu'], gr)
+    Fx, Fy, Fz = q_fluxes(s_star['Qv'] / M_star, flx[0], flx[1], gr, Mw_star)
     src = (s_star['phys']['Qv'] if 'phys' in s_star else 0.0) + extra
     lb = gr.get('lbc')
     if lb is not None and 'B0' in s_star and 'Qv' in s_star['B0']:
@@ -721,17 +805,20 @@ def make_step(gr, dt, ns):
     def step(s):
         pre = pre_t(s, gr); P = acoustic_setup(s, gr)
         if 'Qv' not in s:                                          # dry core: unchanged (steps 1-3)
-            s1 = acoustic(s, stage_R(s, s, gr, pre), gr, dt / 3 / n1, n1, P=P)
-            s2 = acoustic(s, stage_R(s1, s, gr, pre), gr, dt / 2 / n2, n2, P=P)
-            out = acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P)
+            zt = (lambda R, ss, d: zimp_tend(R, s, ss, gr, d)) if gr.get('zimp') else (lambda R, ss, d: R)
+            s1 = acoustic(s, zt(stage_R(s, s, gr, pre), s, dt / 3), gr, dt / 3 / n1, n1, P=P)
+            s2 = acoustic(s, zt(stage_R(s1, s, gr, pre), s1, dt / 2), gr, dt / 2 / n2, n2, P=P)
+            out = acoustic(s, zt(stage_R(s2, s, gr, pre), s2, dt), gr, dt / ns, ns, P=P)
         else:                                                      # moist core (step 4)
-            s1, f1 = acoustic(s, stage_R(s, s, gr, pre), gr, dt / 3 / n1, n1, P=P, avg=True)
+            zt = (lambda R, ss, d: zimp_tend(R, s, ss, gr, d)) if gr.get('zimp') else (lambda R, ss, d: R)
+            zq = (lambda o, f, d: zimp_qv(o, f, gr, d)) if (gr.get('zimp') and 'Qv' in gr.get('zimp_vars', ('Qv',))) else (lambda o, f, d: o)
+            s1, f1 = acoustic(s, zt(stage_R(s, s, gr, pre), s, dt / 3), gr, dt / 3 / n1, n1, P=P, avg=True)
             dq = pre['diff']['Qv'] if 'diff' in pre else 0.0
-            s1 = qv_update(s, s, s1, f1, dt / 3, gr, False, dq)
-            s2, f2 = acoustic(s, stage_R(s1, s, gr, pre), gr, dt / 2 / n2, n2, P=P, avg=True)
-            s2 = qv_update(s, s1, s2, f2, dt / 2, gr, False, dq)
-            out, f3 = acoustic(s, stage_R(s2, s, gr, pre), gr, dt / ns, ns, P=P, avg=True)
-            out = qv_update(s, s2, out, f3, dt, gr, True, dq)
+            s1 = zq(qv_update(s, s, s1, f1, dt / 3, gr, False, dq), f1, dt / 3)
+            s2, f2 = acoustic(s, zt(stage_R(s1, s, gr, pre), s1, dt / 2), gr, dt / 2 / n2, n2, P=P, avg=True)
+            s2 = zq(qv_update(s, s1, s2, f2, dt / 2, gr, False, dq), f2, dt / 2)
+            out, f3 = acoustic(s, zt(stage_R(s2, s, gr, pre), s2, dt), gr, dt / ns, ns, P=P, avg=True)
+            out = zq(qv_update(s, s2, out, f3, dt, gr, True, dq), f3, dt)
         if 'tb' in out:
             out = dict(out, tb=out['tb'] + out['dtb'])             # boundary-time fraction advances one step
         return out

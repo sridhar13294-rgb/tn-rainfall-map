@@ -212,6 +212,7 @@ def main():
     a.add_argument('--phys_off', type=int, default=0)
     a.add_argument('--smag', type=float, default=0.0)            # D4-5a: Smagorinsky cs (0 = off)
     a.add_argument('--wdamp', type=int, default=0)               # D4-5b: WRF w damping
+    a.add_argument('--zimp', type=int, default=0)                # D4-9: implicit-explicit vertical advection
     a.add_argument('--nblock', type=int, default=1)               # physics in x-strips (memory), r4phys.run_columns
     a.add_argument('--dump_q', type=float, default=0.0)            # D4-2: at the first output whose max physics heating exceeds this (K/h), break it down by process and stop
     A = a.parse_args()
@@ -219,6 +220,7 @@ def main():
     gr, s, aux, f = setup(A.n, A.dx)
     if A.smag > 0: gr['smag'] = A.smag; gr['smag_dt'] = A.dt
     if A.wdamp: gr['wdamp'] = True; gr['wdamp_dt'] = A.dt
+    if A.zimp: gr['zimp'] = True; gr['zimp_dt'] = A.dt
     s = r3d.refresh_slope(s, gr)
     dtp = A.dt * A.nphys
     cfg = load_cfg(A.cfg)
