@@ -1,0 +1,41 @@
+MEM state+carry cuda:0 in_use 4.00 peak 6.40 GB
+MEM state+carry cuda:1 in_use 0.00 peak 0.00 GB
+MEM after start physics cuda:0 in_use 4.68 peak 6.89 GB
+MEM after start physics cuda:1 in_use 1.68 peak 3.88 GB
+{"h": 0.98, "umax": 17.196563720703125, "wmax": 0.5554822087287903, "rain_mean": 3.5350306034088135, "finite": true, "wall": 234.4}
+MEM after first chunk cuda:0 in_use 5.54 peak 10.69 GB
+MEM after first chunk cuda:1 in_use 2.50 peak 7.64 GB
+SMI peak so far 11.17 GiB
+E1214 04:28:55.669214     237 rendezvous.cc:116] [id=0] This thread has been waiting for `[1] first call before collective operation: kind=kCollectivePermute; run_id=1799281764` for 20 seconds and may be stuck. Expected 2 threads to join the rendezvous, but not all of them arrived on time.
+E1214 04:29:35.669494     237 rendezvous.cc:41] All thread stack traces (if supported on this platform):
+E1214 04:29:35.669542     237 rendezvous.cc:43] 
+F1214 04:29:35.669546     237 rendezvous.cc:161] [id=0] Termination timeout for `[1] first call before collective operation: kind=kCollectivePermute; run_id=1799281764` of 40 seconds exceeded. Exiting to ensure a consistent program state. Expected 2 threads to join the rendezvous, but only 1 of them arrived on time.
+*** Check failure stack trace: ***
+    @     0x7d63d9ba0504  absl::lts_20260526::log_internal::LogMessage::SendToLog()
+    @     0x7d63d9ba0486  absl::lts_20260526::log_internal::LogMessage::Flush()
+    @     0x7d63d878fca7  xla::internal::AwaitAndLogIfStuck()
+    @     0x7d63d0579e6b  xla::Rendezvous<>()
+    @     0x7d63d0577fae  xla::Rendezvous<>()
+    @     0x7d63d0577bf8  xla::gpu::CollectiveThunk::FirstCallRendezvous()
+    @     0x7d63d0578244  xla::gpu::CollectiveThunk::RunWithCommAndRendezvous()
+    @     0x7d63d0578600  xla::gpu::CollectiveThunk::ExecuteOnStream()
+    @     0x7d63d059028a  xla::gpu::ThunkExecutor::ExecuteOnStream()
+    @     0x7d63d058229f  xla::gpu::WhileThunk::ExecuteOnStream()
+    @     0x7d63d059028a  xla::gpu::ThunkExecutor::ExecuteOnStream()
+    @     0x7d63d058229f  xla::gpu::WhileThunk::ExecuteOnStream()
+    @     0x7d63d059028a  xla::gpu::ThunkExecutor::ExecuteOnStream()
+    @     0x7d63d0412136  xla::gpu::GpuExecutable::ExecuteThunksImpl()
+    @     0x7d63d041929c  xla::gpu::GpuExecutable::ExecuteThunks()
+    @     0x7d63ce99b4e6  absl::lts_20260526::functional_internal::InvokeObject<>()
+    @     0x7d63d042cfab  xla::gpu::GpuExecutableBufferAllocator::ExecutionScope::ExecuteWithBufferAllocations()
+    @     0x7d63ce99768d  xla::RunGpuAsync()
+    @     0x7d63ce9dfdba  xla::RunAsync()
+    @     0x7d63ce9d6259  xla::PjRtStreamExecutorRawLoadedExecutable::Execute()::$_3::operator()()
+    @     0x7d63ce9d4758  xla::PjRtStreamExecutorRawLoadedExecutable::Execute()
+    @     0x7d63cea244c7  xla::CommonPjRtLoadedExecutable::ExecuteLaunch()
+    @     0x7d63cea4754d  absl::lts_20260526::internal_any_invocable::RemoteInvoker<>()
+    @     0x7d63cea01445  xla::WorkerThread::WorkLoop()
+    @     0x7d63d985210f  tsl::(anonymous namespace)::PThread::ThreadFn()
+    @     0x7d66ba7ecb84  (unknown)
+    @     0x7d66ba879cc4  clone
+Aborted (core dumped)
