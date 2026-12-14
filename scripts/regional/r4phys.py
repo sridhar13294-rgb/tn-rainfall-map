@@ -133,12 +133,14 @@ def run_columns(M, T, q, u, v, ps, pp, cr, nblock, keep_dd=DD_KEEP):
         return _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO, keep_dd)
     if getattr(M, 'strip_loop', False):
         return run_columns_loop(M, T, q, u, v, ps, pp, cr, nblock, keep_dd)
-    assert nx % nblock == 0, (nx, nblock); w = nx // nblock
+    assert ny % nblock == 0, (ny, nblock); w = ny // nblock
     sp = lambda a: hasattr(a, 'shape') and a.ndim >= 2 and tuple(a.shape[-2:]) == (nx, ny)
-    def split(a):                                                  # [..., nx, ny] -> [nblock, ..., w, ny]
-        b = a.reshape(a.shape[:-2] + (nblock, w, ny)); return jnp.moveaxis(b, -3, 0)
-    def merge(a):                                                  # [nblock, ..., w, ny] -> [..., nx, ny]
-        b = jnp.moveaxis(a, 0, -3); return b.reshape(b.shape[:-3] + (nx, ny))
+    # strips along y (14 Dec, R4b on two GPUs: the domain is split along x between the devices; strips along x would
+    # force a reshuffle across GPUs)
+    def split(a):                                                  # [..., nx, ny] -> [nblock, ..., nx, w]
+        b = a.reshape(a.shape[:-1] + (nblock, w)); return jnp.moveaxis(b, -2, 0)
+    def merge(a):                                                  # [nblock, ..., nx, w] -> [..., nx, ny]
+        b = jnp.moveaxis(a, 0, -2); return b.reshape(b.shape[:-2] + (ny,))
     ins = dict(T=T, q=q, u=u, v=v, ps=ps, pp=pp, cr=cr, land=land, LA=LA, LO=LO)
     leaves, tdef = jax.tree_util.tree_flatten(ins)
     flags = [sp(l) for l in leaves]
@@ -148,7 +150,7 @@ def run_columns(M, T, q, u, v, ps, pp, cr, nblock, keep_dd=DD_KEEP):
         a = jax.tree_util.tree_unflatten(tdef, lv)
         return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'], keep_dd)
     out = jax.lax.map(body, xs)
-    return jax.tree_util.tree_map(lambda a: merge(a) if (a.ndim >= 3 and a.shape[-1] == ny and a.shape[-2] == w) else a[0], out)
+    return jax.tree_util.tree_map(lambda a: merge(a) if (a.ndim >= 3 and a.shape[-1] == w and a.shape[-2] == nx) else a[0], out)
 
 
 def physics(M, s, cr, gr, full_diag=False):
@@ -181,6 +183,22 @@ SETUP_ONLY = ('Db', 'Mb', 'peb', 'phibm', 'thb')                  # base-state a
 # (measured 14 Dec by tracing the R4a step + physics; a step that did read one would fail with KeyError, not silently)
 
 
+def shard(tree, nx, mesh):
+    """R4b two GPUs: arrays with the x dimension on axis 0 ([nx, ...]) or axis 1 ([L or 4, nx, ny]) are split along x
+    over the devices of `mesh` (axis name 'x'); everything else replicated. XLA's SPMD partitioner then runs the
+    jitted step on both GPUs and exchanges the halo columns itself."""
+    from jax.sharding import NamedSharding, PartitionSpec as P
+    def put(a):
+        if not hasattr(a, 'shape'):
+            return a
+        if a.ndim >= 1 and a.shape[0] == nx:
+            return jax.device_put(a, NamedSharding(mesh, P('x')))
+        if a.ndim >= 3 and a.shape[1] == nx:
+            return jax.device_put(a, NamedSharding(mesh, P(None, 'x')))
+        return jax.device_put(a, NamedSharding(mesh, P()))
+    return jax.tree_util.tree_map(put, tree)
+
+
 def split_grid(gr):
     """R4b attempt 3: the grid's large arrays (base state etc.) as one shared set of device arrays, passed to the jitted
     functions as ARGUMENTS; closed over, every executable kept its own constant copy (~2 GB at 730 x 490 x 75)."""
@@ -193,6 +211,8 @@ def make_runner(gr, dt, ns, nphys, M):
     """jitted: nphys dynamics steps with the held physics tendencies, then one physics call. The grid's big arrays go in
     as arguments (one device copy); the returned functions keep the old call signatures."""
     G, small = split_grid(gr)
+    if getattr(M, 'mesh', None) is not None:
+        G = shard(G, gr['nx'], M.mesh)
     def interval(sc, Gd):
         g = dict(small, **Gd); step = r3d.make_step(g, dt, ns)
         s, cr = sc
