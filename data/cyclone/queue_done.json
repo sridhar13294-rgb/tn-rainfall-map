@@ -3340,5 +3340,14 @@
   "acc": "NvidiaTeslaT4",
   "note": "D4-9: implicit-explicit vertical advection at dt 54 s",
   "at": "2026-12-14T03:42Z"
+ },
+ {
+  "slug": "tn-r4b-bench9",
+  "inputs": "none",
+  "cmd": "R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 7 2 10 2 > /kaggle/working/r4b.log 2>&1; grep -E \"MEM|SMI\" /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log",
+  "account": "4",
+  "acc": "NvidiaTeslaT4",
+  "note": "R4b attempt 9: both T4s (domain split along x), adopted settings",
+  "at": "2026-12-14T04:21Z"
  }
 ]
