@@ -480,16 +480,17 @@ def smag_tend(s, gr):
     cap = 0.1 * dx * dy / dt
     Km = jnp.minimum((cs * dx) ** 2 * jnp.sqrt((dudx - dvdy) ** 2 + (dudy + dvdx) ** 2), cap)
     Kh = jnp.minimum(3.0 * Km, cap)
-    def div_kgrad(f, K):                                           # f and K at the same points
-        Fx = avx(K) * (xp(f) - f) / dx; Fy = avy(K) * (yp(f) - f) / dy
+    Mm = d['M']
+    def div_kgrad(f, K):                                           # flux form with the layer mass INSIDE the flux: exactly conservative
+        Fx = avx(K) * avx(Mm) * (xp(f) - f) / dx; Fy = avy(K) * avy(Mm) * (yp(f) - f) / dy   # (14 Dec, D4-8: mass outside leaked 1e-9)
         return (Fx - xm(Fx)) / dx + (Fy - ym(Fy)) / dy
     lap = lambda f: (xp(f) - 2 * f + xm(f)) / dx ** 2 + (yp(f) - 2 * f + ym(f)) / dy ** 2
-    out = dict(U=d['Mu'] * avx(Km) * lap(u), V=d['Mv'] * avy(Km) * lap(v), Th=d['M'] * div_kgrad(d['th'], Kh))
+    out = dict(U=d['Mu'] * avx(Km) * lap(u), V=d['Mv'] * avy(Km) * lap(v), Th=div_kgrad(d['th'], Kh))
     Kw = to_w(Km, gr); w = d['w'][..., 1:]
     z1 = jnp.zeros(w.shape[:-1] + (1,))
     out['W'] = jnp.concatenate([z1, d['Mw'][..., 1:] * Kw * lap(w)], -1)
     if 'qv' in d:
-        out['Qv'] = d['M'] * div_kgrad(d['qv'], Kh)
+        out['Qv'] = div_kgrad(d['qv'], Kh)
     return out
 
 
