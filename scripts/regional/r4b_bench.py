@@ -68,6 +68,9 @@ def main(hours, out, nphys=7, rad_every=2, nblock=10, nx=730, ny=490, nz=75, dx=
         s = r4phys.shard(s, nx, mesh); cr = r4phys.shard(cr, nx, mesh)
     many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
     phys, cr, dd0 = phys1(s, cr); s = dict(s, phys=phys); jax.block_until_ready(phys['Th']); del dd0; gpu_mem('after start physics')
+    if mesh is not None:                                            # attempt 10: the start call returns some arrays (cinit) replicated;
+        s = r4phys.shard(s, nx, mesh); cr = r4phys.shard(cr, nx, mesh)   # re-impose the x split so call 2 does not recompile
+
     k = max(1, int(round(3600.0 / dtp)))                            # physics intervals per output chunk (~1 h)
     nch = int(round(hours * 3600.0 / (k * dtp)))
     rec = []; marks = []; t0 = time.time()
