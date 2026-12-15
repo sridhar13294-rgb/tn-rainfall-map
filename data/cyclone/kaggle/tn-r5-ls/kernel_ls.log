@@ -1,0 +1,24 @@
+sst_hr: ERA5 0.25 deg start SST on 86816 sea nodes
+gwd: loaded /kaggle/working/repo/scripts/cyclone/mm/data/geo_gwd.npz mu max 623.0335693359375
+WARNING landinit: no soil water, skin temperature in the start file -> land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)
+WARNING landinit: no soil water, skin temperature in the start file -> land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)
+WARNING landinit: no soil water, skin temperature in the start file -> land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)
+WARNING landinit: no soil water, skin temperature in the start file -> land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)
+global boundary data saved {'T': (19, 32, 38, 36), 'ps': (19, 38, 36), 'q': (19, 32, 38, 36), 'sst': (19, 38, 36), 'tl': (19, 38, 36), 'u': (19, 32, 38, 36), 'v': (19, 32, 38, 36), 'zs': (38, 36), 'land': (38, 36), 'w0': (38, 36), 'ts0': (4, 38, 36)} 118
+LS-1 {"missing": {"tl": 0, "w": 0, "ts": 0, "sst": 0}, "n_land": 11050, "n_land_grid": 11050, "gaps_filled_tl": 341, "tl_9km": [288.6008721828855, 299.53143310546875], "tl_glob": [284.5183410644531, 299.24688720703125], "w_9km": [31.479682922363278, 150.00000000000003], "w_glob": [28.08272361755371, 150.0], "PASS": false}
+E1215 22:20:31.680834     290 common_pjrt_client.cc:3073] ExecutePrepareWithOomRetries failed: INVALID_ARGUMENT: Attempt to donate the same buffer twice in Execute() (flattened argument 7, replica 0, partition 0, first use: 0). Toy example for this bug: `f(donate(a), donate(a))`.
+=== Source Location Trace: ===
+external/xla+/xla/util.h:304
+external/xla+/xla/pjrt/common_pjrt_client.cc:1997
+external/xla+/xla/pjrt/common_pjrt_client.cc:2833
+
+Traceback (most recent call last):
+  File "/kaggle/working/repo/scripts/cyclone/mm/../../regional/r5_ls.py", line 78, in <module>
+    s, cr = many((s, cr), per_h); jax.block_until_ready(s['Th'])
+            ~~~~^^^^^^^^^^^^^^^^
+  File "/kaggle/working/repo/scripts/regional/r4phys.py", line 231, in <lambda>
+    return (lambda sc, k: _many(sc, G, k)), (lambda s, cr: _p1(s, cr, G))
+                          ~~~~~^^^^^^^^^^
+jax.errors.JaxRuntimeError: INVALID_ARGUMENT: Attempt to donate the same buffer twice in Execute() (flattened argument 7, replica 0, partition 0, first use: 0). Toy example for this bug: `f(donate(a), donate(a))`.
+--------------------
+For simplicity, JAX has removed its internal frames from the traceback of the following exception. Set JAX_TRACEBACK_FILTERING=off to include these.
