@@ -3374,5 +3374,13 @@
   "cmd": "timeout 39600 python3 ../../regional/r5_mfcheck.py mf2 /kaggle/working/mf2.json /kaggle/working/reg_oro_era5.npz > /kaggle/working/mf2.log 2>&1; tail -4 /kaggle/working/mf2.log",
   "note": "R5 build check MF2 (registered 15 Dec 21:41 IST), float64 on T4",
   "at": "2026-12-15T17:16Z"
+ },
+ {
+  "slug": "tn-r5-mf3b",
+  "inputs": "reg_oro_era5.npz",
+  "account": "1",
+  "cmd": "timeout 10800 python3 ../../regional/r5_mfcheck.py mf3 /kaggle/working/mf3.json /kaggle/working/reg_oro_era5.npz > /kaggle/working/mf3.log 2>&1; tail -8 /kaggle/working/mf3.log",
+  "note": "R5 build check MF-3 attempt 2 (registered 15 Dec 23:06 IST): theta exactly 300 K at start",
+  "at": "2026-12-15T17:39Z"
  }
 ]
