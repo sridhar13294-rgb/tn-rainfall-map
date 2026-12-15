@@ -55,9 +55,11 @@ for i in range(nint):
         wiring.append(dict(t_h=t / 3600, rel=rel))
     s, cr = many((s, cr), 1)
     if (i + 1) % round(per_h) == 0 or i == nint - 1:
-        c = r4phys.columns(s, gr); ps = np.asarray(c['ps']); u1 = np.asarray(c['u'][..., 0]); v1 = np.asarray(c['v'][..., 0])
+        c = r4phys.columns(s, gr); u1 = np.asarray(c['u'][..., 0]); v1 = np.asarray(c['v'][..., 0])
+        Tl = np.asarray(c['T'][..., 0]) if np.asarray(c['T']).shape[-1] == nz else np.asarray(r4phys.ground_first(c['T']))[..., 0]
+        ps = np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tl + 0.0065 * gr['hs'] / 2)))   # MSLP as the global post()
         ok = bool(np.isfinite(ps).all()); ii, jj = np.unravel_index(np.argmin(np.where(inn, ps, 1e9)), ps.shape)
-        Mn = Mi(s); r = dict(h=round((i + 1) * dtp / 3600, 2), psmin=float(ps[ii, jj] / 100), lat=float(LAT[ii, jj]), lon=float(LON[ii, jj]),
+        Mn = Mi(s); r = dict(h=round((i + 1) * dtp / 3600, 2), mslp_min=float(ps[ii, jj] / 100), lat=float(LAT[ii, jj]), lon=float(LON[ii, jj]),
                              wmax=float(np.max(np.hypot(u1, v1)[inn])), rain_max=float(np.max(np.asarray(cr['rain']))),
                              budget=abs(Mn - m0 + float(s['mflux'])) / m0, dmass_raw=abs(Mn - m0) / m0, finite=ok, wall=round(time.time() - t0))
         rec.append(r); print(json.dumps(r), flush=True)
