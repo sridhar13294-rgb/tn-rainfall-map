@@ -24,14 +24,14 @@ from mm2 import LV, CP as CP_PHYS
 P0, KAP = r3d.P0, r3d.KAP
 
 
-def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None):
+def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None, land=None):
     """an mm2.Model holding only what column()/surface_cols() use, for an nx x ny regional grid (no global grid built)."""
     M = mm2.Model.__new__(mm2.Model)
     S = dict(mm2.DEFAULTS); S.update(cfg_set or {}); S.update(extra or {})
     M.S = S; M.dt_s = float(dtp); M.hyb = True
     s_ = np.linspace(0.01, 0.99, nz).astype(np.float32)           # placeholders; hyb=True replaces them by pres()
     M.sig = s_; M.dsig = np.full(nz, 1.0 / nz, np.float32); M.sigb = np.linspace(0, 1, nz + 1).astype(np.float32)
-    M.land = jnp.zeros((nx, ny), bool)
+    M.land = jnp.zeros((nx, ny), bool) if land is None else jnp.asarray(land, bool)   # R5 5.6: real land mask
     M.LA = np.broadcast_to(np.asarray(lat, np.float32), (nx, ny)).copy(); M.LO = np.broadcast_to(np.asarray(lon, np.float32), (nx, ny)).copy()
     M.lat = np.zeros(2); M.sppt_on = False; M.gw = None; M.veg = None; M._jit = {}
     M.fcor = jnp.asarray(2 * 7.292e-5 * np.sin(np.radians(M.LA)), jnp.float32)
@@ -40,7 +40,7 @@ def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None):
     return M
 
 
-def make_carry(M, T_low, sst, doy0, utc0, T_start):
+def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None):
     """the physics carry as mm2.Model.init builds it, for the options in M.S (sea points; land fields unused at sea).
     T_start [L, X, Y] (top first): the START temperature - column() relaxes the layers above sigma = rad_top toward it
     (T0 = 0 here was the 13 Dec input error: stratosphere pulled toward 0 K)."""
@@ -53,6 +53,10 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start):
         cr.update(cfa=z3, cql=z3, cTp=z3, cinit=z2)
         if S['cld_prog'] >= 2: cr['cnet'] = z3
     if S.get('skin_ifs', 0): cr['ts'] = jnp.stack([jnp.asarray(T_low, jnp.float32)] * 4)
+    if land_init is not None:                                      # R5 5.6 (16 Dec): land start from the global model's carry
+        for k in ('tl', 'w'):
+            if land_init.get(k) is not None: cr[k] = jnp.asarray(land_init[k], jnp.float32)
+        if S.get('skin_ifs', 0) and land_init.get('ts') is not None: cr['ts'] = jnp.asarray(land_init['ts'], jnp.float32)
     if S.get('soil_fr', 0): cr['tl2'] = jnp.asarray(T_low, jnp.float32)
     if S.get('land_rc', 0): cr['swd'] = z2
     if S['rad'] == 'radcloud' and S['rad_every'] > 1:

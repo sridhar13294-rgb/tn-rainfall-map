@@ -263,27 +263,33 @@ def global_lbc(M, state, carry, hours, box=(70.0, 97.0, 0.0, 25.0), every=1):
     ix = np.where((M.lon >= box[0]) & (M.lon <= box[1]))[0]; iy = np.where((M.lat >= box[2]) & (M.lat <= box[3]))[0]
     crop = lambda a: a[..., ix[0]:ix[-1] + 1, iy[0]:iy[-1] + 1]
 
-    def cols(st):
+    def cols(st, cr=None):
         u, v = spherical_harmonic.vor_div_to_uv_nodal(hor, st.vorticity, st.divergence)
         T = (hor.to_nodal(st.temperature_variation) + M.ref_t[:, None, None]) / M.K
         ps = jnp.exp(hor.to_nodal(st.log_surface_pressure))[0] / M.PA
-        return dict(T=crop(T).astype(jnp.float32), q=crop(st.tracers['specific_humidity']).astype(jnp.float32),
-                    u=crop(u / M.MPS).astype(jnp.float32), v=crop(v / M.MPS).astype(jnp.float32), ps=crop(ps).astype(jnp.float32))
+        o = dict(T=crop(T).astype(jnp.float32), q=crop(st.tracers['specific_humidity']).astype(jnp.float32),
+                 u=crop(u / M.MPS).astype(jnp.float32), v=crop(v / M.MPS).astype(jnp.float32), ps=crop(ps).astype(jnp.float32))
+        if cr is not None:                                          # land / sea surface (R5 5.6 check LS-2)
+            o.update(tl=crop(cr['tl']).astype(jnp.float32), sst=crop(cr['sst']).astype(jnp.float32))
+        return o
 
     def one(c, _):
         st, cr = c; M._carry = cr; st2 = M.step(st); cr2 = M.surface(st2, cr); st2, cr2 = M.cloud_apply(st2, cr2); return (st2, cr2), None
 
     def block(c, _):
-        c, _ = jax.lax.scan(one, c, None, length=every); return c, cols(c[0])
+        c, _ = jax.lax.scan(one, c, None, length=every); return c, cols(c[0], c[1])
     nout = int(round(hours * 3600 / M.dt_s / every))
     f = jax.jit(lambda s, c: jax.lax.scan(block, (s, c), None, length=nout))
     carry = dict(carry, doy0=jnp.float32(M.doy0), utc0=jnp.float32(M.utc0))
-    _, traj = f(state, carry); first = jax.jit(cols)(state)
+    _, traj = f(state, carry); first = jax.jit(cols)(state, carry)
     out = {k: np.concatenate([np.asarray(first[k])[None], np.asarray(v)], 0) for k, v in traj.items()}
     one_ = jnp.ones((1, 1))
     Ak = np.asarray(M.pres(0.0 * one_)[2], np.float64)[:, 0, 0]; Bk = (np.asarray(M.pres(1e5 * one_)[2], np.float64)[:, 0, 0] - Ak) / 1e5
     out.update(lon=np.asarray(M.lon)[ix[0]:ix[-1] + 1], lat=np.asarray(M.lat)[iy[0]:iy[-1] + 1], Ak=Ak, Bk=Bk,
-               zs=np.asarray(M.zs, np.float64)[ix[0]:ix[-1] + 1, iy[0]:iy[-1] + 1], dt=float(M.dt_s * every))
+               zs=np.asarray(M.zs, np.float64)[ix[0]:ix[-1] + 1, iy[0]:iy[-1] + 1], dt=float(M.dt_s * every),
+               land=np.asarray(M.land)[ix[0]:ix[-1] + 1, iy[0]:iy[-1] + 1])
+    for k in ('w', 'ts'):                                            # start land state (R5 5.6)
+        if k in carry: out[k + '0'] = np.asarray(carry[k], np.float32)[..., ix[0]:ix[-1] + 1, iy[0]:iy[-1] + 1]
     return out
 
 
@@ -293,3 +299,30 @@ def lbc_columns(LB, n):
     C['pb'] = LB['Ak'][:, None, None] + LB['Bk'][:, None, None] * C['ps'][None]
     C.update(zs=LB['zs'], lon=LB['lon'], lat=LB['lat'], Ak=LB['Ak'], Bk=LB['Bk'])
     return C
+
+
+
+# ---------------------------------------------------------------- land start from the global carry (R5 5.6, registered 16 Dec 03:40 IST)
+def masked_bilinear(lat_s, lon_s, F, valid, LAT, LON):
+    """bilinear from the valid source points only (F, valid [..., X, Y] global layout); NaN where no valid point is near."""
+    sw = lambda a: np.swapaxes(np.asarray(a, float), -1, -2)
+    a = bilinear(lat_s, lon_s, sw(np.where(valid, F, 0.0)), LAT, LON); c = bilinear(lat_s, lon_s, sw(valid.astype(float)), LAT, LON)
+    return np.where(c > 1e-3, a / np.where(c > 1e-3, c, 1.0), np.nan)
+
+
+def land_from_global(G, gr, LAT, LON, T_low, bucket_m):
+    """9 km land start from global carry fields G (lat, lon, land, tl, w, ts [4,X,Y] optional, sst): land fields from global
+    land points, SST from global sea points; gaps: tl = 9 km lowest-level air temperature, w = 60 % bucket, SST = plain bilinear."""
+    lg = np.asarray(G['land'], bool); sea_g = (~lg) & (np.asarray(G['sst']) > 0)
+    tl = masked_bilinear(G['lat'], G['lon'], G['tl'], lg, LAT, LON); tl = np.where(np.isfinite(tl), tl, T_low)
+    out = dict(tl=tl)
+    if G.get('w') is not None:
+        w = masked_bilinear(G['lat'], G['lon'], G['w'], lg, LAT, LON); out['w'] = np.where(np.isfinite(w), w, 0.6 * bucket_m * 1000.0)
+    if G.get('ts') is not None:
+        ts = np.stack([masked_bilinear(G['lat'], G['lon'], G['ts'][i], lg, LAT, LON) for i in range(G['ts'].shape[0])])
+        out['ts'] = np.where(np.isfinite(ts), ts, tl[None])
+    sst = masked_bilinear(G['lat'], G['lon'], G['sst'], sea_g, LAT, LON)
+    plain = bilinear(G['lat'], G['lon'], np.swapaxes(np.asarray(G['sst'], float), -1, -2), LAT, LON)
+    out['sst'] = np.where(np.isfinite(sst), sst, plain)
+    out['n_gap_tl'] = int((~np.isfinite(masked_bilinear(G['lat'], G['lon'], G['tl'], lg, LAT, LON)) & gr['land']).sum())
+    return out
