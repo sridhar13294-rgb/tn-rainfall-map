@@ -1,0 +1,28 @@
+sst_hr: ERA5 0.25 deg start SST on 86816 sea nodes
+gwd: loaded /kaggle/working/repo/scripts/cyclone/mm/data/geo_gwd.npz mu max 623.0335693359375
+WARNING landinit: no soil water, skin temperature in the start file -> land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)
+WARNING landinit: no soil water, skin temperature in the start file -> land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)
+WARNING landinit: no soil water, skin temperature in the start file -> land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)
+WARNING landinit: no soil water, skin temperature in the start file -> land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)
+Traceback (most recent call last):
+  File "/kaggle/working/repo/scripts/cyclone/mm/../../regional/r5_st.py", line 41, in <module>
+    st_ = M.step(st_); ps_now = L.global_cols(M, st_, box)['ps']
+  File "/usr/local/lib/python3.13/dist-packages/dinosaur/time_integration.py", line 951, in _step_fn
+    u_next = step_fn(u)
+  File "/usr/local/lib/python3.13/dist-packages/dinosaur/time_integration.py", line 312, in step_fn
+    n0 = equation.nonadvective_terms(x0)
+  File "/usr/local/lib/python3.13/dist-packages/dinosaur/time_integration.py", line 595, in nonadvective_fn
+    base.nonadvective_terms(x) if fn is base else fn.explicit_terms(x)
+                                                  ~~~~~~~~~~~~~~~~~^^^
+  File "/kaggle/working/repo/scripts/regional/../cyclone/mm/mm2.py", line 1442, in explicit_terms
+    tend, _ = M.column(T, q, u, v, ps, M._carry, div=hor.to_nodal(state.divergence) * M.SEC, om=M.omega_nodal(state) if (M.S.get('midlev', 0) or M.S.get('lsc_sub', 0)) else None)
+                                       ^^^^^^^^
+AttributeError: 'Model' object has no attribute '_carry'
+Traceback (most recent call last):
+  File "/kaggle/working/repo/scripts/cyclone/mm/../../regional/r5_st.py", line 48, in <module>
+    C = dict(np.load(COLS)); res = dict(storm=str(C.pop('storm')), t0=str(C.pop('t0')))
+             ~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/numpy/lib/_npyio_impl.py", line 454, in load
+    fid = stack.enter_context(open(os.fspath(file), "rb"))
+                              ~~~~^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/kaggle/working/cols.npz'
