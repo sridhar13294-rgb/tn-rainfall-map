@@ -166,6 +166,8 @@ def physics(M, s, cr, gr, full_diag=False):
     phys = dict(Th=Mm * ground_first(dT) * (P0 / c['pc']) ** KAP,
                 Qv=Mm * ground_first(dq) * (1.0 + c['qv']),
                 U=Mu * r3d.avx(ground_first(tnd['u'])), V=Mv * r3d.avy(ground_first(tnd['v'])))
+    if r3d.MF(gr):                                                 # coupled U = M u / m (map factors, step 5)
+        phys['U'] = phys['U'] / r3d.m3(gr); phys['V'] = phys['V'] / r3d.m3(gr, 'm_v')
     if M.S.get('phys_off'):                                        # dynamics-only check (physics carry still updated)
         phys = jax.tree_util.tree_map(jnp.zeros_like, phys)
     return phys, cr2, dd

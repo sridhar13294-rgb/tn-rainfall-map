@@ -103,6 +103,41 @@ def make_grid(nx, ny, nz, dx, dy, hs, zf, pf, ztop, eta_c=0.2, levels=None):
                 x=(np.arange(nx) + 0.5) * dx, y=(np.arange(ny) + 0.5) * dy, rd=None, relax=None)
 
 
+A_EARTH = 6.371e6
+
+
+def mercator(lon0, lat0, nx, ny, dx, lat_ts=None):
+    """Mercator grid (spec: C-grid on a Mercator projection): nx x ny mass points with grid spacing dx (m) true at
+    latitude lat_ts (default: the domain centre), south-west mass point at (lon0, lat0). Returns lon [nx], lat [ny] of
+    the mass points, lat of the V points (j+1/2), and the map-factor fields for gr: m = cos(lat_ts)/cos(lat) at mass
+    (and U) points, m_v at V points, tanA = dm/dy = tan(lat)/a at mass and V points (Mercator curvature term)."""
+    R = A_EARTH
+    ymerc = lambda la: np.log(np.tan(np.pi / 4 + np.radians(la) / 2))
+    if lat_ts is None:                                             # true at the domain's middle row (fixed point, converges fast)
+        lat_ts = lat0 + np.degrees(0.5 * (ny - 1) * dx / R)
+        for _ in range(20):
+            yc = ymerc(lat0) + 0.5 * (ny - 1) * dx / (R * np.cos(np.radians(lat_ts)))
+            lat_ts = np.degrees(2 * np.arctan(np.exp(yc)) - np.pi / 2)
+    c = np.cos(np.radians(lat_ts)); Rc = R * c
+    y0 = ymerc(lat0)
+    lat = np.degrees(2 * np.arctan(np.exp(y0 + np.arange(ny) * dx / Rc)) - np.pi / 2)
+    latv = np.degrees(2 * np.arctan(np.exp(y0 + (np.arange(ny) + 0.5) * dx / Rc)) - np.pi / 2)
+    lon = lon0 + np.degrees(np.arange(nx) * dx / Rc)
+    m = np.broadcast_to(c / np.cos(np.radians(lat))[None, :], (nx, ny)).copy()
+    m_v = np.broadcast_to(c / np.cos(np.radians(latv))[None, :], (nx, ny)).copy()
+    tanA = np.broadcast_to(np.tan(np.radians(lat))[None, :] / R, (nx, ny)).copy()
+    tanA_v = np.broadcast_to(np.tan(np.radians(latv))[None, :] / R, (nx, ny)).copy()
+    return dict(lon=lon, lat=lat, latv=latv, lat_ts=lat_ts, m=m, m_v=m_v, tanA=tanA, tanA_v=tanA_v)
+
+
+def set_map(gr, mp):
+    """put the map-factor fields of mercator() into the grid (switches the core to the map-factor form)."""
+    for k in ('m', 'm_v', 'tanA', 'tanA_v'):
+        gr[k] = mp[k]
+    gr['area'] = (gr['dx'] / mp['m']) * (gr['dy'] / mp['m'])        # earth area of each cell (m2), for budgets
+    return gr
+
+
 def set_damping(gr, zd, gamma=0.2):
     """KDH08 w damping coefficient at w levels 1..nz from the base heights: gamma sin^2(pi/2 (1 - (ztop - z)/zd))."""
     z = gr['phib'][..., 1:] / G
@@ -290,6 +325,19 @@ def J(gr, k):
     return jnp.asarray(gr[k])
 
 
+# ---------------------------------------------------------------- map factors (step 5, Mercator; WRF form, Skamarock et al. 2019 sec. 2.3)
+# Isotropic map factor m (grid distance / earth distance) at mass points 'm' (and 'm_v' at the V points j+1/2; on a
+# Mercator grid m depends on y only, so the U points share the mass points' m). Coupled variables as WRF:
+# U = M u / m, V = M v / m, W = M w / m, Theta = M theta, Qv = M qv; the vertical mass flux carried by the code
+# (omega()) is m Omega = M etadot. Without gr['m'] every expression below is the map-factor-1 code, unchanged.
+def MF(gr):
+    return gr.get('m') is not None
+
+
+def m3(gr, k='m'):
+    return J(gr, k)[..., None]
+
+
 def mufull(mup, gr):
     return J(gr, 'mub') + mup
 
@@ -320,6 +368,8 @@ def diag(s, gr):
     lpp = jnp.log(p / J(gr, 'pb'))
     out = dict(M=M, Mu=Mu, Mv=Mv, Mw=Mw, al=al, th=th, p=p, pp=pp, lpp=lpp, alp=al - J(gr, 'ab'),
                u=s['U'] / Mu, v=s['V'] / Mv, w=s['W'] / Mw)
+    if MF(gr):                                                     # physical winds (U = M u / m)
+        out.update(u=out['u'] * m3(gr), v=out['v'] * m3(gr, 'm_v'), w=out['w'] * m3(gr))
     if qv is not None:
         out['qv'] = qv
     return out
@@ -349,6 +399,8 @@ def w_to_m(Hw):
 def omega(U, V, gr):
     dn = J(gr, 'dn')
     divV = (U - xm(U)) / gr['dx'] + (V - ym(V)) / gr['dy']
+    if MF(gr):
+        divV = divV * m3(gr) ** 2                                  # m^2 div(U) (map factors)
     dmu = -jnp.sum(divV * dn, axis=-1)
     inc = dn * (J(gr, 'c1') * dmu[..., None] + divV)
     Om = jnp.concatenate([jnp.zeros(U.shape[:-1] + (1,)), jnp.cumsum(inc, axis=-1)], axis=-1)
@@ -449,34 +501,51 @@ def slow_tend(s, gr):
     Oa = om_split(Om, d['Mw'], gr)[0] if gr.get('zimp') else Om   # D4-9: explicit part of the vertical transport
     zv = gr.get('zimp_vars', ('Th', 'U', 'V', 'W', 'Qv'))
     O_th = Oa if 'Th' in zv else Om; O_u = Oa if 'U' in zv else Om; O_v = Oa if 'V' in zv else Om; O_w = Oa if 'W' in zv else Om
+    mf = MF(gr)
+    if mf:                                                         # momentum is carried by Omega = (m Omega) / m
+        mm = m3(gr); O_u, O_v, O_w = O_u / mm, O_v / mm, O_w / mm; m2 = mm ** 2
     u, v, w, th = d['u'], d['v'], d['w'], d['th']
     sh2 = U.shape[:-1] + (1,); z1 = jnp.zeros(sh2)
     # Theta
     Fx = U * face5(th, U, 0); Fy = V * face5(th, V, 1)
     Fz = jnp.concatenate([z1, O_th[..., 1:nz] * vface3(th, -O_th[..., 1:nz]), z1], axis=-1)
-    RTh = -(Fx - xm(Fx)) / dx - (Fy - ym(Fy)) / dy - (Fz[..., :-1] - Fz[..., 1:]) / dn
+    if mf:
+        RTh = -m2 * ((Fx - xm(Fx)) / dx + (Fy - ym(Fy)) / dy) - (Fz[..., :-1] - Fz[..., 1:]) / dn
+    else:
+        RTh = -(Fx - xm(Fx)) / dx - (Fy - ym(Fy)) / dy - (Fz[..., :-1] - Fz[..., 1:]) / dn
     # U (at i+1/2, j)
     Uc = 0.5 * (U + xm(U)); Fxu = Uc * face5(xm(u), Uc, 0)                   # at cell centres
     Vc_u = 0.5 * (V + xp(V)); Fyu = Vc_u * face5(u, Vc_u, 1)                 # at (i+1/2, j+1/2)
     Omu = avx(O_u)
     Fzu = jnp.concatenate([z1, Omu[..., 1:nz] * vface3(u, -Omu[..., 1:nz]), z1], axis=-1)
-    RU = -(xp(Fxu) - Fxu) / dx - (Fyu - ym(Fyu)) / dy - (Fzu[..., :-1] - Fzu[..., 1:]) / dn
+    if mf:
+        RU = -mm * ((xp(Fxu) - Fxu) / dx + (Fyu - ym(Fyu)) / dy) - (Fzu[..., :-1] - Fzu[..., 1:]) / dn
+    else:
+        RU = -(xp(Fxu) - Fxu) / dx - (Fyu - ym(Fyu)) / dy - (Fzu[..., :-1] - Fzu[..., 1:]) / dn
     # V (at i, j+1/2)
     Uc_v = 0.5 * (U + yp(U)); Fxv = Uc_v * face5(v, Uc_v, 0)                 # at (i+1/2, j+1/2)
     Vc = 0.5 * (V + ym(V)); Fyv = Vc * face5(ym(v), Vc, 1)                   # at cell centres
     Omv = avy(O_v)
     Fzv = jnp.concatenate([z1, Omv[..., 1:nz] * vface3(v, -Omv[..., 1:nz]), z1], axis=-1)
-    RV = -(Fxv - xm(Fxv)) / dx - (yp(Fyv) - Fyv) / dy - (Fzv[..., :-1] - Fzv[..., 1:]) / dn
+    if mf:
+        RV = -m3(gr, 'm_v') * ((Fxv - xm(Fxv)) / dx + (yp(Fyv) - Fyv) / dy) - (Fzv[..., :-1] - Fzv[..., 1:]) / dn
+    else:
+        RV = -(Fxv - xm(Fxv)) / dx - (yp(Fyv) - Fyv) / dy - (Fzv[..., :-1] - Fzv[..., 1:]) / dn
     ddx = lambda f: (xp(f) - f) / dx; ddy = lambda f: (yp(f) - f) / dy
     # W (levels 1..nz); w at the ground from the kinematic condition (for advection only)
     hs = J(gr, 'hs')
     w0 = 0.5 * (u[..., 0] * ddx(hs) + xm(u[..., 0] * ddx(hs))) + 0.5 * (v[..., 0] * ddy(hs) + ym(v[..., 0] * ddy(hs)))
+    if mf:
+        w0 = w0 * J(gr, 'm')                                       # physical slope = m dh/dx
     wf = w.at[..., 0].set(w0)
     Uw = to_w(U, gr); Vw = to_w(V, gr); wi = wf[..., 1:]
     Fxw = Uw * face5(wi, Uw, 0); Fyw = Vw * face5(wi, Vw, 1)
     Omm = 0.5 * (O_w[..., :-1] + O_w[..., 1:])
     Fzw = jnp.concatenate([Omm * vface3(wf, -Omm), z1], axis=-1)
-    RWi = -(Fxw - xm(Fxw)) / dx - (Fyw - ym(Fyw)) / dy - (Fzw[..., :-1] - Fzw[..., 1:]) / dnw[1:]
+    if mf:
+        RWi = -mm * ((Fxw - xm(Fxw)) / dx + (Fyw - ym(Fyw)) / dy) - (Fzw[..., :-1] - Fzw[..., 1:]) / dnw[1:]
+    else:
+        RWi = -(Fxw - xm(Fxw)) / dx - (Fyw - ym(Fyw)) / dy - (Fzw[..., :-1] - Fzw[..., 1:]) / dnw[1:]
     # phi (advective form, levels 1..nz)
     phii = phi[..., 1:]; phbi = J(gr, 'phib')[..., 1:]
     Uwc = 0.5 * (Uw + xm(Uw)); Vwc = 0.5 * (Vw + ym(Vw))
@@ -487,13 +556,21 @@ def slow_tend(s, gr):
     dphideta = jnp.concatenate([(phi[..., :-2] - phi[..., 2:]) / (etw[:-2] - etw[2:]),
                                 ((phi[..., -2] - phi[..., -1]) / (etw[-2] - etw[-1]))[..., None]], axis=-1) + J(gr, 'dphib_eta')
     Mw1 = d['Mw'][..., 1:]
-    Rphi = -(Uwc * dphidx + Vwc * dphidy + Om[..., 1:] * dphideta) / Mw1
+    if mf:                                                         # dphi/dt = -(m^2 (U.grad phi) + (m Omega) dphi/deta) / M
+        Rphi = -(m2 * (Uwc * dphidx + Vwc * dphidy) + Om[..., 1:] * dphideta) / Mw1
+    else:
+        Rphi = -(Uwc * dphidx + Vwc * dphidy + Om[..., 1:] * dphideta) / Mw1
     if gr.get('f') is not None:                                    # Coriolis (f-plane or f(y)); map factor 1, no cos(lat) w terms
         f = J(gr, 'f')
         Vu = 0.25 * (V + xp(V) + ym(V) + xp(ym(V)))                    # V at the U point (i+1/2, j)
         Uv = 0.25 * (U + xm(U) + yp(U) + xm(yp(U)))                    # U at the V point (i, j+1/2)
-        RU = RU + avx(f)[..., None] * Vu
-        RV = RV - avy(f)[..., None] * Uv
+        if mf and gr.get('curv', True):                            # + Mercator curvature: f + u tan(lat)/a = f + u dm/dy
+            fu = avx(f)[..., None] + u * m3(gr, 'tanA'); fv = avy(f)[..., None] + 0.25 * (u + xm(u) + yp(u) + xm(yp(u))) * m3(gr, 'tanA_v')
+            RU = RU + fu * Vu
+            RV = RV - fv * Uv
+        else:
+            RU = RU + avx(f)[..., None] * Vu
+            RV = RV - avy(f)[..., None] * Uv
     return dict(mu=dmu, U=RU, V=RV, W=jnp.concatenate([z1, RWi], -1), Th=RTh, phi=jnp.concatenate([z1, Rphi], -1))
 
 
@@ -533,6 +610,8 @@ def fast_tend(s, gr):
     FV = -(d['Mv'] * (ddy(phipm) + pint_y / dy) + dphim_y * avy(Hm))
     FWi = G * Hw
     Fphi = G * W[..., 1:] / d['Mw'][..., 1:]
+    if MF(gr):                                                     # W = M w / m: dW/dt fast terms / m, dphi/dt = g w = m g W / M
+        FWi = FWi / m3(gr); Fphi = Fphi * m3(gr)
     return dict(U=FU, V=FV, W=jnp.concatenate([z1, FWi], -1), phi=jnp.concatenate([z1, Fphi], -1))
 
 
@@ -547,6 +626,8 @@ def cdiv(U, V, th_t, gr, mu=None):
     Fx = U * avx(th_t); Fy = V * avy(th_t)
     z1 = jnp.zeros(U.shape[:-1] + (1,))
     Fz = Om * jnp.concatenate([z1, to_w(th_t, gr)[..., :-1], z1], axis=-1)
+    if MF(gr):
+        return -m3(gr) ** 2 * ((Fx - xm(Fx)) / gr['dx'] + (Fy - ym(Fy)) / gr['dy']) - (Fz[..., :-1] - Fz[..., 1:]) / dn
     return -(Fx - xm(Fx)) / gr['dx'] - (Fy - ym(Fy)) / gr['dy'] - (Fz[..., :-1] - Fz[..., 1:]) / dn
 
 
@@ -560,7 +641,11 @@ def smag_tend(s, gr):
     dudx = (u - xm(u)) / dx; dvdy = (v - ym(v)) / dy
     dudy = (yp(um) - ym(um)) / (2 * dy); dvdx = (xp(vm) - xm(vm)) / (2 * dx)
     cap = 0.1 * dx * dy / dt
-    Km = jnp.minimum((cs * dx) ** 2 * jnp.sqrt((dudx - dvdy) ** 2 + (dudy + dvdx) ** 2), cap)
+    if MF(gr):                                                     # physical spacing dx / m (map factors)
+        mm = m3(gr); dudx, dvdy, dudy, dvdx = dudx * mm, dvdy * mm, dudy * mm, dvdx * mm; cap = cap / mm ** 2
+        Km = jnp.minimum((cs * dx / mm) ** 2 * jnp.sqrt((dudx - dvdy) ** 2 + (dudy + dvdx) ** 2), cap)
+    else:
+        Km = jnp.minimum((cs * dx) ** 2 * jnp.sqrt((dudx - dvdy) ** 2 + (dudy + dvdx) ** 2), cap)
     Kh = jnp.minimum(3.0 * Km, cap)
     Mm = d['M']
     def div_kgrad(f, K):                                           # flux form with the layer mass INSIDE the flux: exactly conservative
@@ -573,6 +658,10 @@ def smag_tend(s, gr):
     out['W'] = jnp.concatenate([z1, d['Mw'][..., 1:] * Kw * lap(w)], -1)
     if 'qv' in d:
         out['Qv'] = div_kgrad(d['qv'], Kh)
+    if MF(gr):                                                     # m^2 (physical divergence); U, V, W carry a further 1/m
+        mm = m3(gr); out['Th'] = out['Th'] * mm ** 2; out['U'] = out['U'] * mm; out['V'] = out['V'] * m3(gr, 'm_v')
+        out['W'] = out['W'] * mm
+        if 'Qv' in out: out['Qv'] = out['Qv'] * mm ** 2
     return out
 
 
@@ -583,6 +672,8 @@ def wdamp_tend(s, gr):
     Om, _ = omega(s['U'], s['V'], gr)
     Mw = d['Mw']; cr = jnp.abs(Om / Mw) * dt / J(gr, 'dnw')
     t = -jnp.sign(d['w']) * 0.3 * jnp.maximum(cr - 1.0, 0.0) * Mw
+    if MF(gr):
+        t = t / m3(gr)
     return t.at[..., 0].set(0.0).at[..., nz].set(0.0)
 
 
@@ -693,6 +784,10 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None, avg=False):
     a_, b_ = 0.5 * (1 + beta), 0.5 * (1 - beta)
     c = dtau * G * a_ / Mw1                                        # phi''_new = phi* + c W''_new  (levels 1..nz)
     k_ = dtau * G * a_ / dnw[1:]
+    mf = MF(gr)
+    mm = m3(gr) if mf else 1.0                                     # map factors: g W terms x m in phi, g terms / m in W
+    if mf:
+        c = c * mm; k_ = k_ / mm; m2 = mm ** 2
     Bx = jnp.concatenate([B, z1], axis=-1)                         # B_0..B_nz (B_nz = 0 above the lid)
     cm = jnp.concatenate([z1, c[..., :-1]], axis=-1)               # c_{k-1}
     cp = jnp.concatenate([c[..., 1:], z1], axis=-1)                # c_{k+1}
@@ -715,20 +810,31 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None, avg=False):
         Upp = Upp + dtau * (R['U'] - Mu * (al_u * (xp(pd) - pd) / dx + (xp(phm) - phm) / dx) - dphx * avx(Hm))
         Vpp = Vpp + dtau * (R['V'] - Mv * (al_v * (yp(pd) - pd) / dy + (yp(phm) - phm) / dy) - dphy * avy(Hm))
         divV = (Upp - xm(Upp)) / dx + (Vpp - ym(Vpp)) / dy
+        if mf:
+            divV = divV * m2
         dmu = -jnp.sum(divV * dn, axis=-1)
         mupp = mupp + dtau * (R['mu'] + dmu)
         Om = jnp.concatenate([z1, jnp.cumsum(dn * (c1 * dmu[..., None] + divV), axis=-1)], axis=-1)
         Om = Om.at[..., -1].set(0.0)
         Fx = Upp * thx; Fy = Vpp * thy
         Fz = Om * jnp.concatenate([z1, thw], axis=-1)
-        Thpp = Thpp + dtau * (R['Th'] - (Fx - xm(Fx)) / dx - (Fy - ym(Fy)) / dy - (Fz[..., :-1] - Fz[..., 1:]) / dn)
+        if mf:
+            Thpp = Thpp + dtau * (R['Th'] - m2 * ((Fx - xm(Fx)) / dx + (Fy - ym(Fy)) / dy) - (Fz[..., :-1] - Fz[..., 1:]) / dn)
+        else:
+            Thpp = Thpp + dtau * (R['Th'] - (Fx - xm(Fx)) / dx - (Fy - ym(Fy)) / dy - (Fz[..., :-1] - Fz[..., 1:]) / dn)
         Wold = Wpp[..., 1:]
-        phstar = phpp[..., 1:] + dtau * (R['phi'][..., 1:] + Om[..., 1:] * alw + (G / Mw1) * b_ * Wold)
+        if mf:
+            phstar = phpp[..., 1:] + dtau * (R['phi'][..., 1:] + Om[..., 1:] * alw + (G * mm / Mw1) * b_ * Wold)
+        else:
+            phstar = phpp[..., 1:] + dtau * (R['phi'][..., 1:] + Om[..., 1:] * alw + (G / Mw1) * b_ * Wold)
         phsf = jnp.concatenate([z1, phstar], axis=-1)
         dphs = phsf[..., 1:] - phsf[..., :-1]; dpho = phpp[..., 1:] - phpp[..., :-1]
         P0k = A * Thpp - B * (a_ * dphs + b_ * dpho)
         P0x = jnp.concatenate([P0k, z1], axis=-1)
-        rhs = Wold + dtau * (R['W'][..., 1:] - G * kw * mupp[..., None]) + dtau * G * (P0x[..., :-1] - P0x[..., 1:]) / dnw[1:]
+        if mf:
+            rhs = Wold + dtau * (R['W'][..., 1:] - G * kw * mupp[..., None] / mm) + dtau * G * (P0x[..., :-1] - P0x[..., 1:]) / dnw[1:] / mm
+        else:
+            rhs = Wold + dtau * (R['W'][..., 1:] - G * kw * mupp[..., None]) + dtau * G * (P0x[..., :-1] - P0x[..., 1:]) / dnw[1:]
         Wn = thomas(lower, diagc, upper, rhs)
         Wn = (Wn - dtau * rd * Wt) / (1.0 + dtau * rd)            # implicit Rayleigh damping of the total w
         phn = phstar + c * Wn
@@ -762,6 +868,8 @@ def q_fluxes(q, Ua, Va, gr, Mw=None):
 
 
 def flux_div(Fx, Fy, Fz, gr):
+    if MF(gr):
+        return -m3(gr) ** 2 * ((Fx - xm(Fx)) / gr['dx'] + (Fy - ym(Fy)) / gr['dy']) - (Fz[..., :-1] - Fz[..., 1:]) / J(gr, 'dn')
     return -(Fx - xm(Fx)) / gr['dx'] - (Fy - ym(Fy)) / gr['dy'] - (Fz[..., :-1] - Fz[..., 1:]) / J(gr, 'dn')
 
 
@@ -770,8 +878,10 @@ def pd_limit(Fx, Fy, Fz, avail, dt, gr):
     cell's OUTGOING fluxes are scaled so it cannot export more than it holds; every face takes its donor cell's factor,
     so the total stays exactly conserved."""
     dx, dy, dn = gr['dx'], gr['dy'], J(gr, 'dn')
-    out = dt * ((jnp.maximum(Fx, 0) + jnp.maximum(-xm(Fx), 0)) / dx + (jnp.maximum(Fy, 0) + jnp.maximum(-ym(Fy), 0)) / dy
-                + (jnp.maximum(Fz[..., :-1], 0) + jnp.maximum(-Fz[..., 1:], 0)) / dn)
+    hor = (jnp.maximum(Fx, 0) + jnp.maximum(-xm(Fx), 0)) / dx + (jnp.maximum(Fy, 0) + jnp.maximum(-ym(Fy), 0)) / dy
+    if MF(gr):
+        hor = hor * m3(gr) ** 2
+    out = dt * (hor + (jnp.maximum(Fz[..., :-1], 0) + jnp.maximum(-Fz[..., 1:], 0)) / dn)
     r = jnp.clip(jnp.maximum(avail, 0.0) / jnp.maximum(out, 1e-30), 0.0, 1.0)
     Fx = Fx * jnp.where(Fx > 0, r, xp(r)); Fy = Fy * jnp.where(Fy > 0, r, yp(r))
     z1 = jnp.ones(r.shape[:-1] + (1,))
@@ -802,6 +912,7 @@ def make_stepper(gr, dt, ns):
 def make_step(gr, dt, ns):
     """the large step, not jitted (so a caller can trace it with the grid's arrays as arguments: R4b attempt 3)."""
     n1, n2 = max(1, round(ns / 3)), max(1, round(ns / 2))
+    assert not (MF(gr) and gr.get('zimp')), 'zimp (HELD) is not written for map factors'
     def step(s):
         pre = pre_t(s, gr); P = acoustic_setup(s, gr)
         if 'Qv' not in s:                                          # dry core: unchanged (steps 1-3)

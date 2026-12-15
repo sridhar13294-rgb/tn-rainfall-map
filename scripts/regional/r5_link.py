@@ -1,0 +1,192 @@
+"""MEGAM-R build step 5 (Stage 3; R5 and R5 build checks registered in docs/rootcause.md 15 Dec 15:41 and 21:41 IST):
+the link from the global model (scripts/cyclone/mm/mm2.py) to the 9 km regional model (r3d.py).
+
+  domain()        Mercator 9 km grid (75-92 E x 5-20 N development domain), real terrain (ERA5 0.25 deg orography,
+                  wavelengths < 6 dx removed: spec), land mask, map factors, Coriolis, damping layer.
+  global_cols()   the global model's columns in a lat/lon box: T, q, u, v (layers, top first), surface pressure,
+                  surface height, interface pressures - read from a global state exactly as mm2.Model.run's post().
+  to_regional()   global columns -> a regional state (coupled prognostic fields, perturbations from the base state):
+                  horizontal bilinear, surface pressure moved hydrostatically to the regional terrain (as WRF real.exe),
+                  dry column mass from the vapour weight, level heights from the global z(ln p), vapour by ln p,
+                  winds at the C-grid faces, then the discrete moist balance (r4_cases.moist_rebalance).
+The same to_regional() makes the boundary states B0/B1 from the global saves (every global step).
+"""
+import os, sys, numpy as np, jax, jax.numpy as jnp
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import r3d
+
+G, RD = r3d.G, r3d.RD
+GAMMA_STD = 0.0065                                                 # K/m below the lowest global level (ECMWF / WRF real)
+
+
+# ---------------------------------------------------------------- domain
+def bilinear(lat_s, lon_s, F, lat_t, lon_t):
+    """F [..., nlat, nlon] on a regular lat/lon grid (lat may be descending) -> points (lat_t, lon_t) (same shape)."""
+    lat_s = np.asarray(lat_s, float); lon_s = np.asarray(lon_s, float)
+    if lat_s[0] > lat_s[-1]:
+        lat_s = lat_s[::-1]; F = F[..., ::-1, :]
+    fy = np.interp(lat_t, lat_s, np.arange(len(lat_s))); fx = np.interp(lon_t, lon_s, np.arange(len(lon_s)))
+    j0 = np.clip(np.floor(fy).astype(int), 0, len(lat_s) - 2); i0 = np.clip(np.floor(fx).astype(int), 0, len(lon_s) - 2)
+    wy = fy - j0; wx = fx - i0
+    return ((1 - wy) * (1 - wx) * F[..., j0, i0] + (1 - wy) * wx * F[..., j0, i0 + 1]
+            + wy * (1 - wx) * F[..., j0 + 1, i0] + wy * wx * F[..., j0 + 1, i0 + 1])
+
+
+def lowpass(h, ncut):
+    """remove wavelengths shorter than ncut grid lengths (spec: terrain keeps >= 6 dx): FFT on the mirror-extended field
+    (no wrap-around jump), smooth cos^2 roll-off between ncut and 1.5 ncut grid lengths."""
+    nx, ny = h.shape
+    H = np.concatenate([h, h[::-1]], 0); H = np.concatenate([H, H[:, ::-1]], 1)
+    kx = np.fft.fftfreq(2 * nx)[:, None]; ky = np.fft.rfftfreq(2 * ny)[None, :]
+    k = np.sqrt(kx ** 2 + ky ** 2)                                  # cycles per grid length
+    k1, k0 = 1.0 / ncut, 1.0 / (1.5 * ncut)
+    w = np.where(k <= k0, 1.0, np.where(k >= k1, 0.0, np.cos(0.5 * np.pi * (k - k0) / (k1 - k0)) ** 2))
+    return np.fft.irfft2(np.fft.rfft2(H) * w, s=H.shape)[:nx, :ny]
+
+
+def domain(oro_npz, lon0=75.0, lat0=5.0, nx=206, ny=188, dx=9000.0, nz=75, ptop=3000.0, zd=7000.0, ncut=6):
+    """the development domain. Returns gr (with map factors, f, land) and the map dict (lon, lat, ...)."""
+    mp = r3d.mercator(lon0, lat0, nx, ny, dx)
+    O = np.load(oro_npz)
+    LON, LAT = np.meshgrid(mp['lon'], mp['lat'], indexing='ij')
+    hs_raw = bilinear(O['lat'], O['lon'], O['zs'], LAT, LON)
+    hs = np.maximum(lowpass(np.maximum(hs_raw, 0.0), ncut), 0.0)   # sea level at 0 (ERA5 has small negatives offshore)
+    lsm = bilinear(O['lat'], O['lon'], O['lsm'], LAT, LON)
+    zf = np.linspace(0.0, 40000.0, 4001); pf = r3d.profile_p(zf, T=np.where(zf < 16000, 300 - 0.0065 * zf, 196.0))
+    gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, None, levels=r3d.tp_eta(nz, ptop=ptop))
+    gr = r3d.set_damping(gr, zd)
+    gr = r3d.set_map(gr, mp)
+    gr['f'] = 2 * 7.292e-5 * np.sin(np.radians(LAT))
+    gr['land'] = lsm >= 0.5; gr['lsm'] = lsm; gr['hs_raw'] = hs_raw
+    gx = np.abs(np.diff(hs, axis=0)) / dx * mp['m'][:-1]; gy = np.abs(np.diff(hs, axis=1)) / dx * mp['m'][:, :-1]
+    info = dict(hs_max=float(hs.max()), hs_raw_max=float(hs_raw.max()), slope_max=float(max(gx.max(), gy.max())),
+                lat=[float(mp['lat'][0]), float(mp['lat'][-1])], lon=[float(mp['lon'][0]), float(mp['lon'][-1])],
+                lat_ts=float(mp['lat_ts']), m=[float(mp['m'].min()), float(mp['m'].max())], land_frac=float(gr['land'].mean()))
+    return gr, mp, LON, LAT, info
+
+
+# ---------------------------------------------------------------- global side
+def global_cols(M, state, box):
+    """the global model's columns in box = (lon0, lon1, lat0, lat1) (inclusive), as mm2.Model.run's post():
+    T, q, u, v [L, X, Y] top first (K, kg/kg, m/s), ps (Pa), zs (m), pb interface pressures [L+1, X, Y], lon, lat."""
+    from dinosaur import spherical_harmonic
+    hor = M.coords.horizontal
+    ix = np.where((M.lon >= box[0]) & (M.lon <= box[1]))[0]; iy = np.where((M.lat >= box[2]) & (M.lat <= box[3]))[0]
+    sl = (slice(None), slice(ix[0], ix[-1] + 1), slice(iy[0], iy[-1] + 1))
+    u, v = spherical_harmonic.vor_div_to_uv_nodal(hor, state.vorticity, state.divergence); u, v = u / M.MPS, v / M.MPS
+    T = (hor.to_nodal(state.temperature_variation) + M.ref_t[:, None, None]) / M.K
+    ps = jnp.exp(hor.to_nodal(state.log_surface_pressure))[0] / M.PA
+    q = state.tracers['specific_humidity']
+    pb = M.pres(ps)[2]
+    c = lambda a: np.asarray(a, np.float64)[sl]
+    c2 = lambda a: np.asarray(a, np.float64)[sl[1:]]
+    return dict(T=c(T), q=c(q), u=c(u), v=c(v), ps=c2(ps), zs=c2(M.zs), pb=c(pb),
+                lon=np.asarray(M.lon)[ix[0]:ix[-1] + 1], lat=np.asarray(M.lat)[iy[0]:iy[-1] + 1])
+
+
+# ---------------------------------------------------------------- global -> regional
+def _hinterp(C, LAT, LON):
+    """global columns -> regional points (bilinear in lat/lon); C arrays are [..., X(lon), Y(lat)]."""
+    sw = lambda a: np.swapaxes(a, -1, -2)                          # [..., lat, lon] for bilinear()
+    out = {}
+    for k in ('T', 'q', 'u', 'v', 'ps', 'zs'):
+        out[k] = bilinear(C['lat'], C['lon'], sw(C[k]), LAT, LON)
+    return out
+
+
+def _col_heights(T, q, pb, zs):
+    """global interface heights [L+1, ...] (top first) from the hydrostatic relation with virtual temperature."""
+    Tv = T * (1 + 0.608 * q)
+    lo, hi = pb[1:], np.maximum(pb[:-1], 1e-3)
+    dz = RD * Tv / G * np.log(lo / hi)
+    zb = np.empty_like(pb); zb[-1] = zs
+    zb[:-1] = zs + np.cumsum(dz[::-1], axis=0)[::-1]
+    return zb
+
+
+def _interp_lnp(lnp_t, lnp_s, F_s, below=None):
+    """per column: values F_s at ascending-in-lnp source points lnp_s [K, N] -> targets lnp_t [J, N]; beyond the
+    deepest source point: 'below' (callable of the excess) or the end value."""
+    J_, N = lnp_t.shape; out = np.empty((J_, N))
+    for n in range(N):
+        out[:, n] = np.interp(lnp_t[:, n], lnp_s[:, n], F_s[:, n])
+    return out
+
+
+def to_regional(C, gr, LAT, LON, latv=None, lonu=None):
+    """global columns C (global_cols) -> regional state dict (mu', U, V, W, Th, phi', Qv). LAT, LON [nx, ny] mass points."""
+    import r4_cases as R4
+    nx, ny, nz = gr['nx'], gr['ny'], gr['nz']; pt = gr['pt']
+    L = C['T'].shape[0]
+    # interface pressures of the global levels: pb = A + B ps, recovered from two columns of the box (exact for hybrid or sigma)
+    pbf = C['pb'].reshape(L + 1, -1); psf = C['ps'].reshape(-1)
+    i1, i2 = int(np.argmin(psf)), int(np.argmax(psf))
+    Bk = (pbf[:, i2] - pbf[:, i1]) / (psf[i2] - psf[i1]); Ak = pbf[:, i1] - Bk * psf[i1]
+    H = _hinterp(C, LAT, LON)
+    N = nx * ny; f = lambda a: a.reshape(a.shape[0], N) if a.ndim == 3 else a.reshape(N)
+    T, q, ps_g, zs_g = f(H['T']), f(H['q']), f(H['ps']), f(H['zs'])
+    pb = Ak[:, None] + Bk[:, None] * ps_g[None]
+    zb = _col_heights(T, q, pb, zs_g)
+    hs = gr['hs'].reshape(N)
+    # surface pressure at the regional ground: log-p linear in height inside the column; below the lowest global level
+    # (regional ground lower than global): hydrostatic with the 6.5 K/km standard lapse from the lowest layer's T
+    lnpb = np.log(np.maximum(pb, 1e-3))
+    Ts = T[-1] * (1 + 0.608 * q[-1])                                # lowest layer virtual temperature (near the ground)
+    ps_r = np.empty(N)
+    for n in range(N):
+        if hs[n] >= zb[-1, n]:
+            ps_r[n] = np.exp(np.interp(hs[n], zb[::-1, n], lnpb[::-1, n]))
+        else:
+            ps_r[n] = ps_g[n] * (1 + GAMMA_STD * (zb[-1, n] - hs[n]) / Ts[n]) ** (G / (RD * GAMMA_STD))
+    # extend the global column below its ground for the height / vapour interpolation (same standard lapse)
+    zx = np.concatenate([zb, (hs - 50.0)[None]], 0)
+    lpx = np.concatenate([lnpb, np.log(ps_g * (1 + GAMMA_STD * np.maximum(zb[-1] - hs + 50.0, 0) / Ts) ** (G / (RD * GAMMA_STD)))[None]], 0)
+    lpx[-1] = np.maximum(lpx[-1], lnpb[-1] + 1e-6)
+    pc_g = 0.5 * (pb[:-1] + pb[1:]); lnpc = np.log(np.maximum(pc_g, 1e-3))
+    qv_g = q / (1 - q)
+    # dry column mass: iterate the vapour weight above each regional level (the regional discrete relation, as moist_rebalance)
+    Bw, ew, dnw, dn = gr['Bw'], gr['eta_w'], gr['dnw'], gr['dn']
+    mu = ps_r - pt
+    for _ in range(4):
+        pe_d = Bw[:, None] * mu[None] + (ew - Bw)[:, None] * (r3d.P0 - pt) + pt          # [nz+1, N] dry interfaces, k = 0 ground
+        M_ = gr['c1'][:, None] * mu[None] + gr['c2'][:, None]
+        # vapour at mass levels from the full-pressure estimate of the previous pass
+        pm_d = 0.5 * (pe_d[:-1] + pe_d[1:])
+        if _ == 0:
+            Dw = np.zeros_like(pe_d)
+        pm_full = pm_d + 0.5 * (Dw[:-1] + Dw[1:])
+        qv = np.clip(_interp_lnp(np.log(pm_full), lnpc, qv_g), 0.0, None)              # lnpc ascends top -> bottom
+        qw = np.concatenate([(dn[1:, None] * qv[:-1] + dn[:-1, None] * qv[1:]) / (dn[:-1, None] + dn[1:, None]), qv[-1:]], 0)
+        Mw = gr['c1w'][1:, None] * mu[None] + gr['c2w'][1:, None]
+        Dw = np.zeros((nz + 1, N))
+        for k in range(nz, 0, -1):
+            Dw[k - 1] = Dw[k] + dnw[k] * qw[k - 1] * Mw[k - 1]
+        mu = ps_r - pt - Dw[0]
+    pe_d = Bw[:, None] * mu[None] + (ew - Bw)[:, None] * (r3d.P0 - pt) + pt
+    pe_full = pe_d + Dw
+    ze = _interp_lnp(np.log(pe_full), lpx, zx)
+    ze[0] = hs
+    M_ = gr['c1'][:, None] * mu[None] + gr['c2'][:, None]
+    sh = lambda a: np.moveaxis(a.reshape(a.shape[0], nx, ny), 0, -1)       # [K, N] -> [nx, ny, K]
+    phi = G * sh(ze); qv3 = sh(qv); mu2 = mu.reshape(nx, ny)
+    # winds at the faces: horizontal interpolation to the face points, vertical to the face's mean full pressure
+    mp_lat_u = LAT; mp_lon_u = LON + 0.5 * (LON[1, 0] - LON[0, 0])
+    mp_lat_v = (np.broadcast_to(latv[None, :], LAT.shape) if latv is not None else LAT + 0.5 * (LAT[0, 1] - LAT[0, 0])); mp_lon_v = LON
+    out_w = {}
+    pm_full3 = sh(0.5 * (pe_full[:-1] + pe_full[1:]))
+    for nm, key, la, lo, avg in (('U', 'u', mp_lat_u, mp_lon_u, r3d.avx), ('V', 'v', mp_lat_v, mp_lon_v, r3d.avy)):
+        Hf = bilinear(C['lat'], C['lon'], np.swapaxes(C[key], -1, -2), la, lo).reshape(L, N)
+        psf_ = bilinear(C['lat'], C['lon'], np.swapaxes(C['ps'], -1, -2), la, lo).reshape(N)
+        lpc_f = np.log(np.maximum(0.5 * ((Ak[:-1] + Ak[1:])[:, None] + (Bk[:-1] + Bk[1:])[:, None] * psf_[None]), 1e-3))
+        pf_t = np.asarray(avg(jnp.asarray(pm_full3)))                # full pressure at the face (mean of the two columns)
+        val = _interp_lnp(np.log(pf_t.reshape(N, nz).T), lpc_f, Hf)
+        out_w[key] = sh(val)
+    s = dict(mu=jnp.asarray(mu2 - gr['mub']), phi=jnp.asarray(phi - gr['phib']), W=jnp.zeros((nx, ny, nz + 1)),
+             Qv=jnp.asarray(sh(M_) * qv3))
+    _, Mu, Mv, _ = r3d.masses(s['mu'], gr)
+    s['U'] = Mu * jnp.asarray(out_w['u']) / r3d.m3(gr); s['V'] = Mv * jnp.asarray(out_w['v']) / r3d.m3(gr, 'm_v')
+    s['Th'] = jnp.zeros((nx, ny, nz))
+    s = R4.moist_rebalance(s, gr)
+    return s, dict(ps_r=ps_r.reshape(nx, ny), ps_g=ps_g.reshape(nx, ny), T_h=H['T'], q_h=H['q'], u_h=H['u'], v_h=H['v'],
+                   pc_g=pc_g.reshape(L, nx, ny), zs_g=zs_g.reshape(nx, ny))
