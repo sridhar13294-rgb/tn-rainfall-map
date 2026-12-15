@@ -1,1 +1,9 @@
-[]
+[
+ {
+  "slug": "tn-r5-st",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_st.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung /kaggle/working/cols.npz > /kaggle/working/st.log 2>&1; timeout 5400 python -W ignore ../../regional/r5_st.py regional /kaggle/working/cols.npz /kaggle/working/reg_oro_era5.npz /kaggle/working/st.json >> /kaggle/working/st.log 2>&1; tail -8 /kaggle/working/st.log",
+  "note": "R5 build checks ST-1/ST-2 (registered 15 Dec 21:41, exact set-up 16 Dec 00:47 IST)"
+ }
+]

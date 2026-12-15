@@ -1,0 +1,86 @@
+"""R5 build checks ST-1 / ST-2 (registered 15 Dec 21:41 IST; ST-2 measure fixed 16 Dec before the run).
+A REAL global start (adopted global set-up, lib84_cand2_sshr variant, as hind2.py: M.init with the storm relocation, build,
+DFI) -> global columns in 70-97 E x 0-25 N -> the 9 km development grid (r5_link.to_regional).
+ST-1: interior points (>= 10 from the edge): mean |T_regional - T_global| at 850 and 500 hPa <= 0.5 K (both from the
+      same columns, linear in ln p); mean |ps_regional - ps_global| <= 1 hPa where the regional terrain <= 500 m.
+ST-2: 1 h regional dynamics from that start (no physics; boundaries held at the start state through the 5-point zone;
+      dt 36 s, ns 4, Smagorinsky 0.25 + w damping; float64): the first-hour mean of the interior domain-mean
+      |d(mu)/dt| (dry surface pressure, 3.6-min differences) <= 3 hPa/h.
+usage: R3D_X64=0 python r5_st.py global LIB CFG STORM COLS_NPZ      (global start, float32 as hind2)
+       python r5_st.py regional COLS_NPZ ORO OUT                     (regional checks, float64)"""
+import sys, os, json, time, numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); MM = os.path.join(HERE, '..', 'cyclone', 'mm')
+sys.path.insert(0, HERE); sys.path.insert(0, MM); sys.path.insert(0, os.path.join(HERE, '..', 'cyclone', 'analysis'))
+STAGE = sys.argv[1]
+import jax, jax.numpy as jnp
+t0 = time.time()
+if STAGE == 'global':
+    LIB, CFG, STORM, COLS = sys.argv[2:6]
+    import mm2, ourens as O, landinit
+    import r5_link as L
+    C_ = json.load(open(CFG)); var = C_['variants'][0]
+    Z = dict(np.load(LIB)); TT = [str(t) for t in Z['times']]; V3 = [str(v) for v in Z['v3']]; V2 = [str(v) for v in Z['v2']]
+    s_ = [s for s in O.LIBL if s['name'] == STORM][0]; g = O.gen_time(s_); key = g.strftime('%Y-%m-%dT%H'); k = TT.index(key)
+    P0 = O.path_of(s_); st0 = next(((p[1], p[2], p[3]) for p in P0 if p[0] >= g), None)
+    f3 = {v: Z['f3'][k, V3.index(v)] for v in V3}; F2k = Z['f2'][k]
+    M = mm2.Model(var.get('grid', C_.get('grid', 'T170')), var.get('layers', 32), C_.get('dt_min', 20.0), var.get('set'))
+    pk = C_.get('sst_hr_pack')
+    if pk and os.path.exists(pk):                                   # as hind2.sst_hr_from_pack (F1-DNH, adopted)
+        zz = np.load(pk); kk = 's' + g.strftime('%Y%m%d%H')
+        if kk in zz.files:
+            np.savez('/kaggle/working/_sst_hr.npz', sst=zz[kk], lat=zz['lat'], lon=zz['lon']); M.S['sst_hr'] = '/kaggle/working/_sst_hr.npz'
+    storm = dict(lat=st0[0], lon=st0[1], vmax_kt=st0[2] or 25.0)
+    state, carry = M.init(f3, Z['levs'], Z['lats'], Z['lons'], F2k[V2.index('surface_pressure')], F2k[V2.index('geopotential_at_surface')] / 9.80616,
+                          F2k[V2.index('sea_surface_temperature')], F2k[V2.index('land_sea_mask')], storm=storm, when=g, **landinit.land_kwargs(F2k, V2))
+    M.build(g); state = M.dfi(state)
+    C = L.global_cols(M, state, (70.0, 97.0, 0.0, 25.0)); np.savez(COLS, **C, storm=STORM, t0=key)
+    print('global columns saved', round(time.time() - t0), flush=True); sys.exit(0)
+COLS, ORO, OUT = sys.argv[2:5]
+import r3d, r5_link as L
+C = dict(np.load(COLS)); res = dict(storm=str(C.pop('storm')), t0=str(C.pop('t0')))
+gr, mp, LON, LAT, info = L.domain(ORO)
+s, aux = L.to_regional(C, gr, LAT, LON, latv=mp['latv']); print('regional start ready', round(time.time() - t0), flush=True)
+nx, ny = gr['nx'], gr['ny']
+nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])
+inner = nd >= 10
+# ---- ST-1
+d = r3d.diag(s, gr); p = np.asarray(d['p']); T = np.asarray(d['th']) * (p / r3d.P0) ** r3d.KAP
+def at_p(F, lnp, target):                                          # per column, linear in ln p (lnp ascending required)
+    out = np.full(F.shape[:-1], np.nan)
+    for i in range(F.shape[0]):
+        for j in range(F.shape[1]):
+            out[i, j] = np.interp(np.log(target), lnp[i, j], F[i, j], left=np.nan, right=np.nan)
+    return out
+lnp_r = np.log(p[..., ::-1]); T_r = T[..., ::-1]                   # regional levels ground-first -> top-first (ascending ln p)
+Tg = np.moveaxis(aux['T_h'], 0, -1); lnp_g = np.log(np.moveaxis(aux['pc_g'], 0, -1))
+st1 = {}
+for P in (85000.0, 50000.0):
+    dT = np.abs(at_p(T_r, lnp_r, P) - at_p(Tg, lnp_g, P))
+    st1[f'dT{int(P / 100)}'] = float(np.nanmean(dT[inner])); st1[f'dT{int(P / 100)}_max'] = float(np.nanmax(dT[inner]))
+low = inner & (gr['hs'] <= 500.0)
+dps = np.abs(aux['ps_r'] - aux['ps_g'])
+st1['dps_hPa'] = float(dps[low].mean() / 100); st1['dps_hPa_max'] = float(dps[low].max() / 100)
+dz = np.abs(gr['hs'] - aux['zs_g'])                                # information: split by terrain-height difference
+st1['dps_hPa_dz<50m'] = float(dps[low & (dz < 50)].mean() / 100); st1['n_dz<50m'] = int((low & (dz < 50)).sum())
+st1['PASS'] = bool(st1['dT850'] <= 0.5 and st1['dT500'] <= 0.5 and st1['dps_hPa'] <= 1.0)
+res['ST1'] = st1; res['info'] = info; print('ST-1', json.dumps(st1), flush=True)
+json.dump(res, open(OUT, 'w'), indent=1)
+# ---- ST-2
+dt, ns = 36.0, 4
+gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
+gr = r3d.set_lbc(gr, dt)
+keys = ('mu', 'U', 'V', 'W', 'Th', 'phi', 'Qv')
+B = {kk: jnp.asarray(s[kk]) for kk in keys}
+s = r3d.refresh_slope(dict(s), gr); s.update(B0=B, B1=B, tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
+stepper = r3d.make_stepper(gr, dt, ns)
+many = jax.jit(lambda s: jax.lax.fori_loop(0, 6, lambda _, x: stepper(x), s))
+mu_prev = np.asarray(s['mu']); rates = []; ok = True
+for c in range(int(round(3600 / (6 * dt)))):
+    s = many(s); mu = np.asarray(s['mu'])
+    if not np.isfinite(mu).all(): ok = False; break
+    r = np.abs(mu - mu_prev)[inner].mean() / (6 * dt) * 3600 / 100; rates.append(round(float(r), 4)); mu_prev = mu
+st2 = dict(rates_hPa_per_h=rates, mean=float(np.mean(rates)) if rates else None, finite=ok,
+           maxw=float(jnp.max(jnp.abs(r3d.diag(s, gr)['w']))) if ok else None)
+st2['PASS'] = bool(ok and st2['mean'] <= 3.0)
+res['ST2'] = st2; res['sec'] = round(time.time() - t0); print('ST-2', json.dumps(st2), flush=True)
+json.dump(res, open(OUT, 'w'), indent=1)
