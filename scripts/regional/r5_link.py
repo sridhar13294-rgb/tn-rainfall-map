@@ -251,3 +251,45 @@ def tdfi(gr, s, dt, ns, span=3600.0, tc=3600.0):
     sm = _reverse(sb)                                               # filtered state at -span/2
     sf = _filtered_run(gr, sm, dt, ns, w)                           # filtered state at the start time
     return sf
+
+
+# ---------------------------------------------------------------- boundary data from the global run (step 5.4)
+def global_lbc(M, state, carry, hours, box=(70.0, 97.0, 0.0, 25.0), every=1):
+    """run the global model (full physics, exactly M.run's step: dynamics, surface, clouds) for `hours` and return the box
+    columns T, q, u, v [n, L, X, Y] and ps [n, X, Y] at every `every`-th global step (n = 0 is the start), float32,
+    plus lon, lat, Ak, Bk, zs and the step length (s). Spec: boundaries saved every global step (20 min)."""
+    from dinosaur import spherical_harmonic
+    hor = M.coords.horizontal
+    ix = np.where((M.lon >= box[0]) & (M.lon <= box[1]))[0]; iy = np.where((M.lat >= box[2]) & (M.lat <= box[3]))[0]
+    crop = lambda a: a[..., ix[0]:ix[-1] + 1, iy[0]:iy[-1] + 1]
+
+    def cols(st):
+        u, v = spherical_harmonic.vor_div_to_uv_nodal(hor, st.vorticity, st.divergence)
+        T = (hor.to_nodal(st.temperature_variation) + M.ref_t[:, None, None]) / M.K
+        ps = jnp.exp(hor.to_nodal(st.log_surface_pressure))[0] / M.PA
+        return dict(T=crop(T).astype(jnp.float32), q=crop(st.tracers['specific_humidity']).astype(jnp.float32),
+                    u=crop(u / M.MPS).astype(jnp.float32), v=crop(v / M.MPS).astype(jnp.float32), ps=crop(ps).astype(jnp.float32))
+
+    def one(c, _):
+        st, cr = c; M._carry = cr; st2 = M.step(st); cr2 = M.surface(st2, cr); st2, cr2 = M.cloud_apply(st2, cr2); return (st2, cr2), None
+
+    def block(c, _):
+        c, _ = jax.lax.scan(one, c, None, length=every); return c, cols(c[0])
+    nout = int(round(hours * 3600 / M.dt_s / every))
+    f = jax.jit(lambda s, c: jax.lax.scan(block, (s, c), None, length=nout))
+    carry = dict(carry, doy0=jnp.float32(M.doy0), utc0=jnp.float32(M.utc0))
+    _, traj = f(state, carry); first = jax.jit(cols)(state)
+    out = {k: np.concatenate([np.asarray(first[k])[None], np.asarray(v)], 0) for k, v in traj.items()}
+    one_ = jnp.ones((1, 1))
+    Ak = np.asarray(M.pres(0.0 * one_)[2], np.float64)[:, 0, 0]; Bk = (np.asarray(M.pres(1e5 * one_)[2], np.float64)[:, 0, 0] - Ak) / 1e5
+    out.update(lon=np.asarray(M.lon)[ix[0]:ix[-1] + 1], lat=np.asarray(M.lat)[iy[0]:iy[-1] + 1], Ak=Ak, Bk=Bk,
+               zs=np.asarray(M.zs, np.float64)[ix[0]:ix[-1] + 1, iy[0]:iy[-1] + 1], dt=float(M.dt_s * every))
+    return out
+
+
+def lbc_columns(LB, n):
+    """the n-th saved global columns of global_lbc() in the global_cols() layout (for to_regional)."""
+    C = {k: np.asarray(LB[k][n], np.float64) for k in ('T', 'q', 'u', 'v', 'ps')}
+    C['pb'] = LB['Ak'][:, None, None] + LB['Bk'][:, None, None] * C['ps'][None]
+    C.update(zs=LB['zs'], lon=LB['lon'], lat=LB['lat'], Ak=LB['Ak'], Bk=LB['Bk'])
+    return C
