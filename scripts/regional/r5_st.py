@@ -33,11 +33,20 @@ if STAGE == 'global':
     state, carry = M.init(f3, Z['levs'], Z['lats'], Z['lons'], F2k[V2.index('surface_pressure')], F2k[V2.index('geopotential_at_surface')] / 9.80616,
                           F2k[V2.index('sea_surface_temperature')], F2k[V2.index('land_sea_mask')], storm=storm, when=g, **landinit.land_kwargs(F2k, V2))
     M.build(g); state = M.dfi(state)
-    C = L.global_cols(M, state, (70.0, 97.0, 0.0, 25.0)); np.savez(COLS, **C, storm=STORM, t0=key)
+    C = L.global_cols(M, state, (70.0, 97.0, 0.0, 25.0))
+    # ST-2 5-why test (16 Dec 01:3x): the GLOBAL model's own dynamics-only surface-pressure tendency over the regional
+    # interior box (76-91 E, 6-19 N), 3 steps of M.step (no physics, as the regional ST-2 run)
+    box = (76.0, 91.0, 6.0, 19.0); st_ = state; ps_prev = L.global_cols(M, st_, box)['ps']; gten = []
+    for _ in range(3):
+        st_ = M.step(st_); ps_now = L.global_cols(M, st_, box)['ps']
+        gten.append(float(np.mean(np.abs(ps_now - ps_prev)) / M.dt_s * 3600 / 100)); ps_prev = ps_now
+    print('global |dps/dt| hPa/h per step', gten, flush=True)
+    np.savez(COLS, **C, storm=STORM, t0=key, gten=np.array(gten), gdt=M.dt_s)
     print('global columns saved', round(time.time() - t0), flush=True); sys.exit(0)
 COLS, ORO, OUT = sys.argv[2:5]
 import r3d, r5_link as L
 C = dict(np.load(COLS)); res = dict(storm=str(C.pop('storm')), t0=str(C.pop('t0')))
+if 'gten' in C: res['global_dpsdt_per_step'] = [float(x) for x in C.pop('gten')]; res['global_dt_s'] = float(C.pop('gdt'))
 gr, mp, LON, LAT, info = L.domain(ORO)
 s, aux = L.to_regional(C, gr, LAT, LON, latv=mp['latv']); print('regional start ready', round(time.time() - t0), flush=True)
 nx, ny = gr['nx'], gr['ny']
@@ -83,7 +92,7 @@ dist = np.hypot((np.arange(nx)[:, None] - ic), (np.arange(ny)[None, :] - jc)) * 
 hs_ = gr['hs']; dzt = np.abs(hs_ - aux['zs_g'])
 ZONES = dict(storm300=inner & (dist <= 300), sea_far=inner & sea & (dist > 300), land_low=inner & ~sea & (hs_ <= 500) & (dist > 300),
              land_high=inner & (hs_ > 500), terr_diff100=inner & (dzt > 100), edge10_20=(nd >= 10) & (nd < 20), interior20=nd >= 20)
-zrec = {}; maps = {}
+zrec = {}; maps = {}; r20 = []; mu_w = np.asarray(s['mu']); c_w = 0
 for c in range(int(round(3600 / (6 * dt)))):
     s = many(s); mu = np.asarray(s['mu'])
     if not np.isfinite(mu).all(): ok = False; break
@@ -92,9 +101,13 @@ for c in range(int(round(3600 / (6 * dt)))):
     for zn, zm_ in ZONES.items():                                    # ST-2 diagnosis (16 Dec 01:0x registration): where is the noise
         zrec.setdefault(zn, []).append([round(float(np.abs(rate_map)[zm_].mean()), 3), round(float(rate_map[zm_].mean()), 3)])
     if c in (2, 8, 16): maps[f'rate_{c}'] = rate_map.astype(np.float32)
+    if c == 0: mu_start = mu_prev.copy()
+    if (c + 1) % 6 == 0 or c == 16:                                   # ~20-min differences (21.6 min), for the global comparison
+        box_r = inner & (nd >= 12)
+        r20.append(round(float(np.abs(mu - mu_w)[box_r].mean() / ((c + 1 - c_w) * 6 * dt) * 3600 / 100), 4)); mu_w = mu; c_w = c + 1
     mu_prev = mu
 np.savez(OUT.replace('.json', '_maps.npz'), hs=hs_, zs_g=aux['zs_g'], land=gr['land'], **maps)
-st2 = dict(zones={k: v for k, v in zrec.items()}, zone_n={k: int(v.sum()) for k, v in ZONES.items()}, storm_ij=[int(ic), int(jc)],
+st2 = dict(r20_hPa_per_h=r20, zones={k: v for k, v in zrec.items()}, zone_n={k: int(v.sum()) for k, v in ZONES.items()}, storm_ij=[int(ic), int(jc)],
            storm_ps=float(ps0[ic, jc] / 100), rates_hPa_per_h=rates, mean=float(np.mean(rates)) if rates else None, finite=ok,
            maxw=float(jnp.max(jnp.abs(r3d.diag(s, gr)['w']))) if ok else None)
 st2['PASS'] = bool(ok and st2['mean'] <= 3.0)
