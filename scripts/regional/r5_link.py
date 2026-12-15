@@ -79,9 +79,11 @@ def global_cols(M, state, box):
     ps = jnp.exp(hor.to_nodal(state.log_surface_pressure))[0] / M.PA
     q = state.tracers['specific_humidity']
     pb = M.pres(ps)[2]
+    one = jnp.ones((1, 1))                                           # level definition pb = A + B ps (hybrid or sigma)
+    Ak = np.asarray(M.pres(0.0 * one)[2], np.float64)[:, 0, 0]; Bk = (np.asarray(M.pres(1e5 * one)[2], np.float64)[:, 0, 0] - Ak) / 1e5
     c = lambda a: np.asarray(a, np.float64)[sl]
     c2 = lambda a: np.asarray(a, np.float64)[sl[1:]]
-    return dict(T=c(T), q=c(q), u=c(u), v=c(v), ps=c2(ps), zs=c2(M.zs), pb=c(pb),
+    return dict(T=c(T), q=c(q), u=c(u), v=c(v), ps=c2(ps), zs=c2(M.zs), pb=c(pb), Ak=Ak, Bk=Bk,
                 lon=np.asarray(M.lon)[ix[0]:ix[-1] + 1], lat=np.asarray(M.lat)[iy[0]:iy[-1] + 1])
 
 
@@ -120,9 +122,7 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None):
     nx, ny, nz = gr['nx'], gr['ny'], gr['nz']; pt = gr['pt']
     L = C['T'].shape[0]
     # interface pressures of the global levels: pb = A + B ps, recovered from two columns of the box (exact for hybrid or sigma)
-    pbf = C['pb'].reshape(L + 1, -1); psf = C['ps'].reshape(-1)
-    i1, i2 = int(np.argmin(psf)), int(np.argmax(psf))
-    Bk = (pbf[:, i2] - pbf[:, i1]) / (psf[i2] - psf[i1]); Ak = pbf[:, i1] - Bk * psf[i1]
+    Ak, Bk = np.asarray(C['Ak'], float), np.asarray(C['Bk'], float)          # interfaces pb = A + B ps (top first)
     H = _hinterp(C, LAT, LON)
     N = nx * ny; f = lambda a: a.reshape(a.shape[0], N) if a.ndim == 3 else a.reshape(N)
     T, q, ps_g, zs_g = f(H['T']), f(H['q']), f(H['ps']), f(H['zs'])
@@ -165,8 +165,18 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None):
         mu = ps_r - pt - Dw[0]
     pe_d = Bw[:, None] * mu[None] + (ew - Bw)[:, None] * (r3d.P0 - pt) + pt
     pe_full = pe_d + Dw
-    ze = _interp_lnp(np.log(pe_full), lpx, zx)
-    ze[0] = hs
+    # level heights: T interpolated linearly in ln p to each regional layer (below the lowest global layer centre: the
+    # 6.5 K/km standard lapse), then integrated hydrostatically up from the regional ground with virtual temperature, as
+    # WRF real.exe. (Interpolating the global HEIGHTS linearly in ln p gave each regional layer the global layer's mean
+    # lapse: +-0.5-1.8 K level-to-level errors in the synthetic check, 15 Dec.)
+    lo_, hi_ = pe_full[:-1], pe_full[1:]
+    pm_f = (lo_ - hi_) / np.log(lo_ / hi_)
+    Tr = _interp_lnp(np.log(pm_f), lnpc, T)
+    deep = pm_f > pc_g[-1][None]
+    Tr = np.where(deep, T[-1][None] * (pm_f / pc_g[-1][None]) ** (RD * GAMMA_STD / G), Tr)
+    qr = qv / (1 + qv)
+    dze = RD * Tr * (1 + 0.608 * qr) / G * np.log(lo_ / hi_)
+    ze = np.concatenate([hs[None], hs[None] + np.cumsum(dze, axis=0)], 0)
     M_ = gr['c1'][:, None] * mu[None] + gr['c2'][:, None]
     sh = lambda a: np.moveaxis(a.reshape(a.shape[0], nx, ny), 0, -1)       # [K, N] -> [nx, ny, K]
     phi = G * sh(ze); qv3 = sh(qv); mu2 = mu.reshape(nx, ny)
