@@ -1,9 +1,1 @@
-[
- {
-  "slug": "tn-r5-st-glob",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
-  "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_st.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung /kaggle/working/cols.npz > /kaggle/working/stg.log 2>&1; timeout 5400 python -W ignore ../../regional/r5_st.py regional /kaggle/working/cols.npz /kaggle/working/reg_oro_era5.npz /kaggle/working/stg.json >> /kaggle/working/stg.log 2>&1; tail -6 /kaggle/working/stg.log",
-  "note": "R5 ST-2 global-vs-regional tendency test (registered 16 Dec 01:32 IST)"
- }
-]
+[]
