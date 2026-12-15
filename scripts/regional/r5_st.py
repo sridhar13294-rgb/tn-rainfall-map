@@ -98,6 +98,18 @@ if SEAM:
     gr['seam_wall'] = True; s = dict(s, U=jnp.asarray(s['U']).at[-1].set(0.0), V=jnp.asarray(s['V']).at[:, -1].set(0.0)); res['seam'] = True
 B = {kk: jnp.asarray(s[kk]) for kk in keys}
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B, B1=B, tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
+DFI = len(sys.argv) > 5 and sys.argv[5] == 'dfi'                  # ST-2 attempt 2 (registered 16 Dec 02:16 IST): twice-DFI start
+if DFI:
+    d0 = r3d.diag(s, gr); p0 = np.asarray(d0['p']); T0_ = np.asarray(d0['th']) * (p0 / r3d.P0) ** r3d.KAP; mu0 = np.asarray(s['mu'])
+    tq = time.time(); s = L.tdfi(gr, s, dt, ns, span=3600.0, tc=3600.0); res['dfi_sec'] = round(time.time() - tq)
+    d1 = r3d.diag(s, gr); p1 = np.asarray(d1['p']); T1_ = np.asarray(d1['th']) * (p1 / r3d.P0) ** r3d.KAP
+    ch = {}
+    for P in (85000.0, 50000.0):
+        a_ = at_p(T0_[..., ::-1], np.log(p0[..., ::-1]), P); b_ = at_p(T1_[..., ::-1], np.log(p1[..., ::-1]), P)
+        ch[f'dT{int(P / 100)}'] = float(np.nanmean(np.abs(a_ - b_)[inner]))
+    ch['dmu_hPa'] = float(np.abs(np.asarray(s['mu']) - mu0)[inner].mean() / 100)
+    _, dmuf = r3d.omega(jnp.asarray(s['U']), jnp.asarray(s['V']), gr); ch['t0_tend_after'] = float(np.abs(np.asarray(dmuf) * 36.0)[nd >= 12].mean())
+    res['dfi'] = True; res['dfi_change'] = ch; print('DFI', json.dumps(ch), flush=True)
 stepper = r3d.make_stepper(gr, dt, ns)
 many = jax.jit(lambda s: jax.lax.fori_loop(0, 6, lambda _, x: stepper(x), s))
 mu_prev = np.asarray(s['mu']); rates = []; ok = True

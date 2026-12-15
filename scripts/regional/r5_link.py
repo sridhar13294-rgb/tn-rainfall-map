@@ -200,3 +200,54 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None):
     s = R4.moist_rebalance(s, gr)
     return s, dict(ps_r=ps_r.reshape(nx, ny), ps_g=ps_g.reshape(nx, ny), T_h=H['T'], q_h=H['q'], u_h=H['u'], v_h=H['v'],
                    pc_g=pc_g.reshape(L, nx, ny), zs_g=zs_g.reshape(nx, ny))
+
+
+# ---------------------------------------------------------------- digital-filter initialisation (R5 ST-2 fix, registered 16 Dec 02:16 IST)
+PROG = ('mu', 'U', 'V', 'W', 'Th', 'phi', 'Qv')
+
+
+def lanczos_weights(N, dt, tc):
+    """2N+1 weights of a Lanczos-windowed low-pass filter (cut-off period tc s, step dt s), Lynch & Huang (1994)."""
+    n = np.arange(-N, N + 1); th = 2 * np.pi * dt / tc
+    h = np.where(n == 0, th / np.pi, np.sin(n * th) / (np.pi * np.where(n == 0, 1, n)))
+    sig = np.where(n == 0, 1.0, np.sin(n * np.pi / (N + 1)) / (n * np.pi / (N + 1) + (n == 0)))
+    w = h * sig
+    return w / w.sum()
+
+
+def _reverse(s):
+    out = dict(s)
+    for k in ('U', 'V', 'W'):
+        out[k] = -s[k]
+    for b in ('B0', 'B1'):
+        if b in s:
+            out[b] = dict(s[b], U=-s[b]['U'], V=-s[b]['V'], W=-s[b]['W'])
+    return out
+
+
+def _filtered_run(gr, s, dt, ns, w):
+    """integrate len(w)-1 steps from s, return sum_n w_n s_n over the prognostic fields (other entries from the start)."""
+    stepper = r3d.make_stepper(gr, dt, ns)
+    acc = {k: w[0] * s[k] for k in PROG if k in s}
+
+    def body(n, X):
+        st, ac = X
+        st = stepper(st)
+        wn = jnp.asarray(w)[n]
+        return st, {k: ac[k] + wn * st[k] for k in ac}
+    _, acc = jax.jit(lambda X: jax.lax.fori_loop(1, len(w), body, X))((s, acc))
+    out = dict(s); out.update(acc)
+    return out
+
+
+def tdfi(gr, s, dt, ns, span=3600.0, tc=3600.0):
+    """twice-DFI (WRF dfi_opt = 3), adiabatic: backward over `span` (time reversal: velocities and f reversed), filtered
+    to -span/2; forward over `span` from there, filtered to the start time. gr must carry no physics; boundaries as in s."""
+    N = int(round(span / dt / 2)); w = lanczos_weights(N, dt, tc)
+    grb = dict(gr)
+    if gr.get('f') is not None:
+        grb['f'] = -np.asarray(gr['f'])
+    sb = _filtered_run(grb, _reverse(s), dt, ns, w)
+    sm = _reverse(sb)                                               # filtered state at -span/2
+    sf = _filtered_run(gr, sm, dt, ns, w)                           # filtered state at the start time
+    return sf
