@@ -75,11 +75,24 @@ s = r3d.refresh_slope(dict(s), gr); s.update(B0=B, B1=B, tb=jnp.asarray(0.0), dt
 stepper = r3d.make_stepper(gr, dt, ns)
 many = jax.jit(lambda s: jax.lax.fori_loop(0, 6, lambda _, x: stepper(x), s))
 mu_prev = np.asarray(s['mu']); rates = []; ok = True
+ps0 = aux['ps_r']; sea = ~gr['land']; ic, jc = np.unravel_index(np.argmin(np.where(sea & inner, ps0, 1e9)), ps0.shape)
+dist = np.hypot((np.arange(nx)[:, None] - ic), (np.arange(ny)[None, :] - jc)) * gr['dx'] / 1000.0
+hs_ = gr['hs']; dzt = np.abs(hs_ - aux['zs_g'])
+ZONES = dict(storm300=inner & (dist <= 300), sea_far=inner & sea & (dist > 300), land_low=inner & ~sea & (hs_ <= 500) & (dist > 300),
+             land_high=inner & (hs_ > 500), terr_diff100=inner & (dzt > 100), edge10_20=(nd >= 10) & (nd < 20), interior20=nd >= 20)
+zrec = {}; maps = {}
 for c in range(int(round(3600 / (6 * dt)))):
     s = many(s); mu = np.asarray(s['mu'])
     if not np.isfinite(mu).all(): ok = False; break
-    r = np.abs(mu - mu_prev)[inner].mean() / (6 * dt) * 3600 / 100; rates.append(round(float(r), 4)); mu_prev = mu
-st2 = dict(rates_hPa_per_h=rates, mean=float(np.mean(rates)) if rates else None, finite=ok,
+    r = np.abs(mu - mu_prev)[inner].mean() / (6 * dt) * 3600 / 100; rates.append(round(float(r), 4))
+    rate_map = (mu - mu_prev) / (6 * dt) * 3600 / 100                # hPa/h, signed
+    for zn, zm_ in ZONES.items():                                    # ST-2 diagnosis (16 Dec 01:0x registration): where is the noise
+        zrec.setdefault(zn, []).append([round(float(np.abs(rate_map)[zm_].mean()), 3), round(float(rate_map[zm_].mean()), 3)])
+    if c in (2, 8, 16): maps[f'rate_{c}'] = rate_map.astype(np.float32)
+    mu_prev = mu
+np.savez(OUT.replace('.json', '_maps.npz'), hs=hs_, zs_g=aux['zs_g'], land=gr['land'], **maps)
+st2 = dict(zones={k: v for k, v in zrec.items()}, zone_n={k: int(v.sum()) for k, v in ZONES.items()}, storm_ij=[int(ic), int(jc)],
+           storm_ps=float(ps0[ic, jc] / 100), rates_hPa_per_h=rates, mean=float(np.mean(rates)) if rates else None, finite=ok,
            maxw=float(jnp.max(jnp.abs(r3d.diag(s, gr)['w']))) if ok else None)
 st2['PASS'] = bool(ok and st2['mean'] <= 3.0)
 res['ST2'] = st2; res['sec'] = round(time.time() - t0); print('ST-2', json.dumps(st2), flush=True)
