@@ -1,9 +1,1 @@
-[
- {
-  "slug": "tn-r5-st-t0",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
-  "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_st.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung /kaggle/working/cols.npz > /kaggle/working/stt.log 2>&1; timeout 5400 python -W ignore ../../regional/r5_st.py regional /kaggle/working/cols.npz /kaggle/working/reg_oro_era5.npz /kaggle/working/stt.json >> /kaggle/working/stt.log 2>&1; grep T0 /kaggle/working/stt.log; tail -3 /kaggle/working/stt.log",
-  "note": "R5 ST-2 t=0 tendency test (registered 16 Dec 02:00 IST)"
- }
-]
+[]
