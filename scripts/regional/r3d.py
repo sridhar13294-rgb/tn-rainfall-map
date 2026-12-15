@@ -934,6 +934,12 @@ def make_step(gr, dt, ns):
             out = zq(qv_update(s, s2, out, f3, dt, gr, True, dq), f3, dt)
         if 'tb' in out:
             out = dict(out, tb=out['tb'] + out['dtb'])             # boundary-time fraction advances one step
+        if 'mflux' in s and 'Qv' in s:                             # open-domain mass budget (R5, 16 Dec): dry mass carried out of the
+            nb = int(gr.get('budget_nb', 5)); Ua, Va = f3            # interior (>= nb points from the edge) by the step's mass fluxes
+            dnk = J(gr, 'dn'); ie, je = gr['nx'] - 1 - nb, gr['ny'] - 1 - nb
+            ox = jnp.sum((Ua[ie, nb:je + 1] - Ua[nb - 1, nb:je + 1]) * dnk) * gr['dy']
+            oy = jnp.sum((Va[nb:ie + 1, je] - Va[nb:ie + 1, nb - 1]) * dnk) * gr['dx']
+            out = dict(out, mflux=s['mflux'] + dt * (ox + oy))       # kg-equivalent (Pa m2): interior sum(mu area) should fall by this
         return out
     return step
 
