@@ -1,6 +1,6 @@
-tn-r5-ls
+tn-r5-ls2
 libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz
-R3D_X64=0 timeout 3600 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 6 /kaggle/working/lb6.npz > /kaggle/working/ls.log 2>&1; R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py regional /kaggle/working/lb6.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 6 /kaggle/working/ls.json >> /kaggle/working/ls.log 2>&1; grep -E 'LS-|saved' /kaggle/working/ls.log; tail -3 /kaggle/working/ls.log
+R3D_X64=0 timeout 3600 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 6 /kaggle/working/lb6.npz > /kaggle/working/ls.log 2>&1; R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py regional /kaggle/working/lb6.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 6 /kaggle/working/ls.json >> /kaggle/working/ls.log 2>&1; grep -E 'LS-|saved|Error|error' /kaggle/working/ls.log | tail -8
 NvidiaTeslaT4
 1
-#R5 build 5.6 checks LS-1/LS-2 (registered 16 Dec 03:40 IST) 2026-12-15T22:14Z
+#R5 5.6 LS-1 attempt 2 (nearest-land fill) + LS-2 (registered 16 Dec 03:55 IST) 2026-12-15T22:27Z
