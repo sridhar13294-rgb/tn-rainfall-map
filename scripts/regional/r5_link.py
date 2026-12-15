@@ -314,13 +314,25 @@ def land_from_global(G, gr, LAT, LON, T_low, bucket_m):
     """9 km land start from global carry fields G (lat, lon, land, tl, w, ts [4,X,Y] optional, sst): land fields from global
     land points, SST from global sea points; gaps: tl = 9 km lowest-level air temperature, w = 60 % bucket, SST = plain bilinear."""
     lg = np.asarray(G['land'], bool); sea_g = (~lg) & (np.asarray(G['sst']) > 0)
-    tl = masked_bilinear(G['lat'], G['lon'], G['tl'], lg, LAT, LON); tl = np.where(np.isfinite(tl), tl, T_low)
+    # gaps (9 km land with no global land point near: coasts, small islands): the NEAREST global land point's value
+    # (LS-1 attempt 2, 16 Dec 03:55: the first design filled tl with the 9 km air temperature, which can fall outside
+    # the global land range and failed LS-1)
+    GLO, GLA = np.meshgrid(np.asarray(G['lon'], float), np.asarray(G['lat'], float), indexing='ij')
+    gl_pts = np.stack([GLO[lg], GLA[lg]], 1)
+
+    def fill(R, F):
+        bad = ~np.isfinite(R)
+        if bad.any():
+            q = np.stack([LON[bad], LAT[bad]], 1)
+            dd = ((q[:, None, 0] - gl_pts[None, :, 0]) * np.cos(np.radians(q[:, None, 1]))) ** 2 + (q[:, None, 1] - gl_pts[None, :, 1]) ** 2
+            R = R.copy(); R[bad] = np.asarray(F, float)[lg][np.argmin(dd, axis=1)]
+        return R
+    tl = fill(masked_bilinear(G['lat'], G['lon'], G['tl'], lg, LAT, LON), G['tl'])
     out = dict(tl=tl)
     if G.get('w') is not None:
-        w = masked_bilinear(G['lat'], G['lon'], G['w'], lg, LAT, LON); out['w'] = np.where(np.isfinite(w), w, 0.6 * bucket_m * 1000.0)
+        out['w'] = fill(masked_bilinear(G['lat'], G['lon'], G['w'], lg, LAT, LON), G['w'])
     if G.get('ts') is not None:
-        ts = np.stack([masked_bilinear(G['lat'], G['lon'], G['ts'][i], lg, LAT, LON) for i in range(G['ts'].shape[0])])
-        out['ts'] = np.where(np.isfinite(ts), ts, tl[None])
+        out['ts'] = np.stack([fill(masked_bilinear(G['lat'], G['lon'], G['ts'][i], lg, LAT, LON), G['ts'][i]) for i in range(G['ts'].shape[0])])
     sst = masked_bilinear(G['lat'], G['lon'], G['sst'], sea_g, LAT, LON)
     plain = bilinear(G['lat'], G['lon'], np.swapaxes(np.asarray(G['sst'], float), -1, -2), LAT, LON)
     out['sst'] = np.where(np.isfinite(sst), sst, plain)

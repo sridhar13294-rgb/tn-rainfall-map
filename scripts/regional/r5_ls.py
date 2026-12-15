@@ -62,7 +62,8 @@ dt, ns, nphys = 36.0, 4, 7
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
 gr = r3d.set_lbc(gr, dt)
 B = {k: jnp.asarray(s[k]) for k in L.PROG}
-s = r3d.refresh_slope(dict(s), gr); s.update(B0=B, B1=B, tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
+B1 = {k: jnp.array(v, copy=True) for k, v in B.items()}            # separate buffers: the physics runner donates its input
+s = r3d.refresh_slope(dict(s), gr); s.update(B0=B, B1=B1, tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
 s = L.tdfi(gr, s, dt, ns)
 cfg = json.load(open(CFGR))['variants'][0]['set']
 M = r4phys.make_physics(cfg, nx, ny, nz, dt * nphys, LAT, LON, extra=dict(evap_out=1, rad_every=2, tofd=0), land=land)
