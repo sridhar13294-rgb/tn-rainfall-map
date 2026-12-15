@@ -1,6 +1,6 @@
-tn-r4b-bench10
-none
-R3D_X64=0 python3 ../../regional/r4b_bench.py 6 /kaggle/working/R4b.json 7 2 10 2 > /kaggle/working/r4b.log 2>&1; grep -E "MEM|SMI" /kaggle/working/r4b.log; tail -3 /kaggle/working/r4b.log
+tn-r5-mf3
+reg_oro_era5.npz
+timeout 10800 python3 ../../regional/r5_mfcheck.py mf3 /kaggle/working/mf3.json /kaggle/working/reg_oro_era5.npz > /kaggle/working/mf3.log 2>&1; tail -4 /kaggle/working/mf3.log
 NvidiaTeslaT4
-4
-#R4b attempt 10: both T4s, consistent layout (no recompile) 2026-12-14T04:36Z
+1
+#R5 build check MF3 (registered 15 Dec 21:41 IST), float64 on T4 2026-12-15T17:14Z
