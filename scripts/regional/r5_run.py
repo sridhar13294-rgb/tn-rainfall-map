@@ -63,7 +63,10 @@ for i in range(nint):
                              wmax=float(np.max(np.hypot(u1, v1)[inn])), rain_max=float(np.max(np.asarray(cr['rain']))),
                              budget=abs(Mn - m0 + float(s['mflux'])) / m0, dmass_raw=abs(Mn - m0) / m0, finite=ok, wall=round(time.time() - t0))
         rec.append(r); print(json.dumps(r), flush=True)
-        if int(round(r['h'])) % 6 == 0: rain_maps[f"rain_{int(round(r['h'])):03d}"] = np.asarray(cr['rain'], np.float32)
+        if int(round(r['h'])) % 6 == 0:
+            rain_maps[f"rain_{int(round(r['h'])):03d}"] = np.asarray(cr['rain'], np.float32)
+            rain_maps[f"mslp_{int(round(r['h'])):03d}"] = (ps / 100).astype(np.float32)          # hPa (R5a measure)
+            rain_maps[f"u1_{int(round(r['h'])):03d}"] = u1.astype(np.float32); rain_maps[f"v1_{int(round(r['h'])):03d}"] = v1.astype(np.float32)
         res.update(rec=rec, wiring=wiring); json.dump(res, open(OUT, 'w'), indent=1)
         if not ok: break
 np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
