@@ -23,8 +23,10 @@ def breg(n):
         cache[n] = {k: jnp.asarray(st[k]) for k in L.PROG}
         for k in [k for k in cache if k < n - 1]: del cache[k]
     return cache[n]
+NMAX = (len(LB['ps']) - 1) // USE                                  # last usable save (index in USE units)
 def B_at(t):
     n = int(np.floor(t / sdt + 1e-9)); a = t / sdt - n
+    if n >= NMAX: n, a = NMAX, 0.0                                   # past the last save (final interval): hold the last save
     if a < 1e-9: return {k: jnp.array(v, copy=True) for k, v in breg(n).items()}
     b0, b1 = breg(n), breg(n + 1); return {k: (1 - a) * b0[k] + a * b1[k] for k in b0}
 s, aux = L.to_regional(L.lbc_columns(LB, 0), gr, LAT, LON, latv=mp['latv'])
@@ -45,7 +47,8 @@ phys, cr, _ = phys1(s, cr); s = dict(s, phys=phys, mflux=jnp.asarray(0.0))
 area = gr['area']
 nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])
 inn = nd >= 5; Mi = lambda s: float(np.sum(((np.asarray(s['mu']) + gr['mub']) * area)[inn])); m0 = Mi(s)
-nint = int(round(hours * 3600 / dtp)); per_h = 3600 / dtp; rec = []; wiring = []; rain_maps = {}
+next_map = 6 * 3600.0
+nint = int(np.ceil(hours * 3600 / dtp - 1e-9)); per_h = 3600 / dtp; rec = []; wiring = []; rain_maps = {}
 for i in range(nint):
     t = i * dtp
     s = dict(s, B0=B_at(t), B1=B_at(t + dtp), tb=jnp.asarray(0.0), dtb=jnp.asarray(1.0 / nphys))
@@ -54,6 +57,14 @@ for i in range(nint):
         rel = max(float(jnp.max(jnp.abs(s['B0'][k] - ref[k])) / (jnp.max(jnp.abs(ref[k])) + 1e-30)) for k in L.PROG)
         wiring.append(dict(t_h=t / 3600, rel=rel))
     s, cr = many((s, cr), 1)
+    te = (i + 1) * dtp
+    if te >= next_map - 1e-6:                                        # maps at the first interval end at/after each 6 h (< 252 s late)
+        c = r4phys.columns(s, gr); u1m = np.asarray(c['u'][..., 0]); v1m = np.asarray(c['v'][..., 0]); Tm = np.asarray(c['T'][..., 0])
+        pm = np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2)))
+        hk = int(round(next_map / 3600)); rain_maps.update({f'rain_{hk:03d}': np.asarray(cr['rain'], np.float32), f'mslp_{hk:03d}': (pm / 100).astype(np.float32),
+                                                            f'u1_{hk:03d}': u1m.astype(np.float32), f'v1_{hk:03d}': v1m.astype(np.float32), f't_{hk:03d}': np.float32(te / 3600)})
+        np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
+        next_map += 6 * 3600.0
     if (i + 1) % round(per_h) == 0 or i == nint - 1:
         c = r4phys.columns(s, gr); u1 = np.asarray(c['u'][..., 0]); v1 = np.asarray(c['v'][..., 0])
         Tl = np.asarray(c['T'][..., 0]) if np.asarray(c['T']).shape[-1] == nz else np.asarray(r4phys.ground_first(c['T']))[..., 0]
@@ -63,10 +74,7 @@ for i in range(nint):
                              wmax=float(np.max(np.hypot(u1, v1)[inn])), rain_max=float(np.max(np.asarray(cr['rain']))),
                              budget=abs(Mn - m0 + float(s['mflux'])) / m0, dmass_raw=abs(Mn - m0) / m0, finite=ok, wall=round(time.time() - t0))
         rec.append(r); print(json.dumps(r), flush=True)
-        if int(round(r['h'])) % 6 == 0:
-            rain_maps[f"rain_{int(round(r['h'])):03d}"] = np.asarray(cr['rain'], np.float32)
-            rain_maps[f"mslp_{int(round(r['h'])):03d}"] = (ps / 100).astype(np.float32)          # hPa (R5a measure)
-            rain_maps[f"u1_{int(round(r['h'])):03d}"] = u1.astype(np.float32); rain_maps[f"v1_{int(round(r['h'])):03d}"] = v1.astype(np.float32)
+
         res.update(rec=rec, wiring=wiring); json.dump(res, open(OUT, 'w'), indent=1)
         if not ok: break
 np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
