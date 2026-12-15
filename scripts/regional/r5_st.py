@@ -42,17 +42,30 @@ if STAGE == 'global':
         st_ = M.step(st_); ps_now = L.global_cols(M, st_, box)['ps']
         gten.append(float(np.mean(np.abs(ps_now - ps_prev)) / M.dt_s * 3600 / 100)); ps_prev = ps_now
     print('global |dps/dt| hPa/h per step', gten, flush=True)
-    np.savez(COLS, **C, storm=STORM, t0=key, gten=np.array(gten), gdt=M.dt_s)
+    M._carry = carry; ps1 = L.global_cols(M, M.step(state), (70.0, 97.0, 0.0, 25.0))['ps']   # first-step change, full box
+    np.savez(COLS, **C, storm=STORM, t0=key, gten=np.array(gten), gdt=M.dt_s, gdps1=(ps1 - C['ps']) / M.dt_s * 36.0)  # hPa/h
     print('global columns saved', round(time.time() - t0), flush=True); sys.exit(0)
 COLS, ORO, OUT = sys.argv[2:5]
 import r3d, r5_link as L
 C = dict(np.load(COLS)); res = dict(storm=str(C.pop('storm')), t0=str(C.pop('t0')))
 if 'gten' in C: res['global_dpsdt_per_step'] = [float(x) for x in C.pop('gten')]; res['global_dt_s'] = float(C.pop('gdt'))
+GD = C.pop('gdps1', None)
 gr, mp, LON, LAT, info = L.domain(ORO)
 s, aux = L.to_regional(C, gr, LAT, LON, latv=mp['latv']); print('regional start ready', round(time.time() - t0), flush=True)
 nx, ny = gr['nx'], gr['ny']
 nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])
 inner = nd >= 10
+# ---- ST-2 5-why test (16 Dec 02:00): the start's own column-mass tendency on the 9 km grid vs the global first step
+if GD is not None:
+    _, dmu0 = r3d.omega(jnp.asarray(s['U']), jnp.asarray(s['V']), gr); dmu0 = np.asarray(dmu0) * 36.0           # hPa/h
+    gd = L.bilinear(C['lat'], C['lon'], np.swapaxes(GD, -1, -2), LAT, LON)
+    bx = (nd >= 12)
+    res['T0'] = dict(reg_abs=float(np.abs(dmu0)[bx].mean()), glob_abs=float(np.abs(gd)[bx].mean()),
+                     corr=float(np.corrcoef(dmu0[bx], gd[bx])[0, 1]), reg_mean=float(dmu0[bx].mean()), glob_mean=float(gd[bx].mean()),
+                     reg_sea=float(np.abs(dmu0)[bx & ~gr['land']].mean()), reg_land=float(np.abs(dmu0)[bx & gr['land']].mean()),
+                     glob_sea=float(np.abs(gd)[bx & ~gr['land']].mean()), glob_land=float(np.abs(gd)[bx & gr['land']].mean()))
+    print('T0', json.dumps(res['T0']), flush=True)
+    np.savez(OUT.replace('.json', '_t0.npz'), dmu0=dmu0.astype(np.float32), gd=gd.astype(np.float32))
 # ---- ST-1
 d = r3d.diag(s, gr); p = np.asarray(d['p']); T = np.asarray(d['th']) * (p / r3d.P0) ** r3d.KAP
 def at_p(F, lnp, target):                                          # per column, linear in ln p (lnp ascending required)
