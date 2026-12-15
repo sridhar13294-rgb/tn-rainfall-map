@@ -36,6 +36,7 @@ if STAGE == 'global':
     C = L.global_cols(M, state, (70.0, 97.0, 0.0, 25.0))
     # ST-2 5-why test (16 Dec 01:3x): the GLOBAL model's own dynamics-only surface-pressure tendency over the regional
     # interior box (76-91 E, 6-19 N), 3 steps of M.step (no physics, as the regional ST-2 run)
+    M._carry = carry                                                 # M.step reads the carry (as in M.run)
     box = (76.0, 91.0, 6.0, 19.0); st_ = state; ps_prev = L.global_cols(M, st_, box)['ps']; gten = []
     for _ in range(3):
         st_ = M.step(st_); ps_now = L.global_cols(M, st_, box)['ps']
