@@ -809,6 +809,8 @@ def acoustic(st, R, gr, dtau, nsteps, beta=BETA, smdiv=0.1, P=None, avg=False):
         Hm = w_to_m((pdx_[..., :-1] - pdx_[..., 1:]) / dnw[1:] - kw * mupp[..., None])
         Upp = Upp + dtau * (R['U'] - Mu * (al_u * (xp(pd) - pd) / dx + (xp(phm) - phm) / dx) - dphx * avx(Hm))
         Vpp = Vpp + dtau * (R['V'] - Mv * (al_v * (yp(pd) - pd) / dy + (yp(phm) - phm) / dy) - dphy * avy(Hm))
+        if gr.get('seam_wall'):                                    # R5 ST-2 test (16 Dec): no mass flux through the wrap faces
+            Upp = Upp.at[-1].set(-st['U'][-1]); Vpp = Vpp.at[:, -1].set(-st['V'][:, -1])
         divV = (Upp - xm(Upp)) / dx + (Vpp - ym(Vpp)) / dy
         if mf:
             divV = divV * m2

@@ -70,6 +70,9 @@ dt, ns = 36.0, 4
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
 gr = r3d.set_lbc(gr, dt)
 keys = ('mu', 'U', 'V', 'W', 'Th', 'phi', 'Qv')
+SEAM = len(sys.argv) > 5 and sys.argv[5] == 'seam'                # ST-2 seam test (registered 16 Dec): wrap faces closed
+if SEAM:
+    gr['seam_wall'] = True; s = dict(s, U=jnp.asarray(s['U']).at[-1].set(0.0), V=jnp.asarray(s['V']).at[:, -1].set(0.0)); res['seam'] = True
 B = {kk: jnp.asarray(s[kk]) for kk in keys}
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B, B1=B, tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
 stepper = r3d.make_stepper(gr, dt, ns)
