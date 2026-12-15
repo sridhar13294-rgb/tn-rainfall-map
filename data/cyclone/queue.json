@@ -1,9 +1,1 @@
-[
- {
-  "slug": "tn-r5-wire",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
-  "account": "1",
-  "cmd": "R3D_X64=0 timeout 3600 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 12 /kaggle/working/lb12.npz > /kaggle/working/wire.log 2>&1; R3D_X64=0 timeout 14000 python -W ignore ../../regional/r5_run.py /kaggle/working/lb12.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 12 /kaggle/working/wire.json 1 >> /kaggle/working/wire.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/wire.log; tail -4 /kaggle/working/wire.log",
-  "note": "R5 5.4 wiring check + first driven 12-h 9 km run (16 Dec 04:13 IST)"
- }
-]
+[]
