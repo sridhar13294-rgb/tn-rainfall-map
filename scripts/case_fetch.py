@@ -52,20 +52,23 @@ if START < dt.date(2023, 1, 20):                                    # ECMWF open
     log('ECMWF open data starts 2023-01-20: skipping analyses, IMD rain only'); t = dt.datetime(END.year, END.month, END.day) + dt.timedelta(days=1)
 while t.date() <= END:
     times.append(t); t += dt.timedelta(hours=12)
-A, R, grid = {}, {}, None
-for t in times:
-    f, g, p = fields(t, 0, WANT)
-    if g is not None: grid = g
-    log(t, 'analysis', p, len(f), 'fields')
-    for k, v in f.items(): A.setdefault(k, {})[t.strftime('%Y%m%d%H')] = v
-    if t.hour == 0:
-        r0, _, _ = fields(t, 0, [('tp', None)]); r24, _, _ = fields(t, 24, [('tp', None)])
-        if 'tp' in r24:
-            R[t.strftime('%Y%m%d')] = ((r24['tp'] - (r0.get('tp', 0) if r0 else 0)) * 1000).astype(np.float32)
-keys = sorted({k for v in A.values() for k in v})
-if grid is not None: np.savez_compressed(f'{OUT}/ecmwf.npz', lat=grid[0], lon=grid[1], times=np.array(keys), **{k: np.stack([A[k].get(t, np.full((len(grid[0]), len(grid[1])), np.nan, np.float32)) for t in keys]) for k in A},
-                    rain_days=np.array(sorted(R)), rain24=np.stack([R[d] for d in sorted(R)]) if R else np.zeros((0,)))
-log('saved', len(keys), 'times', sorted(A))
+try:                                                                # ECMWF part may fail (grid changes in the archive); IMD still runs
+    A, R, grid = {}, {}, None
+    for t in times:
+        f, g, p = fields(t, 0, WANT)
+        if g is not None: grid = g
+        log(t, 'analysis', p, len(f), 'fields')
+        for k, v in f.items(): A.setdefault(k, {})[t.strftime('%Y%m%d%H')] = v
+        if t.hour == 0:
+            r0, _, _ = fields(t, 0, [('tp', None)]); r24, _, _ = fields(t, 24, [('tp', None)])
+            if 'tp' in r24:
+                R[t.strftime('%Y%m%d')] = ((r24['tp'] - (r0.get('tp', 0) if r0 else 0)) * 1000).astype(np.float32)
+    keys = sorted({k for v in A.values() for k in v})
+    if grid is not None: np.savez_compressed(f'{OUT}/ecmwf.npz', lat=grid[0], lon=grid[1], times=np.array(keys), **{k: np.stack([A[k].get(t, np.full((len(grid[0]), len(grid[1])), np.nan, np.float32)) for t in keys]) for k in A},
+                        rain_days=np.array(sorted(R)), rain24=np.stack([R[d] for d in sorted(R)]) if R else np.zeros((0,)))
+    log('saved', len(keys), 'times', sorted(A))
+except Exception as e:
+    log('ECMWF analyses failed', repr(e)[:400])
 # IMD gridded rainfall (0.25 deg, daily 08:30 IST windows)
 try:
     import imdlib as imd
