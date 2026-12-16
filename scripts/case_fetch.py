@@ -48,6 +48,8 @@ def fields(t, step, want):
         return out, grid, p
     return {}, None, None
 times = []; t = dt.datetime(START.year, START.month, START.day)
+if START < dt.date(2023, 1, 20):                                    # ECMWF open data starts 20 Jan 2023: IMD rain only
+    log('ECMWF open data starts 2023-01-20: skipping analyses, IMD rain only'); t = dt.datetime(END.year, END.month, END.day) + dt.timedelta(days=1)
 while t.date() <= END:
     times.append(t); t += dt.timedelta(hours=12)
 A, R, grid = {}, {}, None
@@ -61,7 +63,7 @@ for t in times:
         if 'tp' in r24:
             R[t.strftime('%Y%m%d')] = ((r24['tp'] - (r0.get('tp', 0) if r0 else 0)) * 1000).astype(np.float32)
 keys = sorted({k for v in A.values() for k in v})
-np.savez_compressed(f'{OUT}/ecmwf.npz', lat=grid[0], lon=grid[1], times=np.array(keys), **{k: np.stack([A[k].get(t, np.full((len(grid[0]), len(grid[1])), np.nan, np.float32)) for t in keys]) for k in A},
+if grid is not None: np.savez_compressed(f'{OUT}/ecmwf.npz', lat=grid[0], lon=grid[1], times=np.array(keys), **{k: np.stack([A[k].get(t, np.full((len(grid[0]), len(grid[1])), np.nan, np.float32)) for t in keys]) for k in A},
                     rain_days=np.array(sorted(R)), rain24=np.stack([R[d] for d in sorted(R)]) if R else np.zeros((0,)))
 log('saved', len(keys), 'times', sorted(A))
 # IMD gridded rainfall (0.25 deg, daily 08:30 IST windows)
