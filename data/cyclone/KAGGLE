@@ -1,6 +1,6 @@
-tn-r5a2-use2
+tn-r5b-nivar
 libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz
-R3D_X64=0 timeout 3600 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 72 /kaggle/working/lb72.npz > /kaggle/working/r5a.log 2>&1; R3D_X64=0 timeout 25000 python -W ignore ../../regional/r5_run.py /kaggle/working/lb72.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 72 /kaggle/working/r5a_use2.json 2 >> /kaggle/working/r5a.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5a.log; tail -2 /kaggle/working/r5a.log
+R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 120 /kaggle/working/r5b_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
 NvidiaTeslaT4
 1
-#R5a attempt 2 boundary timing, use=2 (registered 16 Dec 04:35, fixes 05:16 IST) 2026-12-15T23:49Z
+#R5b Nivar 120 h (registered 15 Dec, exact set-up 16 Dec 06:02 IST) 2026-12-16T00:34Z
