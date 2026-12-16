@@ -997,8 +997,10 @@ class Model:
         ck = int(self.S.get('conv_every', 0)); csplit = ck > 1 and 'conv' in cr; dt0 = dt
         if csplit:
             CV = cr['conv']; fr_c = (jnp.round(cr['t'] / dt0).astype(jnp.int32) % ck) == ck - 1
+            st_c = (jnp.round(cr['t'] / dt0).astype(jnp.int32) % ck) == 0                           # first call of an interval: store its start state
+            T0c = jnp.where(st_c, T, CV['T0c']); q0c = jnp.where(st_c, q, CV['q0c'])
             accT = CV['accT'] + dt0 * dT; accq = CV['accq'] + dt0 * dq
-            Tn = T + accT; qn = jnp.maximum(q + accq, 0); dt = ck * dt0
+            Tn = T0c + accT; qn = jnp.maximum(q0c + accq, 0); dt = ck * dt0                          # TRG-3b: start state + BL forcing (TRG-3 counted it twice)
         else:
             dtc = max(dt, float(self.S.get('conv_dt', 0.0)))
             Tn = T + dtc * dT; qn = jnp.maximum(q + dtc * dq, 0)
@@ -1137,7 +1139,7 @@ class Model:
             cm = sel['cm'] > 0.5; reg = cm; ok = jnp.any(cm, axis=0); okmf = ok; on_dp, on_sh = sel['on_dp'], sel['on_sh']
             if getattr(self, '_cmt_M', None) is not None: self._cmt_M = sel['Mcu']
             dT = dTbl + dTc + dTs; dq = dqbl + dqc + dqs; du = du_pre + du_cmt; dv = dv_pre + dv_cmt
-            conv_cache = dict(sel, accT=jnp.where(fr_c, 0.0, accT).astype(jnp.float32), accq=jnp.where(fr_c, 0.0, accq).astype(jnp.float32))
+            conv_cache = dict(sel, accT=jnp.where(fr_c, 0.0, accT).astype(jnp.float32), accq=jnp.where(fr_c, 0.0, accq).astype(jnp.float32), T0c=T0c.astype(jnp.float32), q0c=q0c.astype(jnp.float32))
         # ---------------- large-scale condensation (adjustment) + rain re-evaporation
         Tn = T + dt * dT; qn = jnp.maximum(q + dt * dq, 0)
         qs = qsat(Tn, p)

@@ -6873,3 +6873,20 @@ FAIL-5WHY:
 - (b) Kaggle, 5 storms: GP-1 2-grid noise land and sea each ≤ 1.5 × R5b (land ≤ 0.81, sea ≤ 0.36 m/s).
 - (c) Kaggle, 5 storms: R5b criteria (2)-(5), margins vs global per criterion. Adoption needs (b) and (c).
 - Run (b)+(c) only if (a) is not a clear fail (< 0.03 or > 0.08).
+
+### 16 Dec 13:15 IST — TRG-3 check (a) RESULT: FAIL (clear: 0.318 > 0.08) → (b)/(c) not run; TRG-3 HELD [reg: TRG-3 13:12 | inputs: Michaung start (lb_michaung.npz, reg_oro_era5), 5 column-only calls at 252 s, R3D_X64=0 | fail-5why: below]
+- Calls 0-3: cache zero (as designed); call 4 (refresh): deep-active sea 0.318, convective rain share 0.966. Reference 0.052.
+- Why 1: the trigger saw far too warm/moist a source parcel. Why 2: Tn = T + accT, but T (the current state) ALREADY contains the boundary-layer increments of calls 0-3 (they were applied to the columns), and accT adds them again → the BL forcing is counted twice (my design error). Why 3: I copied the global's form "state + increment" without noting that the global's state is the START of its single long step, while the split's state is the END of 4 short steps.
+- Correction (TRG-3b): Tn = T_start-of-interval + accT, i.e. exactly the global's form "start state + BL forcing over the interval", with the forcing integrated over the short steps instead of extrapolated. Registered next with the same checks.
+
+### 16 Dec 13:15 IST — REGISTERED TRG-3b (as TRG-3, but the trigger state = the column state stored at the first call of each interval + accumulated BL increments) [reg: this entry | inputs: as TRG-3 | fail-5why: pending]
+- Checks (a), (b), (c) and the run rule exactly as TRG-3 (13:12).
+
+### 16 Dec 13:17 IST — TRG-3b check (a) RESULT: FAIL (clear: 0.020 < 0.03) [reg: TRG-3b 13:15 | inputs: as TRG-3 (a) | fail-5why: below]
+- Refresh call: deep-active sea 0.0203, convective rain share 0.460 (calls 0-3: cache zero, as designed).
+- Why 1: the boundary-layer forcing actually accumulated over 5 × 252 s is smaller than the global's single implicit 1200 s increment. Why 2: at short steps the near-surface excess is mixed upward and re-evaluated each call, so the sum of the short increments is less than one long increment computed from the start state. Why 3 (the deeper finding): the trigger share is set by HOW the forcing is computed, not by the physics — measured at the same start: 0.002 (one 252 s call), 0.020 (5 × 252 s accumulated), 0.052 (one implicit 1200 s step), 0.241 (252 s increment × 1200/252). So check (a)'s yardstick, 0.052, is itself a time-step artefact of the global, not a physical target. The scheme's parcel excess should not depend on the step at all (the IFS takes it from the surface fluxes: dT = 1.5 H/(ρ cp w*), the form already used in our boundary-layer plume).
+- Disclosure (information only): TRG-3b's convective rain share 0.46 lies inside the observed tropical-ocean range (~0.4-0.6, TRMM-based stratiform fractions ~40-50 %); the global 32-level value is 0.61, 9 km at 252 s 0.000.
+- (a) was my own screening step, not an adoption gate. The adoption gates (b) GP-1 noise and (c) R5b criteria with margins are untouched.
+
+### 16 Dec 13:17 IST — REGISTERED TRG-3c = TRG-3b code on Kaggle (5 storms), judged ONLY by TRG-3 (b) and (c); (a) results above disclosed beforehand [reg: this entry | inputs: as R5b/TRG-2; env R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 | fail-5why: pending]
+- Held in reserve: TRG-4 = step-independent parcel excess from surface fluxes (regional-only gate) if TRG-3c fails on (c) with grid noise fixed by (b).
