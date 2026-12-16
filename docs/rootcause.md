@@ -7020,3 +7020,8 @@ FAIL-5WHY:
 ### 16 Dec 23:09 IST — SA-7 Step A2 RESULT (land-masked sub-grid field): met → Step B queued [reg: SA-7 Step A2 23:08 | inputs: t_sa7.py, sa7_t0.npz / sa7_t1.npz rerun | fail-5why: n/a]
 - finite both; mu max 214 m, sea max 0.00 m; sea u/v tendency change 0.0 (≤ 1e-6); land u/v change up to 2.5e-3 m/s²; land lowest-level wind 2.905 → 2.774 m/s; sea wind unchanged (6.4447).
 - Step B (5 jobs, TRG-3c + R5_TOFD=1) queued on account 1 after SA-4b.
+
+### 17 Dec 03:41 IST — CORRECTION to the 16 Dec 23:05 entry: THREE Track A jobs ran on account 4, not one [reg: n/a operational | inputs: queue_done.json account/at fields | fail-5why: same as 23:05 entry]
+- From queue_done.json: tn-sa5b-mandous (account 4, launched 14:19 UTC = 19:49 IST; an earlier account 1 launch at 13:45 UTC was refused), tn-sa5b-michaung (account 4, 15:51 UTC = 21:21 IST), tn-sa5b-fengal (account 4, 16:56 UTC = 22:26 IST). All three collected.
+- Why I missed two: on 16 Dec I checked only the push log lines visible in the latest dispatcher log, not the full launch record. The fix (keep the account on re-queue, commit 5d91d8a6d) covers all three; no account 4 launch since.
+- Results stay usable; disclosed as run on account 4. To be told to Sridhar at the 09:39 report (silent hours now).
