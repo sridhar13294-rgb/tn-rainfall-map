@@ -48,7 +48,8 @@ for arg in sys.argv[2:]:
     rlat, rlon = Z['lat'].astype(float), Z['lon'].astype(float)
     inside = lambda la, lo: (rlat[0, 10] <= la <= rlat[0, -11]) and (rlon[10, 0] <= lo <= rlon[-11, 0])
     k_in = next((k for k, t in enumerate(times) if t in ibd and inside(ibd[t][1], ibd[t][2])), None)
-    trr = [(np.nan, np.nan)] * k_in + track([Z[f'mslp_{h:03d}'].astype(float) for h in hs[k_in:]], rlat, rlon,
+    EDGE = np.ones(rlat.shape, bool); EDGE[10:-10, 10:-10] = False   # SC-1
+    trr = [(np.nan, np.nan)] * k_in + track([np.where(EDGE, np.inf, Z[f'mslp_{h:03d}'].astype(float)) for h in hs[k_in:]], rlat, rlon,
                                             (ibd[times[k_in]][1], ibd[times[k_in]][2]))
     rows = []
     for k, h in enumerate(hs):
