@@ -6890,3 +6890,10 @@ FAIL-5WHY:
 
 ### 16 Dec 13:17 IST — REGISTERED TRG-3c = TRG-3b code on Kaggle (5 storms), judged ONLY by TRG-3 (b) and (c); (a) results above disclosed beforehand [reg: this entry | inputs: as R5b/TRG-2; env R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 | fail-5why: pending]
 - Held in reserve: TRG-4 = step-independent parcel excess from surface fluxes (regional-only gate) if TRG-3c fails on (c) with grid noise fixed by (b).
+
+### 16 Dec 15:08 IST — TRK-1 interim, Michaung only: inconclusive (1-2 m/s band) [reg: 16 Dec 13:08 TRK-1 | inputs: trk1_michaung_rain.npz (model-maps), lb_michaung.npz; scripts/regional/trk1_score.py | fail-5why: n/a (diagnostic, not a fix)]
+- Wiring check: TRK-1 hourly track = TRG-2 track, max difference 0.0 km (≤1 km required) → PASS.
+- 13 times, 24-96 h: mean |S_9km − S_glob| = 1.08 m/s (band 1-2 → inconclusive). Mean |C − S|: global 2.32, 9 km 3.70 m/s (gap 1.38, below the 1.5 H2 margin).
+- Pattern: from 54 h on, the 9 km steering runs ~1 m/s more westward and ~1 m/s weaker northward than global's; the 9 km storm moves further west (78.5E at 72 h vs global 80.2E).
+- Disclosure: my first script used a centred ±6 h motion (12 h base), not the registered 6 h displacement; corrected before this entry. That version gave |C − S| 1.74 / 2.84 (same verdict).
+- Mandous (the 555 km stall case) is still running; the joint verdict waits for it.
