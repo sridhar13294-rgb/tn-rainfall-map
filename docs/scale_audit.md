@@ -1,0 +1,37 @@
+# MEGAM-R 9 km — resolution audit of ALL physics and inputs (SA, started 16 Dec 16:36 IST)
+
+Question (Sridhar, 16 Dec 16:31/16:35): the physics was built and tuned for the 80 km global model. Which parts must change
+at 9 km — not only convection?
+
+Method: FMEA over every process the 9 km run calls (config `cand2_d10_sshr` + r5_run extras), each checked in code.
+S = severity for the 9 km goal (beat global on track, intensity, TN rain), O = how likely the 80 km setting is wrong at 9 km,
+D = how hard it is to detect with our current checks (10 = invisible). RPN = S×O×D. The scores are my judgement.
+"Code" = what our run does now, verified in mm2.py / r4phys.py / r5_run.py / config. "9 km practice" = what ECMWF (IFS at
+9 km) or other operational models do; marked (check) where I must confirm it against the source before using it.
+
+| # | Process | Code now (9 km run) | Why 80 km setting may be wrong at 9 km | 9 km practice | S | O | D | RPN |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Terrain + coastline (INPUT) | ERA5 0.25° (~28 km) height and land mask interpolated to 9 km (reg_oro_fetch.py) | the 9 km grid sees ~28 km mountains: Western/Eastern Ghats too low and smooth, coast blurred; rain on hills and landfall point depend on it | IFS 9 km uses ~1 km source data filtered to the grid | 8 | 9 | 7 | 504 |
+| 2 | Deep convection closure time | fixed tau_deep 2400 s (tau_ifs off); same as global | the grid now resolves part of the ascent; the scheme and the grid compete for the same instability | IFS: tau = cloud depth / updraft speed × (1 + 264/N), N = truncation (~1279 at 9 km) | 9 | 8 | 5 | 360 |
+| 3 | Convection grey-zone share | scheme assumes it does ALL convection (no scale-aware reduction) | at 9 km part of the cloud is resolved → double counting or the grid running away | GFS scale-aware SAS / Grell-Freitas reduce scheme mass flux with updraft area fraction (check); IFS keeps full scheme at 9 km | 8 | 6 | 6 | 288 |
+| 4 | Convection tuning (entrainment 1.75e-3, trigger, CAPE threshold) | tuned on T170, 32 levels; 9 km has 75 levels | thinner layers and resolved ascent change the parcel test and plume | IFS re-tunes per resolution cycle (check) | 7 | 6 | 6 | 252 |
+| 5 | Cloud water and cloud fraction transport | cld_prog=2 but cld_adv OFF → cloud stays in its column | at 80 km and 20 min clouds barely leave a cell; at 9 km wind moves them 1+ cells in 3-15 min → cloud, radiation and rain in the wrong place | IFS advects cloud water, ice, rain, snow, fraction | 7 | 8 | 7 | 392 |
+| 6 | Rain and snow fall | rain leaves instantly to the ground; no drift; no prognostic rain | at 9 km rain drifts ~1 cell while falling; evaporation below cloud base matters for cold pools in storms | IFS prognostic rain/snow with fall speeds | 6 | 6 | 7 | 252 |
+| 7 | Sub-grid orography drag (blocking, gravity waves, turbulent form drag) | tofd=0 and gwd off in 9 km run; global uses tofd=1 with 0.5° sub-grid stats | sub-grid height variance must be computed for 9 km cells; the 0.5° statistics would double-count resolved hills. Now OFF entirely → low-level winds over hills too fast? | IFS: sdor etc. recomputed for each grid from ~1 km data | 6 | 7 | 6 | 252 |
+| 8 | Land roughness z0 | z0_land 0.1 m (constant) | at 80 km z0 can carry some hill effect; at 9 km should be vegetation-based; affects land wind and the Nivar coastal wind spike | IFS: z0 from land cover; separate orographic part | 5 | 5 | 5 | 125 |
+| 9 | Boundary layer | K-profile, implicit, every 252 s (fixed by TRG-3c) | near 9 km the PBL scheme is still valid (big eddies ~1-2 km); main 9 km issue was the time step (GP-1) | IFS same scheme at 9 km | 5 | 3 | 4 | 60 |
+| 10 | Surface fluxes over sea (ck, charnock, cd_cap 2.4e-3, gust 1 m/s) | same as global | at 9 km winds in the eyewall are much stronger; drag cap and enthalpy coefficient control intensity (Nivar too deep, Mandous too deep) | IFS charnock + high-wind drag limit; gustiness from convective velocity (check) | 8 | 5 | 5 | 200 |
+| 11 | Cloud cover / critical RH | rhc 0.8 in the cover scheme; cld_prog=2 | critical RH stands in for sub-grid humidity spread, which shrinks as cells get smaller | IFS prognostic cloud fraction; resolution dependence of RHcrit (check) | 5 | 6 | 6 | 180 |
+| 12 | Radiation | every 2 physics calls (504 s); same scheme | fine at 9 km (3-D effects small); depends on clouds being in the right place (#5) | IFS same, called ~hourly at 9 km | 3 | 2 | 4 | 24 |
+| 13 | Land start (INPUT) | soil water and temperature from the 0.7° global run (land_from_global) | 9 km coastline/land cells get coarse soil values; affects land heating and rain over TN | IFS uses its own 9 km land analysis | 5 | 6 | 6 | 180 |
+| 14 | Sea surface temperature (INPUT) | sst_hr_storms84 (check its resolution); held fixed (B1 ocean) | storm cold wake ~50-100 km wide is resolvable at 9 km | IFS couples an ocean (B1/B2) | 6 | 5 | 6 | 180 |
+| 15 | Dynamics-physics coupling / time steps | dynamics 36 s, physics 252 s, convection 1260 s (TRG-3c) | addressed by GP-1 / TRG-3c | IFS 9 km: one 450 s step for all | 6 | 3 | 3 | 54 |
+| 16 | Convective momentum transport (cmt_mf, tau_cmt 6 h) | same as global | at 9 km resolved flow already mixes momentum; tau_cmt 6 h is an 80 km choice | IFS CMT inside the mass flux (check) | 4 | 4 | 6 | 96 |
+
+## Order of work (highest RPN first, inputs before tuning — the "check the inputs" rule)
+1. #1 terrain/coast input (504): get ~1 km terrain (GMTED2010 or SRTM-derived, public) filtered to 9 km, plus a 9 km land mask. Local check first: Ghats height and TN coastline error of the current input vs the 1 km source.
+2. #5 cloud advection (392): the switch exists (cld_adv) in the global code; check whether the 9 km dynamics can carry the extra tracers.
+3. #2/#3/#4 convection set (360/288/252): turn on tau_ifs with N set from the 9 km spacing, then the grey-zone share. Each is ONE variant per Kaggle job, judged on all R5b criteria with margins vs global.
+4. #7 sub-grid drag recomputed for 9 km cells (needs the 1 km terrain from step 1).
+5. #10 sea fluxes at high wind; #6 rain fall; #11, #13, #14, #8, #16.
+Each step is registered in docs/rootcause.md with its pass test before it runs. TRG-3c is still judged first (Gaja, Fengal tonight).

@@ -6923,3 +6923,8 @@ FAIL-5WHY:
 - (b) noise, Nivar: land 0.79, sea 0.38 m/s (R5b Nivar 0.56 / 0.39, TRG-2 4.18 / 0.85). The long-step noise is gone. Pooled gate waits for all 5.
 - (c) Nivar, 9 km vs global: track 161 vs 192 km (+16 %); MSLP 48 h 28.8 vs 9.8 hPa (−193 %), 72 h 15.7 vs 12.8 (−22 %); wind 48 h 28.7 vs 5.3 (−446 %), 72 h 4.3 vs 9.2 (+53 %); landfall 246 vs 190 km (−29 %); rain corr −0.36 vs 0.74; hit 0.1 vs 1.0.
 - Watch: the 9 km storm deepens too fast (954 hPa at 54-66 h vs best track 990-986), like R5b. Suspect: deep convection still weak at sea, so heat release goes to grid-scale ascent and runs away (R5b root cause). Not judged until all 5 storms are in.
+
+### 16 Dec 16:38 IST — SA (resolution audit of ALL physics + inputs) opened; see docs/scale_audit.md [reg: this entry | inputs: mm2.py DEFAULTS, cand2_d10_sshr.json, r5_run.py extras, reg_oro_fetch.py | fail-5why: n/a (audit)]
+- Asked by Sridhar 16:31/16:35. Found in code: 9 km terrain and coast come from ERA5 0.25° (~28 km); cloud is not advected (cld_adv off); convection closure fixed 2400 s (tau_ifs off); sub-grid orography drag off; all tuning from T170/32 levels.
+- 16 processes scored by FMEA; top: terrain input (RPN 504), cloud advection (392), convection closure (360).
+- Each fix will be registered here with its pass test before any run. TRG-3c verdict comes first.
