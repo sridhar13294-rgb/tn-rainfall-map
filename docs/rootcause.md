@@ -6866,3 +6866,10 @@ FAIL-5WHY:
 - Trigger forcing at a refresh = boundary-layer increments ACTUALLY accumulated over the last k calls (carry fields accT, accq, summed dt·dTbl), not dt_c·dTbl extrapolated (TRG-1 over-triggered ×4.6 that way). Relaxation time step for the convective tendencies = k·dt, like the global's 1200 s.
 - Global model: option off by default, python-level gate → global computation graph unchanged (bit-identical claim allowed).
 - Checks to register with it: (a) deep-active share at the Michaung start within 0.052 ± 20 % (local, columns); (b) GP-1 noise land and sea ≤ 1.5 × R5b; (c) R5b criteria on 5 storms with margins vs global.
+
+### 16 Dec 13:12 IST — REGISTERED TRG-3 (split physics: physics every 7 steps = 252 s, convection refreshed every 5 physics calls = 1260 s, held between; option conv_every=5, env R5_CONVEV=5) [reg: this entry | inputs: same as R5b/TRG-2; code mm2.py conv_every block, r4phys carry 'conv' | fail-5why: pending]
+- Global model: conv_every off by default; python-level gate → global computation graph unchanged.
+- (a) local, Michaung start, columns only (no dynamics), 5 physics calls at 252 s with the tendencies applied to the columns: deep-active share (sea) at the refresh call within 0.052 ± 20 % (0.042-0.062). Disclosure: the 0.052 reference is ONE call at 1200 s, not 5 × 252 s; a miss with a share between 0.03 and 0.08 is reported as "inconclusive (method)", not as a fail of the design.
+- (b) Kaggle, 5 storms: GP-1 2-grid noise land and sea each ≤ 1.5 × R5b (land ≤ 0.81, sea ≤ 0.36 m/s).
+- (c) Kaggle, 5 storms: R5b criteria (2)-(5), margins vs global per criterion. Adoption needs (b) and (c).
+- Run (b)+(c) only if (a) is not a clear fail (< 0.03 or > 0.08).

@@ -991,8 +991,17 @@ class Model:
         # ---------------- convection (Betts-Miller-Janjic type)
         # conv_dt (s, TRG 16 Dec): convection sees the boundary-layer forcing of a reference step max(dt, conv_dt) - the trigger was
         # time-step dependent (deep convection off at the 9 km 252-s step); 0 = off (global: dt, unchanged)
-        dtc = max(dt, float(self.S.get('conv_dt', 0.0)))
-        Tn = T + dtc * dT; qn = jnp.maximum(q + dtc * dq, 0)
+        # conv_every = k > 1 (TRG-3, 16 Dec, regional only): convection refreshed once every k physics calls and its tendencies held in
+        # the carry ('conv'), like the radiation cache; at a refresh it sees the boundary-layer increments ACTUALLY accumulated over
+        # the k calls (not extrapolated, cf. TRG-1) and relaxes over the interval k*dt. 0/1 = off (global graph unchanged).
+        ck = int(self.S.get('conv_every', 0)); csplit = ck > 1 and 'conv' in cr; dt0 = dt
+        if csplit:
+            CV = cr['conv']; fr_c = (jnp.round(cr['t'] / dt0).astype(jnp.int32) % ck) == ck - 1
+            accT = CV['accT'] + dt0 * dT; accq = CV['accq'] + dt0 * dq
+            Tn = T + accT; qn = jnp.maximum(q + accq, 0); dt = ck * dt0
+        else:
+            dtc = max(dt, float(self.S.get('conv_dt', 0.0)))
+            Tn = T + dtc * dT; qn = jnp.maximum(q + dtc * dq, 0)
         the_l = Tn * (100000.0 / p) ** KAP * jnp.exp(LV * qn / (CP * Tn))
         low = sig >= 0.87; ksrc = jnp.argmax(jnp.where(low, the_l, -1.0), axis=0)
         take = lambda X: jnp.take_along_axis(X, ksrc[None], axis=0)[0]
@@ -1117,6 +1126,18 @@ class Model:
         else:
             du = du + jnp.where(cm, relax(u, mu, S['tau_cmt'], dt), 0.0); dv = dv + jnp.where(cm, relax(v, mv, S['tau_cmt'], dt), 0.0)
         du_cmt, dv_cmt = du - du_pre, dv - dv_pre
+        conv_cache = None
+        if csplit:                                                                                   # TRG-3: refresh or reuse the held convection
+            dt = dt0
+            Mcu_ = self._cmt_M if getattr(self, '_cmt_M', None) is not None else jnp.zeros_like(dTc)
+            new = dict(dTc=dTc, dqc=dqc, dTs=dTs, dqs=dqs, du=du_cmt, dv=dv_cmt, Pmf=Pmf * jnp.ones_like(dTc), cm=cm.astype(jnp.float32),
+                       on_dp=on_dp, on_sh=on_sh, Mcu=Mcu_ * jnp.ones_like(dTc))
+            sel = {k: jnp.where(fr_c, new[k], CV[k]).astype(jnp.float32) for k in new}
+            dTc, dqc, dTs, dqs, du_cmt, dv_cmt, Pmf = (sel[k] for k in ('dTc', 'dqc', 'dTs', 'dqs', 'du', 'dv', 'Pmf'))
+            cm = sel['cm'] > 0.5; reg = cm; ok = jnp.any(cm, axis=0); okmf = ok; on_dp, on_sh = sel['on_dp'], sel['on_sh']
+            if getattr(self, '_cmt_M', None) is not None: self._cmt_M = sel['Mcu']
+            dT = dTbl + dTc + dTs; dq = dqbl + dqc + dqs; du = du_pre + du_cmt; dv = dv_pre + dv_cmt
+            conv_cache = dict(sel, accT=jnp.where(fr_c, 0.0, accT).astype(jnp.float32), accq=jnp.where(fr_c, 0.0, accq).astype(jnp.float32))
         # ---------------- large-scale condensation (adjustment) + rain re-evaporation
         Tn = T + dt * dT; qn = jnp.maximum(q + dt * dq, 0)
         qs = qsat(Tn, p)
@@ -1387,6 +1408,7 @@ class Model:
         diag['rad_app'] = rad                                                                       # the heating actually applied (relaxation above rad_top)                                   # momentum tendencies by process (m/s/s)        # heating by process (K/s), for budget diagnostics
         diag.update(q_bl=dqbl, q_deep=dqc, q_shal=dqs, q_lsc=-cond, q_evap=evap)                            # moistening by process (kg/kg/s), 850-925 moisture budget (peer 3 Nov)
         if Rr is not None: diag['rad'] = Rr
+        if conv_cache is not None: diag['conv'] = conv_cache
         if Rr is not None and 'cloud' in Rr: diag['cld'] = Rr['cloud']
         if Rr is not None and 'c_ls' in Rr: diag.update(c_ls=Rr['c_ls'], c_tow=Rr['c_tow'], c_anv=Rr['c_anv'])                                     # cloud fraction (only on fresh radiation calls)
         if h_ent is not None: diag['h_ent'] = h_ent
@@ -1603,6 +1625,7 @@ class Model:
         if 'ocean' in cr: out['ocean'] = ocn
         if 'rgo' in cr: out['rgo'] = rg
         if 'rad' in cr: out['rad'] = d['rad']
+        if 'conv' in cr and 'conv' in d: out['conv'] = d['conv']
         if 'q_adv' in cr:
             # q_adv: dynamics-only moisture tendency of the last step = total change - physics tendency (evaluated at the previous end state)
             out['q_adv'] = jnp.asarray((q - cr['q_last']) / dt - cr['dqp'], jnp.float32)

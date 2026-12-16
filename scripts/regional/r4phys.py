@@ -62,6 +62,8 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None):
     if S['rad'] == 'radcloud' and S['rad_every'] > 1:
         cr['rad'] = dict(heating=z3, sw_net_sfc=z2, lw_dn_sfc=z2, olr=z2, cover=z2)
         if S.get('ent_top', 0): cr['rad'].update(lw_cld=z3, cloud=z3)
+    if int(S.get('conv_every', 0)) > 1:                            # TRG-3 (16 Dec): held convection + accumulated boundary-layer forcing
+        cr['conv'] = dict(dTc=z3, dqc=z3, dTs=z3, dqs=z3, du=z3, dv=z3, Pmf=z3, cm=z3, on_dp=z2, on_sh=z2, Mcu=z3, accT=z3, accq=z3)
     assert not S.get('q_adv', 0) and not S.get('cld_fix', 0) and not S.get('ocean3d'), 'options not wired for the regional model yet'
     return cr
 
