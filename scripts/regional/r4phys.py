@@ -37,6 +37,8 @@ def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None, land=None):
     M.lat = np.zeros(2); M.sppt_on = False; M.gw = None; M.veg = None; M._jit = {}
     if S.get('tofd', 0) or S.get('gwd', 0):                        # SA-7 (16 Dec): sub-grid orography for TOFD at 9 km (was always off: M.gw None)
         M.gw = mm2.load_gwd(S.get('gwd_file'), M.LA, M.LO)
+        if M.gw is not None and land is not None:                  # SA-7 A2: no sub-grid orography at 9 km sea points (0.5° field bleeds 2 cells offshore)
+            M.gw = dict(M.gw, mu=M.gw['mu'] * jnp.asarray(land, jnp.float32))
     M.fcor = jnp.asarray(2 * 7.292e-5 * np.sin(np.radians(M.LA)), jnp.float32)
     M._pp = None
     M.pres = lambda ps, xp=jnp: M._pp                              # the regional column pressures, set before each call
@@ -92,15 +94,16 @@ DD_MIN = ('cnet', 'caut', 'rain')                                  # what the co
 DD_KEEP = DD_MIN + ('E', 'h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app')   # + process diagnostics (breakdown only)
 
 
-def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO, keep_dd=DD_KEEP):
+def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO, keep_dd=DD_KEEP, gw=None):
     """column() + surface_cols() on one block of columns (the Model's per-column attributes set to the block)."""
-    keep = (M.land, M.LA, M.LO, M.fcor)
-    M.land, M.LA, M.LO = land, LA, LO; M.fcor = 2 * 7.292e-5 * jnp.sin(jnp.radians(LA)); M._pp = pp
+    keep = (M.land, M.LA, M.LO, M.fcor, M.gw)
+    M.land, M.LA, M.LO = land, LA, LO; M.gw = gw if gw is not None else M.gw;   # SA-7: sub-grid orography cut to the block like land
+    M.fcor = 2 * 7.292e-5 * jnp.sin(jnp.radians(LA)); M._pp = pp
     try:
         tnd, dd = M.column(T, q, u, v, ps, cr, rad_fresh=True)
         cr2 = M.surface_cols(T, q, u, v, ps, cr, tnd, dd)
     finally:
-        M.land, M.LA, M.LO, M.fcor = keep
+        M.land, M.LA, M.LO, M.fcor, M.gw = keep
     return tnd, cr2, {k: dd[k] for k in keep_dd if k in dd}
 
 
@@ -109,13 +112,13 @@ def run_columns_loop(M, T, q, u, v, ps, pp, cr, nblock, keep_dd):
     into full-size outputs, so no stacked copy of the inputs or outputs is made (lax.map stacks both)."""
     nx, ny = ps.shape; assert nx % nblock == 0, (nx, nblock); w = nx // nblock
     land, LA, LO = jnp.asarray(M.land), jnp.asarray(M.LA, jnp.float32), jnp.asarray(M.LO, jnp.float32)
-    ins = dict(T=T, q=q, u=u, v=v, ps=ps, pp=pp, cr=cr, land=land, LA=LA, LO=LO)
+    ins = dict(T=T, q=q, u=u, v=v, ps=ps, pp=pp, cr=cr, land=land, LA=LA, LO=LO, **({'gw': M.gw} if M.gw is not None else {}))
     sp = lambda a: hasattr(a, 'shape') and a.ndim >= 2 and tuple(a.shape[-2:]) == (nx, ny)
     def cut(a, i):
         return jax.lax.dynamic_slice_in_dim(a, i * w, w, axis=a.ndim - 2) if sp(a) else a
     def one(i):
         a = jax.tree_util.tree_map(lambda x: cut(x, i), ins)
-        return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'], keep_dd)
+        return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'], keep_dd, a.get('gw'))
     shp = jax.eval_shape(one, 0)
     def full(sd):                                                   # full-size output buffer for a strip-shaped leaf
         s_ = tuple(sd.shape)
@@ -150,14 +153,14 @@ def run_columns(M, T, q, u, v, ps, pp, cr, nblock, keep_dd=DD_KEEP):
         b = a.reshape(a.shape[:-1] + (nblock, w)); return jnp.moveaxis(b, -2, 0)
     def merge(a):                                                  # [nblock, ..., nx, w] -> [..., nx, ny]
         b = jnp.moveaxis(a, 0, -2); return b.reshape(b.shape[:-2] + (ny,))
-    ins = dict(T=T, q=q, u=u, v=v, ps=ps, pp=pp, cr=cr, land=land, LA=LA, LO=LO)
+    ins = dict(T=T, q=q, u=u, v=v, ps=ps, pp=pp, cr=cr, land=land, LA=LA, LO=LO, **({'gw': M.gw} if M.gw is not None else {}))
     leaves, tdef = jax.tree_util.tree_flatten(ins)
     flags = [sp(l) for l in leaves]
     xs = [split(l) for l, f in zip(leaves, flags) if f]
     def body(xb):
         it = iter(xb); lv = [next(it) if f else l for l, f in zip(leaves, flags)]
         a = jax.tree_util.tree_unflatten(tdef, lv)
-        return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'], keep_dd)
+        return _cols(M, a['T'], a['q'], a['u'], a['v'], a['ps'], a['pp'], a['cr'], a['land'], a['LA'], a['LO'], keep_dd, a.get('gw'))
     out = jax.lax.map(body, xs)
     return jax.tree_util.tree_map(lambda a: merge(a) if (a.ndim >= 3 and a.shape[-1] == w and a.shape[-2] == nx) else a[0], out)
 

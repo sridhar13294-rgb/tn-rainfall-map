@@ -7008,3 +7008,15 @@ FAIL-5WHY:
 - Input limitation (disclosed): the sub-grid field is ERA5's 0.5° field sampled to 9 km, not recomputed from ETOPO; magnitude right, detail coarse.
 - Step A, local wiring check (Michaung start, 5 physics steps, column blocks 188), met if ALL: finite; mu max > 0 and mu ≈ 0 at sea points (max < 50 m); sea u/v tendencies unchanged within 1e-6 of tofd 0 (TOFD only over land); mean lowest-level land wind speed lower than tofd 0 after 5 steps.
 - Step B, Kaggle acc 1 (5 jobs: TRG-3c settings + R5_TOFD=1, ERA5 terrain, no cloud transport, cap unchanged, so SA-1b/4b/5b/7 stay separate). Scored with SC-2. Adopt if ALL: (1) all 5 finite, mass budget ≤ 1e-6; (2) mean TN rain corr AND heavy-rain hit ≥ paired TRG-3c (rule 10); (3) mean track and landfall not worse than paired TRG-3c beyond rule 10. Margins vs global on every R5b criterion. Queued AFTER SA-4b (SA-4 is the main suspect).
+
+### 16 Dec 23:08 IST — SA-7 Step A RESULT (local wiring check): FAIL → HELD; Step A2 registered [reg: SA-7 23:03 Step A | inputs: /tmp/claude-0/s5/t_sa7.py, sa7_t0.npz / sa7_t1.npz (Michaung start, 5 steps, blocks 188) | fail-5why: below]
+- Also found and fixed before this result: with column blocks the sub-grid field was NOT cut to the block (full 206×188 field broadcast against each strip → out of memory, and wrong columns). _cols now cuts M.gw like the land mask; graph unchanged when TOFD is off.
+- finite both → met. mu max 214 m over land → met. Hilly land (mu > 100 m, 1129 cells) lowest-level wind 2.88 → 2.19 m/s; all land 2.91 → 2.77 → met. Sea wind 6.445 → 6.445.
+- Sea mu max 77 m (limit < 50) → NOT met; sea u/v tendency max change 1.5e-4 / 2.4e-4 (limit 1e-6) → NOT met. [reg: SA-7 23:03 Step A | inputs: sa7_t0/t1.npz | fail-5why: below]
+- 5-Why: (1) sea points get drag; (2) they carry mu > 0; (3) all 77 sea points with mu > 10 m lie within 2 cells (18 km) of the 9 km coast; (4) the 0.5° ERA5 field is sampled by nearest point, so a 55 km land cell paints the coastal sea; (5) the field was not masked with the 9 km land mask (the disclosed input limitation).
+- REGISTERED Step A2 (before running): mu set to 0 where the 9 km land mask is sea (land mask passed to make_physics). Same Step A criteria unchanged. Step B goes ahead only if A2 meets all of them.
+- Verdict: Step A NOT met [reg: SA-7 23:03 | inputs: above | fail-5why: above]
+
+### 16 Dec 23:09 IST — SA-7 Step A2 RESULT (land-masked sub-grid field): met → Step B queued [reg: SA-7 Step A2 23:08 | inputs: t_sa7.py, sa7_t0.npz / sa7_t1.npz rerun | fail-5why: n/a]
+- finite both; mu max 214 m, sea max 0.00 m; sea u/v tendency change 0.0 (≤ 1e-6); land u/v change up to 2.5e-3 m/s²; land lowest-level wind 2.905 → 2.774 m/s; sea wind unchanged (6.4447).
+- Step B (5 jobs, TRG-3c + R5_TOFD=1) queued on account 1 after SA-4b.
