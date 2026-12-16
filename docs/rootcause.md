@@ -6972,3 +6972,12 @@ FAIL-5WHY:
 
 ### 16 Dec 19:17 IST — REGISTERED SA-4a (local screening: does the mass-flux cap bind at 9 km?) [reg: this entry | inputs: as SA-2a | fail-5why: pending]
 - Same column test, refresh call: (i) baseline; (ii) mf_cap 0.3 → 1.0 (cap 3.3× looser). Cap judged BINDING if conv rain share changes by ≥ 0.05 (absolute). If binding, SA-4b = a layer-independent cap (cap on mass per unit pressure, i.e. m_min scaled to the 32-level layer mass) is registered with a Kaggle 5-storm test; if not binding, the cap is cleared and audit item #3 (grey-zone share) is next.
+
+### 16 Dec 19:19 IST — SA-4a RESULT: cap BINDING (conv rain share 0.460 → 0.588 with mf_cap 1.0; +0.128 ≥ 0.05) [reg: SA-4a 19:17 | inputs: as SA-2a; t_sa2.py variant 'mf_cap 1.0' | fail-5why: n/a (screening; explains SA-2a)]
+- Deep-active share unchanged (0.0203): the trigger is unaffected; the cap limits how much a triggered column convects. This explains SA-2a (closure tau cannot act while Mb sits on the cap).
+- Plume-layer thickness (sigma, 0.15-0.95): 32 levels min 0.0215 / median 0.0309; 75 levels min 0.0089 / median 0.0132 → the cap is 2.4× tighter on 75 levels. An option for exactly this already exists (mf_capdp, 'tuned on 32 levels; 50 levels cut TN rain skill', HANDOFF) but is not set in the 9 km config.
+
+### 16 Dec 19:19 IST — REGISTERED SA-4b (Kaggle acc 1, 5 jobs: TRG-3c settings + mf_capdp = 2150 Pa) [reg: this entry | inputs: as TRG-3c; cfg variant set + mf_capdp 2150 (= thinnest 32-level plume layer, 0.0215 × 1000 hPa: restores the cap the scheme was tuned with); ERA5 terrain, no cloud transport, so SA-1b/SA-4b/SA-5b stay separate | fail-5why: pending]
+- Global model untouched (option only in the regional config file).
+- Adopt if ALL: (1) all 5 finite, mass budget ≤ 1e-6; (2) mean TN rain corr AND heavy-rain hit ≥ paired TRG-3c; (3) mean track and landfall not worse than paired TRG-3c beyond rule 10; (4) GP-1 pooled noise land ≤ 0.81, sea ≤ 0.36 (a looser cap is a stability risk). Margins vs global on every R5b criterion.
+- Disclosure: local screening value with mf_capdp 2150 will be measured after this entry, information only.
