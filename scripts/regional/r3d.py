@@ -907,6 +907,17 @@ def qv_update(s_t, s_star, s_new, flx, dt_stage, gr, last, extra=0.0):
     return dict(s_new, Qv=s_t['Qv'] + dt_stage * (flux_div(Fx, Fy, Fz, gr) + src))
 
 
+def tr_update(key, s_t, s_star, s_new, flx, dt_stage, gr, last):
+    """SA-5 (16 Dec): an extra physics-owned tracer (cloud water Qc, cloud fraction Qa; coupled = M x mixing ratio)
+    transported exactly like Qv (same fluxes, same positive-definite limiter); no physics source inside the step
+    (the physics sets the tracer at each physics call) and no boundary relaxation (the driving model has no cloud)."""
+    M_star, _, _, Mw_star = masses(s_star['mu'], gr)
+    Fx, Fy, Fz = q_fluxes(s_star[key] / M_star, flx[0], flx[1], gr, Mw_star)
+    if last:
+        Fx, Fy, Fz = pd_limit(Fx, Fy, Fz, s_t[key], dt_stage, gr)
+    return dict(s_new, **{key: s_t[key] + dt_stage * flux_div(Fx, Fy, Fz, gr)})
+
+
 def make_stepper(gr, dt, ns):
     return jax.jit(make_step(gr, dt, ns))
 
@@ -932,6 +943,11 @@ def make_step(gr, dt, ns):
             s2 = zq(qv_update(s, s1, s2, f2, dt / 2, gr, False, dq), f2, dt / 2)
             out, f3 = acoustic(s, zt(stage_R(s2, s, gr, pre), s2, dt), gr, dt / ns, ns, P=P, avg=True)
             out = zq(qv_update(s, s2, out, f3, dt, gr, True, dq), f3, dt)
+            for k_ in gr.get('xtr', ()):                           # SA-5 cloud tracers (off unless gr['xtr'] is set)
+                if k_ in s:
+                    t1 = tr_update(k_, s, s, s1, f1, dt / 3, gr, False)[k_]
+                    t2 = tr_update(k_, s, dict(s1, **{k_: t1}), s2, f2, dt / 2, gr, False)[k_]
+                    out = tr_update(k_, s, dict(s2, **{k_: t2}), out, f3, dt, gr, True)
         if 'tb' in out:
             out = dict(out, tb=out['tb'] + out['dtb'])             # boundary-time fraction advances one step
         if 'mflux' in s and 'Qv' in s:                             # open-domain mass budget (R5, 16 Dec): dry mass carried out of the

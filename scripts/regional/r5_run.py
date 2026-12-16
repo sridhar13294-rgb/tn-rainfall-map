@@ -39,12 +39,16 @@ gr = r3d.set_lbc(gr, dt)
 B0 = {k: jnp.asarray(s[k]) for k in L.PROG}
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B0, B1=B_at(0.0), tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
 s = L.tdfi(gr, s, dt, ns)                                            # boundaries held at the start during the filter
+CLDADV = os.environ.get('R5_CLDADV') == '1'                         # SA-5 (16 Dec): cloud water + fraction moved by the 9 km winds
+if CLDADV:
+    gr['xtr'] = ('Qc', 'Qa'); s = dict(s, Qc=jnp.zeros_like(s['Qv']), Qa=jnp.zeros_like(s['Qv']))
 cfg = json.load(open(CFGR))['variants'][0]['set']
 M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=int(os.environ.get('R5_RADEV', 2)), tofd=0, conv_every=int(os.environ.get('R5_CONVEV', 0))), land=gr['land'])
 cr = r4phys.make_carry(M, T_low, LI['sst'].astype(np.float32), float(LB['doy0']), float(LB['utc0']),
                        r4phys.top_first(r4phys.columns(s, gr)['T']), land_init=LI)
 many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
-phys, cr, _ = phys1(s, cr); s = dict(s, phys=phys, mflux=jnp.asarray(0.0))
+phys, cr, dd0 = phys1(s, cr); s = dict(s, phys=phys, mflux=jnp.asarray(0.0))
+if CLDADV: s = dict(s, Qc=dd0['set_Qc'], Qa=dd0['set_Qa'])
 area = gr['area']
 nint = int(np.ceil(hours * 3600 / dtp - 1e-9)); per_h = 3600 / dtp; rec = []; wiring = []; rain_maps = {}
 nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])

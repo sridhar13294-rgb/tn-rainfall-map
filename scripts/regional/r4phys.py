@@ -164,6 +164,10 @@ def physics(M, s, cr, gr, full_diag=False):
     c = columns(s, gr)
     pp = (top_first(c['pc']), top_first(c['dpl']), top_first(c['pw']))
     T, q, u, v = (top_first(c[k]) for k in ('T', 'q', 'u', 'v'))
+    cadv = 'Qc' in s and 'cql' in cr                               # SA-5: cloud carried by the dynamics -> physics starts from the moved cloud
+    if cadv:
+        Mm_ = c['d']['M']
+        cr = dict(cr, cql=top_first(jnp.maximum(s['Qc'] / Mm_, 0.0) / (1.0 + c['qv'])), cfa=top_first(jnp.clip(s['Qa'] / Mm_, 0.0, 1.0)))
     tnd, cr2, dd = run_columns(M, T, q, u, v, c['ps'], pp, cr, getattr(M, 'nblock', 1), DD_KEEP if full_diag else DD_MIN)
     dT, dq = tnd['T'], tnd['q']
     if 'cnet' in dd:                                               # the global model's cloud_apply split step, applied as a held tendency
@@ -176,6 +180,9 @@ def physics(M, s, cr, gr, full_diag=False):
         phys['U'] = phys['U'] / r3d.m3(gr); phys['V'] = phys['V'] / r3d.m3(gr, 'm_v')
     if M.S.get('phys_off'):                                        # dynamics-only check (physics carry still updated)
         phys = jax.tree_util.tree_map(jnp.zeros_like, phys)
+    if cadv:                                                       # the physics' new cloud goes back into the dynamics state
+        fq = jnp.maximum(cr2['cql'], 0.0); fa = jnp.where(fq < 1e-8, 0.0, jnp.clip(cr2['cfa'], 0.0, 1.0))
+        dd = dict(dd, set_Qc=Mm * ground_first(fq) * (1.0 + c['qv']), set_Qa=Mm * ground_first(fa))
     return phys, cr2, dd
 
 
@@ -225,7 +232,9 @@ def make_runner(gr, dt, ns, nphys, M):
         g = dict(small, **Gd); step = r3d.make_step(g, dt, ns)
         s, cr = sc
         s = jax.lax.fori_loop(0, nphys, lambda _, x: step(x), s)
-        phys, cr, _ = physics(M, s, cr, g)
+        phys, cr, dd = physics(M, s, cr, g)
+        if 'set_Qc' in dd:
+            s = dict(s, Qc=dd['set_Qc'], Qa=dd['set_Qa'])
         return (dict(s, phys=phys), cr)
     # donate the (state, carry) argument: the outputs reuse its buffers (R4b attempt 4; callers rebind s, cr)
     _many = jax.jit(lambda sc, Gd, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x, Gd), sc), static_argnums=2, donate_argnums=0)
