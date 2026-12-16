@@ -179,6 +179,7 @@ jobs:
           pip install -q netCDF4 h5netcdf
           python scripts/regional/hiro_fetch.py || true
           [ -f /tmp/cyc_out/reg_oro_etopo30s.npz ] && gh release upload era5-cases /tmp/cyc_out/reg_oro_etopo30s.npz --clobber || true
+          [ -f /tmp/cyc_out/reg_oro_etopo30s.npz ] && python scripts/regional/oro_etopo_pack.py /tmp/cyc_out/reg_oro_etopo30s.npz /tmp/cyc_out/reg_oro_etopo.npz && gh release upload era5-cases /tmp/cyc_out/reg_oro_etopo.npz --clobber || true
       - if: contains(github.event.head_commit.message, 'regoro fetch')
         run: |
           python scripts/regional/reg_oro_fetch.py || true

@@ -6933,3 +6933,14 @@ FAIL-5WHY:
 - SA-1a (local, no GPU): current 9 km terrain vs ETOPO averaged onto the same 9 km cells. Measures: (i) RMS height difference over land; (ii) Western Ghats / Nilgiris crest (max of 9 km cell heights, 10-13 N, 75-78 E) and Eastern Ghats (13-19 N, 78-84 E); (iii) share of TN + AP coastal cells whose land/sea flag disagrees.
 - Input judged a cause if ANY: RMS > 100 m, a crest low by > 300 m, coast disagreement > 10 %. Then SA-1b: build the 9 km terrain + land mask from ETOPO (cell mean; the same smoothing the dynamics already applies), one Kaggle variant on the TRG-3c setup (or the adopted one), judged on all R5b criteria with margins vs global.
 - If none: input cleared, recorded with numbers, move to audit #5 (cloud advection).
+
+### 16 Dec 16:51 IST — SA-1a RESULT: terrain/coast input IS a cause (Western Ghats crest −447 m, coast flags 17 % wrong) [reg: SA-1 entry above | inputs: reg_oro_era5.npz, reg_oro_etopo30s.npz (ETOPO 2022 30", 2281×2521, via NOAA ERDDAP noaa_wide); sa1_terrain.py | fail-5why: below]
+- Time correction: the SA-1 registration entry is stamped "16:50" without a clock check. It was written between 16:36 and 16:50, before the ETOPO file existed. Fetch attempt 1 failed (wrong ERDDAP path; 403 without a user agent); attempt 2 succeeded.
+- Same lowpass(6 dx) on both: Western Ghats crest (10-13 N, 75-78 E) 1290 m now vs 1737 m from ETOPO (−447 m > 300 → cause). Eastern Ghats 952 vs 1141 m (−188 m). True 30" peaks 2526 / 1516 m.
+- RMS over land 55 m (≤100). Coast cells (TN + AP) with the wrong land/sea flag: 17 % (>10 → cause). 100 cells sea in ERA5 but ≥50 % land in ETOPO; 21 the other way. Main east-coast line within one cell, except 10 N and 16 N (lagoons, Palk Bay, deltas).
+- 5-Why: (1) Ghats too low → (2) terrain comes from ERA5 0.25° (~28 km) interpolated, then smoothed again → (3) R5 build (15 Dec) took the global model's source for speed → (4) no 9 km terrain source was fetched → (5) the spec did not ask for an input-resolution check. Also noted: the 6 dx lowpass alone removes ~500 m (ETOPO cell mean 2238 → 1737). It is the dynamics' stability filter; not changed here.
+
+### 16 Dec 16:51 IST — REGISTERED SA-1b (Kaggle acc 1, 5 jobs: TRG-3c settings + ETOPO terrain/land) [reg: this entry | inputs: as TRG-3c but reg_oro_etopo.npz (ETOPO 30" block-mean to 1/24°, same keys as reg_oro_era5; oro_etopo_pack.py) | fail-5why: pending]
+- The only change vs TRG-3c is the terrain + land-mask file. 9 km max slope 0.024 → 0.043 (still-air R2a-real stayed stable at 0.088).
+- Adopt as the new base if ALL: (1) all 5 storms finite to the end, mass budget ≤ 1e-6; (2) mean TN rain corr AND heavy-rain hit rate ≥ paired TRG-3c; (3) mean track and landfall error not worse than paired TRG-3c beyond rule 10 (2 SE of the per-storm differences).
+- Margins vs global reported on every R5b criterion. If (2) fails while stable, fail-5why → HELD.
