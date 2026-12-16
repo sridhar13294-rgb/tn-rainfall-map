@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-sa1b-gaja",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
-  "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 162 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 162 /kaggle/working/sa1b_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "SA-1b Gaja: TRG-3c + ETOPO 30s terrain/land (registered 16 Dec 16:51 IST)"
- },
- {
   "slug": "tn-sa1b-fengal",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
   "account": "1",
