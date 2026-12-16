@@ -53,7 +53,14 @@ for arg in sys.argv[2:]:
         T, ps, zs = LB['T'][n], LB['ps'][n], LB['zs']; return ps * np.exp(G_ * zs / (RD * (T[-1] + 0.0065 * zs / 2))) / 100.0
     gF = [gm(int(round(h * 3600 / dts))) for h in hs]
     rlat, rlon = Z['lat'].astype(float), Z['lon'].astype(float); rF = [Z[f'mslp_{h:03d}'].astype(float) for h in hs]
-    trg, trr = track(gF, GLA, GLO, start), track(rF, rlat, rlon, start)
+    trg = track(gF, GLA, GLO, start)
+    # 9 km tracker starts when the best track is >= 90 km inside the 9 km domain (16 Dec 08:01: Mandous starts outside)
+    inside = lambda la, lo: (rlat[0, 10] <= la <= rlat[0, -11]) and (rlon[10, 0] <= lo <= rlon[-11, 0])
+    k_in = next((k for k, t in enumerate(times) if t in ibd and inside(ibd[t][1], ibd[t][2])), None)
+    trr = [(np.nan, np.nan, np.nan)] * len(times)
+    if k_in is not None:
+        trr = [(np.nan, np.nan, np.nan)] * k_in + track(rF[k_in:], rlat, rlon, (ibd[times[k_in]][1], ibd[times[k_in]][2]))
+        trg = [(np.nan, np.nan, np.nan) if k < k_in else c for k, c in enumerate(trg)]   # like for like
     # errors
     rows = []
     for k, (h, t) in enumerate(zip(hs, times)):
