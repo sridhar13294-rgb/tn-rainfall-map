@@ -270,7 +270,8 @@ def global_lbc(M, state, carry, hours, box=(70.0, 97.0, 0.0, 25.0), every=1):
         o = dict(T=crop(T).astype(jnp.float32), q=crop(st.tracers['specific_humidity']).astype(jnp.float32),
                  u=crop(u / M.MPS).astype(jnp.float32), v=crop(v / M.MPS).astype(jnp.float32), ps=crop(ps).astype(jnp.float32))
         if cr is not None:                                          # land / sea surface (R5 5.6 check LS-2)
-            o.update(tl=crop(cr['tl']).astype(jnp.float32), sst=crop(cr['sst']).astype(jnp.float32))
+            o.update(tl=crop(cr['tl']).astype(jnp.float32), sst=crop(cr['sst']).astype(jnp.float32),
+                     rain=crop(cr['rain']).astype(jnp.float32))                       # accumulated rain (R5b rain comparison)
         return o
 
     def one(c, _):
