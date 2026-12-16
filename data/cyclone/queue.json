@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-trk1-michaung",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
-  "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_STEER=1 R5_NPHYS=33 R5_RADEV=1 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 126 /kaggle/working/trk1_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "TRK-1 (reg 16 Dec 13:08): TRG-2 settings + output-only steering maps"
- },
- {
   "slug": "tn-trk1-mandous",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
