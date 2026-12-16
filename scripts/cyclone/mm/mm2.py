@@ -989,7 +989,10 @@ class Model:
         dT = dth * (p / ps) ** KAP
         dTbl, dqbl = dT, dq                                                                         # boundary-layer part (kept out of SPPT)
         # ---------------- convection (Betts-Miller-Janjic type)
-        Tn = T + dt * dT; qn = jnp.maximum(q + dt * dq, 0)
+        # conv_dt (s, TRG 16 Dec): convection sees the boundary-layer forcing of a reference step max(dt, conv_dt) - the trigger was
+        # time-step dependent (deep convection off at the 9 km 252-s step); 0 = off (global: dt, unchanged)
+        dtc = max(dt, float(self.S.get('conv_dt', 0.0)))
+        Tn = T + dtc * dT; qn = jnp.maximum(q + dtc * dq, 0)
         the_l = Tn * (100000.0 / p) ** KAP * jnp.exp(LV * qn / (CP * Tn))
         low = sig >= 0.87; ksrc = jnp.argmax(jnp.where(low, the_l, -1.0), axis=0)
         take = lambda X: jnp.take_along_axis(X, ksrc[None], axis=0)[0]

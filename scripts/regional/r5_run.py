@@ -14,7 +14,8 @@ LBF, ORO, CFGR, HOURS, OUT = sys.argv[1:6]; USE = int(sys.argv[6]) if len(sys.ar
 t0 = time.time()
 LB = dict(np.load(LBF)); hours = float(HOURS); res = dict(storm=str(LB['storm']), t0=str(LB['t0']), use=USE)
 gr, mp, LON, LAT, info = L.domain(ORO); nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
-dt, ns, nphys = 36.0, 4, 7; dtp = dt * nphys; sdt = float(LB['dt']) * USE      # boundary save interval used (s)
+dt, ns, nphys = 36.0, 4, int(os.environ.get('R5_NPHYS', 7));   # TRG-2 (16 Dec): R5_NPHYS=33 -> physics every 1188 s (the global step)
+dtp = dt * nphys; sdt = float(LB['dt']) * USE      # boundary save interval used (s)
 cache = {}
 def breg(n):
     """9 km state of global save n (every USE-th save), cached; drops saves no longer needed."""
@@ -39,16 +40,28 @@ B0 = {k: jnp.asarray(s[k]) for k in L.PROG}
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B0, B1=B_at(0.0), tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
 s = L.tdfi(gr, s, dt, ns)                                            # boundaries held at the start during the filter
 cfg = json.load(open(CFGR))['variants'][0]['set']
-M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=2, tofd=0), land=gr['land'])
+M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=int(os.environ.get('R5_RADEV', 2)), tofd=0), land=gr['land'])
 cr = r4phys.make_carry(M, T_low, LI['sst'].astype(np.float32), float(LB['doy0']), float(LB['utc0']),
                        r4phys.top_first(r4phys.columns(s, gr)['T']), land_init=LI)
 many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
 phys, cr, _ = phys1(s, cr); s = dict(s, phys=phys, mflux=jnp.asarray(0.0))
 area = gr['area']
+nint = int(np.ceil(hours * 3600 / dtp - 1e-9)); per_h = 3600 / dtp; rec = []; wiring = []; rain_maps = {}
 nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])
 inn = nd >= 5; Mi = lambda s: float(np.sum(((np.asarray(s['mu']) + gr['mub']) * area)[inn])); m0 = Mi(s)
 next_map = 6 * 3600.0
-nint = int(np.ceil(hours * 3600 / dtp - 1e-9)); per_h = 3600 / dtp; rec = []; wiring = []; rain_maps = {}
+DIAG = os.environ.get('R5_DIAG') == '1'                             # GZ-1 (16 Dec): heating partition maps; side call, run itself unchanged
+def diag_maps(s, cr, hk):
+    _, _, dd = r4phys.physics(M, s, cr, gr, full_diag=True)          # new carry discarded: the run does not see this call
+    c = r4phys.columns(s, gr); dp = np.asarray(r4phys.top_first(c['dpl']))
+    I = lambda x: np.sum(np.asarray(x) * dp, axis=-1 if np.asarray(x).shape[-1] == nz else 0) / r3d.G
+    out = {f'{k}_{hk:03d}': (r4phys.CP_PHYS * I(dd[k])).astype(np.float32) for k in ('h_deep', 'h_shal', 'h_lsc', 'h_evap') if k in dd}
+    if 'cnet' in dd: out[f'cnet_{hk:03d}'] = (r4phys.LV * I(dd['cnet'])).astype(np.float32)
+    if 'E' in dd: out[f'LE_{hk:03d}'] = (r4phys.LV * np.asarray(dd['E'])).astype(np.float32)
+    return out
+if DIAG:
+    c = r4phys.columns(s, gr); Tm = np.asarray(c['T'][..., 0])
+    rain_maps.update(diag_maps(s, cr, 0), mslp_000=(np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2))) / 100).astype(np.float32))
 for i in range(nint):
     t = i * dtp
     s = dict(s, B0=B_at(t), B1=B_at(t + dtp), tb=jnp.asarray(0.0), dtb=jnp.asarray(1.0 / nphys))
@@ -63,6 +76,7 @@ for i in range(nint):
         pm = np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2)))
         hk = int(round(next_map / 3600)); rain_maps.update({f'rain_{hk:03d}': np.asarray(cr['rain'], np.float32), f'mslp_{hk:03d}': (pm / 100).astype(np.float32),
                                                             f'u1_{hk:03d}': u1m.astype(np.float32), f'v1_{hk:03d}': v1m.astype(np.float32), f't_{hk:03d}': np.float32(te / 3600)})
+        if DIAG: rain_maps.update(diag_maps(s, cr, hk))
         np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
         next_map += 6 * 3600.0
     if (i + 1) % round(per_h) == 0 or i == nint - 1:
