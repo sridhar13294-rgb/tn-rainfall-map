@@ -6989,7 +6989,7 @@ FAIL-5WHY:
 
 ### 16 Dec 21:04 IST — SA-1b RESULT (5 storms, SC-2 scoring, paired vs TRG-3c): PASS (tol) on the registered rule → adopted pending the registered combined run with SA-5b [reg: SA-1b 16:51 | inputs: tn-sa1b-* json + _rain.npz, r5b/lb_*.npz, imd_rain.npz, R5S_LAND=land_ref_era5.npz; /tmp/claude-0/s5/sa1b/final_sc2.json | fail-5why: n/a]
 - (1) all 5 finite, mass budget ≤ 3.9e-8 → met.
-- (2) TN rain corr 0.07 vs TRG-3c 0.11 (diff −0.04, 2 SE 0.23 → PASS (tol) by rule 10); heavy-rain hit 0.06 vs 0.02 → met.
+- (2) TN rain corr 0.07 vs TRG-3c 0.11 (diff −0.04, 2 SE 0.23 → PASS (tol) by rule 10); heavy-rain hit 0.06 vs 0.02 → met [reg: SA-1b 16:51 (2) + rule 10 | inputs: final_sc2.json | fail-5why: n/a].
 - (3) track 216 vs 218 km (−2), landfall (Nivar, Michaung, Gaja) 176 vs 193 km (−17) → met.
 - GP-1 noise land 0.69, sea 0.25 (registered limits 0.81 / 0.36).
 - Margins vs global (all still negative): track 216 vs 150 (−44%); landfall 176 vs 166 (−6%, gate ≤150 missed); rain corr 0.07 vs 0.34 (−81%); hit 0.06 vs 0.20 (−70%); MSLP 48/72 h 12.5/11.0 vs 6.6/6.1 hPa (−89%/−82%); wind 48/72 h 14.2/9.2 vs 3.5/6.2 m/s (−301%/−49%).
