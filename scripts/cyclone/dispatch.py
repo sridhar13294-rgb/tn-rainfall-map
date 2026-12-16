@@ -62,7 +62,7 @@ while True:
         # and never while a newer launch of that slug is still fresh (fresh = any entry of that slug < 25 min old)
         dropped = set(open('data/cyclone/queue_dropped.txt').read().split()) if os.path.exists('data/cyclone/queue_dropped.txt') else set()   # 6 Nov: jobs cancelled on purpose are never re-queued
         if 'push refused' in last and not fresh and j['slug'] not in {x['slug'] for x in q} | {x['slug'] for x in back} | freshslugs | dropped:
-            back.append({k: v for k, v in j.items() if k not in ('account', 'at')}); print('re-queued (refused):', j['slug'], flush=True)
+            back.append({k: v for k, v in j.items() if k != 'at'})   # 16 Dec 23:05 fix: keep the account on re-queue (dropping it let Track A job tn-sa5b-fengal fall to account 4 while account 1 was at its weekly quota); print('re-queued (refused):', j['slug'], flush=True)
         else: keep.append(j)
     if back: q = back + q
     q = list({j['slug']: j for j in reversed(q)}.values())[::-1]                # never two queue entries of one slug                                                       # in memory only: files are written + committed at the end
