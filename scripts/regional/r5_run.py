@@ -43,7 +43,7 @@ CLDADV = os.environ.get('R5_CLDADV') == '1'                         # SA-5 (16 D
 if CLDADV:
     gr['xtr'] = ('Qc', 'Qa'); s = dict(s, Qc=jnp.zeros_like(s['Qv']), Qa=jnp.zeros_like(s['Qv']))
 cfg = json.load(open(CFGR))['variants'][0]['set']
-M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=int(os.environ.get('R5_RADEV', 2)), tofd=0, conv_every=int(os.environ.get('R5_CONVEV', 0))), land=gr['land'])
+M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=int(os.environ.get('R5_RADEV', 2)), tofd=int(os.environ.get('R5_TOFD', 0)), conv_every=int(os.environ.get('R5_CONVEV', 0))), land=gr['land'])
 cr = r4phys.make_carry(M, T_low, LI['sst'].astype(np.float32), float(LB['doy0']), float(LB['utc0']),
                        r4phys.top_first(r4phys.columns(s, gr)['T']), land_init=LI)
 many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
