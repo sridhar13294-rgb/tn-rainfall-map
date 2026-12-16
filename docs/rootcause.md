@@ -6928,3 +6928,8 @@ FAIL-5WHY:
 - Asked by Sridhar 16:31/16:35. Found in code: 9 km terrain and coast come from ERA5 0.25° (~28 km); cloud is not advected (cld_adv off); convection closure fixed 2400 s (tau_ifs off); sub-grid orography drag off; all tuning from T170/32 levels.
 - 16 processes scored by FMEA; top: terrain input (RPN 504), cloud advection (392), convection closure (360).
 - Each fix will be registered here with its pass test before any run. TRG-3c verdict comes first.
+
+### 16 Dec 16:50 IST — REGISTERED SA-1 (audit #1, terrain + coast input) [reg: this entry | inputs: reg_oro_era5.npz (current, ERA5 0.25°), reg_oro_etopo30s.npz (NOAA ETOPO 2022 30", fetched by workflow 'hiro fetch'), 9 km grid of r5_run | fail-5why: pending]
+- SA-1a (local, no GPU): current 9 km terrain vs ETOPO averaged onto the same 9 km cells. Measures: (i) RMS height difference over land; (ii) Western Ghats / Nilgiris crest (max of 9 km cell heights, 10-13 N, 75-78 E) and Eastern Ghats (13-19 N, 78-84 E); (iii) share of TN + AP coastal cells whose land/sea flag disagrees.
+- Input judged a cause if ANY: RMS > 100 m, a crest low by > 300 m, coast disagreement > 10 %. Then SA-1b: build the 9 km terrain + land mask from ETOPO (cell mean; the same smoothing the dynamics already applies), one Kaggle variant on the TRG-3c setup (or the adopted one), judged on all R5b criteria with margins vs global.
+- If none: input cleared, recorded with numbers, move to audit #5 (cloud advection).
