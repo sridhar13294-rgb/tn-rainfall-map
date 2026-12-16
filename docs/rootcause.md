@@ -6981,3 +6981,4 @@ FAIL-5WHY:
 - Global model untouched (option only in the regional config file).
 - Adopt if ALL: (1) all 5 finite, mass budget ≤ 1e-6; (2) mean TN rain corr AND heavy-rain hit ≥ paired TRG-3c; (3) mean track and landfall not worse than paired TRG-3c beyond rule 10; (4) GP-1 pooled noise land ≤ 0.81, sea ≤ 0.36 (a looser cap is a stability risk). Margins vs global on every R5b criterion.
 - Disclosure: local screening value with mf_capdp 2150 will be measured after this entry, information only.
+- 16 Dec 19:24 IST — SA-4b local screening (information only, after registration): mf_capdp 2150 → deep-active 0.0203, conv rain share 0.588 (= the mf_cap 1.0 value: the cap no longer binds at this start); finite. Adoption only by the Kaggle checks. [reg: SA-4b 19:19 | inputs: t_sa2.py variant 'mf_capdp 2150' | fail-5why: n/a]
