@@ -6892,7 +6892,7 @@ FAIL-5WHY:
 - Held in reserve: TRG-4 = step-independent parcel excess from surface fluxes (regional-only gate) if TRG-3c fails on (c) with grid noise fixed by (b).
 
 ### 16 Dec 15:08 IST — TRK-1 interim, Michaung only: inconclusive (1-2 m/s band) [reg: 16 Dec 13:08 TRK-1 | inputs: trk1_michaung_rain.npz (model-maps), lb_michaung.npz; scripts/regional/trk1_score.py | fail-5why: n/a (diagnostic, not a fix)]
-- Wiring check: TRK-1 hourly track = TRG-2 track, max difference 0.0 km (≤1 km required) → PASS.
+- Wiring check: TRK-1 hourly track = TRG-2 track, max difference 0.0 km (≤1 km required) → PASS [reg: 16 Dec 13:08 TRK-1 wiring check | inputs: trk1_michaung.json, trg2_michaung.json | fail-5why: n/a].
 - 13 times, 24-96 h: mean |S_9km − S_glob| = 1.08 m/s (band 1-2 → inconclusive). Mean |C − S|: global 2.32, 9 km 3.70 m/s (gap 1.38, below the 1.5 H2 margin).
 - Pattern: from 54 h on, the 9 km steering runs ~1 m/s more westward and ~1 m/s weaker northward than global's; the 9 km storm moves further west (78.5E at 72 h vs global 80.2E).
 - Disclosure: my first script used a centred ±6 h motion (12 h base), not the registered 6 h displacement; corrected before this entry. That version gave |C − S| 1.74 / 2.84 (same verdict).
