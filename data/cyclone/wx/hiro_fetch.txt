@@ -1,13 +1,5 @@
-GET https://oceanwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_30s.nc?z%5B(3.0):1:(22.0)%5D%5B(73.0):1:(94.0)%5D
-fail https://oceanwatch.pfeg.noaa.gov/erddap 0 <HTTPError 404: 'Not Found'>
-GET https://oceanwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_30s.nc?z%5B(3.0):1:(22.0)%5D%5B(73.0):1:(94.0)%5D
-fail https://oceanwatch.pfeg.noaa.gov/erddap 1 <HTTPError 404: 'Not Found'>
-GET https://oceanwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_30s.nc?z%5B(3.0):1:(22.0)%5D%5B(73.0):1:(94.0)%5D
-fail https://oceanwatch.pfeg.noaa.gov/erddap 2 <HTTPError 404: 'Not Found'>
-GET https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_30s.nc?z%5B(3.0):1:(22.0)%5D%5B(73.0):1:(94.0)%5D
-fail https://coastwatch.pfeg.noaa.gov/erddap 0 <HTTPError 403: ''>
-GET https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_30s.nc?z%5B(3.0):1:(22.0)%5D%5B(73.0):1:(94.0)%5D
-fail https://coastwatch.pfeg.noaa.gov/erddap 1 <HTTPError 403: ''>
-GET https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_30s.nc?z%5B(3.0):1:(22.0)%5D%5B(73.0):1:(94.0)%5D
-fail https://coastwatch.pfeg.noaa.gov/erddap 2 <HTTPError 403: ''>
-NO DATA
+GET https://oceanwatch.pfeg.noaa.gov/noaa_wide/erddap/griddap/ETOPO_2022_v1_30s.nc?z%5B(3.0):1:(22.0)%5D%5B(73.0):1:(94.0)%5D
+bytes 23046264
+vars ['z', 'latitude', 'longitude']
+res 0.008333333333339965
+saved (2281, 2521) lat 3.004166666666663 22.004166666666663 lon 73.00416666666666 94.00416666666666 zmax 2928.24462890625 sec 5
