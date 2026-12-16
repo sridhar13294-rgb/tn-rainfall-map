@@ -3534,5 +3534,21 @@
   "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 198 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 198 /kaggle/working/r5b_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "R5b Fengal 198 h (registered 15 Dec, exact set-up 16 Dec 06:02 IST)",
   "at": "2026-12-16T02:33Z"
+ },
+ {
+  "slug": "tn-trg2-nivar",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_NPHYS=33 R5_RADEV=1 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 120 /kaggle/working/trg2_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "TRG-2 Nivar 120 h: 9 km physics every 1188 s (registered 16 Dec 09:40 IST)",
+  "at": "2026-12-16T04:13Z"
+ },
+ {
+  "slug": "tn-trg2-michaung",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_NPHYS=33 R5_RADEV=1 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 126 /kaggle/working/trg2_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "TRG-2 Michaung 126 h: 9 km physics every 1188 s (registered 16 Dec 09:40 IST)",
+  "at": "2026-12-16T04:14Z"
  }
 ]
