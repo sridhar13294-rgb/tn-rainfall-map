@@ -6903,3 +6903,23 @@ FAIL-5WHY:
 - 5-Why: (1) Mandous 9 km error 555 km → (2) the 9 km track sat at 92.0E for 36-66 h → (3) the tracker took a boundary-zone low → (4) the tracker searched the whole grid, including the zone driven by the global model → (5) the start rule excluded the outer 10 cells for the START point but not for later searches (my omission, 16 Dec 08:01).
 - Fix (SC-1, scorer only, no model change): the 9 km tracker ignores the outer 10 cells (90 km) at every time, the same margin the start rule uses. Global tracker unchanged.
 - Registered checks: rescore R5b and TRG-2 (and TRG-3c, TRK-1) with SC-1; report old vs new per storm; verdicts on all R5b criteria are re-issued with margins. Non-Mandous storms are expected to change little; any storm whose track changes by >50 km is listed.
+
+### 16 Dec 15:42 IST — SC-1 RESULT: tracker defect confirmed; TRG-2 track criterion now level with global; R5b unchanged [reg: SC-1 15:40 | inputs: r5b_*/trg2_* json+maps, lb_*.npz, IMD npz; r5b_score.py with SC-1 | fail-5why: 15:40 entry]
+- R5b: no storm changes (all 5 identical) → R5b verdicts stand.
+- TRG-2: two storms changed >50 km. Mandous 555 → 79 km, Fengal 193 → 100 km; others identical.
+- TRG-2 margins re-issued (9 km vs global): track 149.3 vs 149.7 km (+0.3 %, ≤ global met, not "much better"); MSLP 48 h 5.7 vs 6.6 (+14 %), 72 h 8.1 vs 6.1 (−34 %); wind 48 h 9.5 vs 3.5 (−169 %), 72 h 17.9 vs 6.2 (−190 %); rain corr 0.22 vs 0.34 (−35 %); heavy-rain hit 0.12 vs 0.20 (−40 %).
+- Landfall: Fengal 9 km now reaches land (error 658 km); global has no Fengal landfall in its run. Same storms only (Nivar, Michaung, Gaja): 9 km 167 vs global 166 km (−1 %); gate ≤150 km missed.
+- Correction of my 13:08 entry: the "+48 %" landfall margin compared 9 km over 3 storms with global over 4 storms (global's 4th was Mandous at 798 km). Like-for-like it is −1 %. My error.
+- TRG-2 stays FAIL → HELD (wind and grid noise unchanged by SC-1).
+
+### 16 Dec 15:42 IST — TRK-1 RESULT (both storms, SC-1 tracks): inconclusive on both; no steering fault shown [reg: TRK-1 13:08 | inputs: trk1_{michaung,mandous}_rain.npz, lb_*.npz; trk1_score.py with SC-1 | fail-5why: n/a (diagnostic)]
+- Wiring: both TRK-1 runs reproduce TRG-2 hourly tracks to 0.0 km (≤1 km) → check met.
+- Michaung |S9 − Sg| 1.08 m/s, |C − S| 2.32 / 3.70; Mandous 1.99 m/s, |C − S| 2.03 / 3.02. Both in the 1-2 m/s band → inconclusive by the registered rule.
+- Disclosure: before SC-1, Mandous scored 4.58 m/s (H1) because its ring was centred on the boundary-edge low. That number was an artefact.
+- What it means: the large Mandous error that motivated TRK-1 was mostly the tracker. With SC-1 the 9 km track equals global on average (TRG-2). No evidence yet of a steering fault. The 9 km steering runs ~1-3 m/s more westward than global in mid-run; kept as a watch item for B7 (NIO tracks).
+
+### 16 Dec 15:42 IST — TRG-3c interim, Nivar only (4 storms running/queued) [reg: TRG-3c 13:17 | inputs: trg3c_nivar.json/_rain.npz, lb_nivar.npz; r5b_score.py (SC-1), gp1_noise.py | fail-5why: pending all 5]
+- Stable 120 h, budget ≤ 8.9e-9. GP-1 script reproduces the registered pooled R5b 0.54/0.24 and TRG-2 3.88/1.02 → script check met.
+- (b) noise, Nivar: land 0.79, sea 0.38 m/s (R5b Nivar 0.56 / 0.39, TRG-2 4.18 / 0.85). The long-step noise is gone. Pooled gate waits for all 5.
+- (c) Nivar, 9 km vs global: track 161 vs 192 km (+16 %); MSLP 48 h 28.8 vs 9.8 hPa (−193 %), 72 h 15.7 vs 12.8 (−22 %); wind 48 h 28.7 vs 5.3 (−446 %), 72 h 4.3 vs 9.2 (+53 %); landfall 246 vs 190 km (−29 %); rain corr −0.36 vs 0.74; hit 0.1 vs 1.0.
+- Watch: the 9 km storm deepens too fast (954 hPa at 54-66 h vs best track 990-986), like R5b. Suspect: deep convection still weak at sea, so heat release goes to grid-scale ascent and runs away (R5b root cause). Not judged until all 5 storms are in.
