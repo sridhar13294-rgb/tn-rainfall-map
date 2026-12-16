@@ -29,6 +29,7 @@ def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None, land=None):
     M = mm2.Model.__new__(mm2.Model)
     S = dict(mm2.DEFAULTS); S.update(cfg_set or {}); S.update(extra or {})
     M.S = S; M.dt_s = float(dtp); M.hyb = True
+    M.ntrunc = int(S.get('ifs_n') or 170)                         # SA-2 (16 Dec): tau_ifs N (__init__ is skipped here); 170 = the T170 tuning
     s_ = np.linspace(0.01, 0.99, nz).astype(np.float32)           # placeholders; hyb=True replaces them by pres()
     M.sig = s_; M.dsig = np.full(nz, 1.0 / nz, np.float32); M.sigb = np.linspace(0, 1, nz + 1).astype(np.float32)
     M.land = jnp.zeros((nx, ny), bool) if land is None else jnp.asarray(land, bool)   # R5 5.6: real land mask
