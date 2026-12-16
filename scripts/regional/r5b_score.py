@@ -7,7 +7,7 @@ Criteria (all required, over the five storms):
  (mean);  5 TN districts, IST landfall day: pattern correlation 9 km >= global and >= 64.5 mm hit rate 9 km > global.
 Tracker (both alike): minimum MSLP within 250 km of the previous centre; first centre within 250 km of the IBTrACS start.
 usage: python r5b_score.py OUT_JSON STORM:LB_NPZ:RUN_JSON:MAPS_NPZ[:IMD_NPZ] ..."""
-import sys, json, datetime as dt, numpy as np
+import os, sys, json, datetime as dt, numpy as np
 from scipy.interpolate import RegularGridInterpolator as RGI
 HERE = __import__('os').path.dirname(__import__('os').path.abspath(__file__)); ROOT = HERE + '/../..'
 G_, RD, KT = 9.80616, 287.04, 0.514444
@@ -83,7 +83,8 @@ for arg in sys.argv[2:]:
             st[f'w{h}_err_glob'] = abs(r['w_glob'] - r['ib'][2] * KT); st[f'w{h}_err_reg'] = abs(r['w_reg'] - r['ib'][2] * KT)
     # landfall
     lf_ib = None
-    rland = RGI((rlon[:, 0], rlat[0]), Z['land'].astype(float), bounds_error=False, fill_value=0.0)
+    LREF = np.load(os.environ['R5S_LAND'])['land'] if os.environ.get('R5S_LAND') else Z['land']   # SC-2 (16 Dec 21:04): one fixed reference coastline for every run
+    rland = RGI((rlon[:, 0], rlat[0]), LREF.astype(float), bounds_error=False, fill_value=0.0)
     landf = lambda c: rland([[c[1], c[0]]])[0] > 0.5
     for k in range(1, len(ib)):
         if ib[k][0] >= t0 and not landf(ib[k - 1][1:3]) and landf(ib[k][1:3]):

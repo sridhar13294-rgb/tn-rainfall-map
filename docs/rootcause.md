@@ -6982,3 +6982,15 @@ FAIL-5WHY:
 - Adopt if ALL: (1) all 5 finite, mass budget ≤ 1e-6; (2) mean TN rain corr AND heavy-rain hit ≥ paired TRG-3c; (3) mean track and landfall not worse than paired TRG-3c beyond rule 10; (4) GP-1 pooled noise land ≤ 0.81, sea ≤ 0.36 (a looser cap is a stability risk). Margins vs global on every R5b criterion.
 - Disclosure: local screening value with mf_capdp 2150 will be measured after this entry, information only.
 - 16 Dec 19:24 IST — SA-4b local screening (information only, after registration): mf_capdp 2150 → deep-active 0.0203, conv rain share 0.588 (= the mf_cap 1.0 value: the cap no longer binds at this start); finite. Adoption only by the Kaggle checks. [reg: SA-4b 19:19 | inputs: t_sa2.py variant 'mf_capdp 2150' | fail-5why: n/a]
+
+### 16 Dec 21:04 IST — SC-2 scorer defect: best-track landfall located with the RUN's land mask [reg: this entry | inputs: r5b_score.py lines 84-91; sa1b vs trg3c final.json | fail-5why: below]
+- Found while pairing SA-1b: the GLOBAL side changed between files although the global run is identical (Nivar global landfall 190 → 337 km, Michaung global rain corr −0.22 → 0.85). Why 1: the IBTrACS landfall (time and point) is found where the best track crosses the land mask read from the run's own map file. Why 2: SA-1b carries the ETOPO mask (189 cells differ), so the truth landfall, the IMD rain day and both models' landfall errors shift. Why 3: the scorer was written when every run had the same mask. Root cause: truth defined with a run-dependent input.
+- Fix SC-2: option R5S_LAND = one fixed reference coastline (the ERA5 9 km mask used by R5b/TRG-2/TRG-3c, land_ref_era5.npz) for all runs. Check: TRG-3c rescored with SC-2 is identical in every key (met). Disclosure: found after seeing SA-1b results; SC-2 makes SA-1b look WORSE on rain (0.17 → 0.07), not better.
+
+### 16 Dec 21:04 IST — SA-1b RESULT (5 storms, SC-2 scoring, paired vs TRG-3c): PASS (tol) on the registered rule → adopted pending the registered combined run with SA-5b [reg: SA-1b 16:51 | inputs: tn-sa1b-* json + _rain.npz, r5b/lb_*.npz, imd_rain.npz, R5S_LAND=land_ref_era5.npz; /tmp/claude-0/s5/sa1b/final_sc2.json | fail-5why: n/a]
+- (1) all 5 finite, mass budget ≤ 3.9e-8 → met.
+- (2) TN rain corr 0.07 vs TRG-3c 0.11 (diff −0.04, 2 SE 0.23 → PASS (tol) by rule 10); heavy-rain hit 0.06 vs 0.02 → met.
+- (3) track 216 vs 218 km (−2), landfall (Nivar, Michaung, Gaja) 176 vs 193 km (−17) → met.
+- GP-1 noise land 0.69, sea 0.25 (registered limits 0.81 / 0.36).
+- Margins vs global (all still negative): track 216 vs 150 (−44%); landfall 176 vs 166 (−6%, gate ≤150 missed); rain corr 0.07 vs 0.34 (−81%); hit 0.06 vs 0.20 (−70%); MSLP 48/72 h 12.5/11.0 vs 6.6/6.1 hPa (−89%/−82%); wind 48/72 h 14.2/9.2 vs 3.5/6.2 m/s (−301%/−49%).
+- Reading: every paired difference is within noise; the better terrain is a correct input but is NOT the cause of the main failure (over-deepening, rain). Michaung 9 km landfall improved 46 → 10 km.
