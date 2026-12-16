@@ -59,6 +59,11 @@ def diag_maps(s, cr, hk):
     if 'cnet' in dd: out[f'cnet_{hk:03d}'] = (r4phys.LV * I(dd['cnet'])).astype(np.float32)
     if 'E' in dd: out[f'LE_{hk:03d}'] = (r4phys.LV * np.asarray(dd['E'])).astype(np.float32)
     return out
+STEER = os.environ.get('R5_STEER') == '1'                           # TRK-1 (16 Dec): 850-200 hPa mass-weighted mean wind maps; output only
+def steer_maps(c, hk):
+    dp = np.asarray(c['dpl']); pc = np.asarray(c['pc']); w = dp * ((pc >= 2e4) & (pc <= 8.5e4))
+    m = lambda x: (np.sum(np.asarray(x) * w, -1) / np.maximum(np.sum(w, -1), 1e-9)).astype(np.float32)
+    return {f'us_{hk:03d}': m(c['u']), f'vs_{hk:03d}': m(c['v'])}
 if DIAG:
     c = r4phys.columns(s, gr); Tm = np.asarray(c['T'][..., 0])
     rain_maps.update(diag_maps(s, cr, 0), mslp_000=(np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2))) / 100).astype(np.float32))
@@ -77,6 +82,7 @@ for i in range(nint):
         hk = int(round(next_map / 3600)); rain_maps.update({f'rain_{hk:03d}': np.asarray(cr['rain'], np.float32), f'mslp_{hk:03d}': (pm / 100).astype(np.float32),
                                                             f'u1_{hk:03d}': u1m.astype(np.float32), f'v1_{hk:03d}': v1m.astype(np.float32), f't_{hk:03d}': np.float32(te / 3600)})
         if DIAG: rain_maps.update(diag_maps(s, cr, hk))
+        if STEER: rain_maps.update(steer_maps(c, hk))
         np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
         next_map += 6 * 3600.0
     if (i + 1) % round(per_h) == 0 or i == nint - 1:

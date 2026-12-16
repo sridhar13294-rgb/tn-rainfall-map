@@ -6603,7 +6603,7 @@ running as a separate test) is NOT adopted on its own result unless this check p
 - 8 Dec 11:30 IST — D4 result: ERA5 sampled to the 0.70 deg model grid and back differs from ERA5 by 0.084 K, while the model start differs by 0.194 K (same mask). Prediction NOT met: model resolution explains only about a third. Input check: the model's start SST comes from libm_wx2020L2_fields.npz, whose grid is 1.5 deg (lats/lons step 1.5), not ERA5 0.25 deg. [reg: 11:15 D4 entry | inputs: sst_truth.npz d0, s22_O_sst.npz d0, fields grid | fail-5why: D4 not met -> 1.5 deg input checked in D5]
   REGISTERED BEFORE RESULT: D5 input resolution: ERA5 d0 block-averaged to 1.5 deg, then to the model grid, then back. Prediction if the 1.5 deg input is the cause: RMSE vs ERA5 ~0.18-0.22 K, matching the model start (0.19 K).
 - 8 Dec 11:40 IST — D5 result: ERA5 averaged to 1.5 deg then put on the model grid differs from ERA5 by 0.184 K; the model start differs by 0.255 K (same mask). The 1.5 deg input is the largest single part (about half the start-error variance); model grid 0.08 K; rest unexplained. Note: O and K have the SAME day-0 SST error, so the HYCOM surface temperature is not in the day-0 SST output (HYCOM replaces the ocean column; the coupled SST takes it over from step 1) - to check.
-- 8 Dec 11:40 IST — S2-2 VERDICT: FAIL (18/18 starts; also fails with rule 10, all four means > 0). day 5 O-P +0.057 +- 0.016 K, O-K +0.009 +- 0.005; day 10 O-P +0.033 +- 0.018, O-K +0.002 +- 0.006. Adoption (needs S2-2..S2-5) is BLOCKED; S2-5 HELD until S2-2 is re-run after fixes. rgo + HYCOM is HELD, not rejected.
+- 8 Dec 11:40 IST — S2-2 VERDICT: FAIL (18/18 starts; also fails with rule 10, all four means > 0). day 5 O-P +0.057 +- 0.016 K, O-K +0.009 +- 0.005; day 10 O-P +0.033 +- 0.018, O-K +0.002 +- 0.006. Adoption (needs S2-2..S2-5) is BLOCKED; S2-5 HELD until S2-2 is re-run after fixes. rgo + HYCOM is HELD (not dropped).
   Fail-5why: (1) O is 0.06 K worse than persistence at day 5. (2) Two parts shared by O and K: a start error of 0.26 K (removing it halves the day-5 gap, D1) and a common cold drift of -0.08 to -0.10 K by day 10 (D2). (3) Start error: the start SST is read from the 1.5 deg fields file, not 0.25 deg ERA5 (D5: 0.18 of 0.26 K); model grid adds 0.08 K. (4) Drift: K cools almost as much as O, so it is the atmosphere's surface heat flux, not rgo mixing. (5) rgo adds nothing over columns at 10 days (O'-K' +0.001 at day 10).
   Next tests (to register in full before running): F1 start SST from 0.25 deg ERA5 instead of the 1.5 deg field; F2 Bay/Arabian Sea net surface heat flux vs ERA5 fluxes over the 18 runs to find the cooling term.
   [reg: 7 Dec 21:55 S2-2 entry + 11:05 D1-D3 + 11:15 D4 + 11:30 D5 | inputs: s22_O_sst.npz, s22_K_sst.npz, sst_truth.npz (ERA5 0.5 deg), libm_wx2020L2_fields.npz grid 1.5 deg | fail-5why: 1.5 deg start SST + shared atmospheric cold drift; rgo no gain over columns]
@@ -6825,3 +6825,32 @@ running as a separate test) is NOT adopted on its own result unless this check p
 - Nivar: track 148 km (R5b 159; global 192); MSLP err 48/72 h 14.0/9.9 hPa (R5b 36.9/9.5; global 9.8/12.8); wind err 48/72 h 23.8/59.2 m/s (global 5.3/9.2); landfall 154 km (R5b 229; global 190); rain corr 0.17 (R5b -0.27; global 0.74); heavy hit 0.6 (global 1.0).
 - Michaung: track 275 km (R5b 332; global 201); MSLP err 5.0/7.3 (global 7.1/7.9); wind err 1.9/5.9 (global 0.6/6.2); landfall 57 km (global 83); rain corr -0.22 (global -0.22); no heavy-rain districts observed.
 - Observation (new failure mode, to analyse with the final verdict): Nivar 9 km lowest-level wind jumps to 82-90 m/s at hours 71-73, at ONE coastal land point (11.3N 79.6E, p99.9 = 44 m/s); R5b had no such spike (max 40). Signature of a grid-point storm at landfall. Nivar w72 error 59 m/s is this spike. Also: domain-wide MSLP minimum sits on the south edge (5.0N) for hours 6-24 — boundary artefact; the tracker is not affected (250 km search from IBTrACS start).
+
+### 16 Dec 13:08 IST — TRG-2 RESULT: FAIL → HELD [reg: TRG-2 16 Dec 09:40 (R5b criteria, 5 storms) | inputs: trg2_*.json/_rain.npz (model-maps assets 888766315, 888763854, 888980029, 888978799, 889268718), R5b lb_*.npz, IMD imd_rain.npz; global columns identical to R5b | fail-5why: below]
+Margins, 9 km vs global 80 km (negative = 9 km worse). R5b value in brackets.
+| Criterion | 9 km | Global | Margin | Verdict |
+|---|---|---|---|---|
+| (1) stable 120 h, mass budget | finite, ≤2.5e-8 | — | — | PASS (Q2); water budget not built |
+| (2) track 24-72 h | 263 km [202] | 150 | −75% | FAIL |
+| (3) MSLP err 48 / 72 h | 5.6 / 5.2 hPa [13.3/10.0] | 6.6 / 6.1 | +15% / +15% | pass part |
+| (3) wind err 48 / 72 h | 7.7 / 15.4 m/s [13.9/8.7] | 3.5 / 6.2 | −120% / −148% | FAIL |
+| (4) landfall (3 storms) | 167 km [183] | 324 | +48%, but gate 150 km | FAIL |
+| (5) rain pattern corr | 0.22 [0.07] | 0.34 | −35% | FAIL |
+| (5) heavy-rain hit rate | 0.12 [0.06] | 0.20 | −40% | FAIL |
+Per storm track (9 km / global): Nivar 148/192, Michaung 275/201, Mandous 555/48, Gaja 144/101, Fengal 193/206. Rain corr: Nivar 0.17/0.74, Michaung −0.22/−0.22, Mandous 0.73/0.68, Gaja 0.62/0.43, Fengal −0.19/0.08.
+FAIL-5WHY:
+- Why 1: track mean is driven by Mandous (555 km). The 9 km Mandous vortex deepens to 969 hPa and stays at 83.8-84.1E for hours 72-107 (stalls); the real storm and the global one move west to the coast.
+- Why 2 (suspected, not shown): wrong steering in the 9 km run, or a deeper/larger vortex drifting differently in the same steering. Cannot tell apart from the saved maps (lowest level only). → TRK-1.
+- Why 1b: wind 72 h error is set by Nivar 59 m/s: a 2-grid-length row pattern over land at landfall (rows 77-90 / 7-19 / 49 m/s alternating; MSLP and rain smooth there). R5b (physics every 252 s) had no such pattern. Suspected: the surface-drag / boundary-layer tendency is computed once and held for 1188 s; over land with strong winds the drag time scale (~1 min) is far shorter than 1188 s → overshoot noise. → GP-1.
+- Why 3 (design): one physics step serves both slow convection (wants ~20 min) and fast surface drag (wants short). TRG-2 helped convection-driven parts (MSLP, rain, landfall improved vs R5b) but broke the fast parts. HELD (not dropped).
+
+### 16 Dec 13:08 IST — REGISTERED GP-1 (local, existing data) [reg: this entry | inputs: R5b and TRG-2 u1/v1 maps, all 5 storms, 6-hourly | fail-5why: pending]
+- Metric: 2-grid noise N = mean |w − 9-point mean of w| over points with w > 20 m/s (w = lowest-level wind), separately land and sea, all maps.
+- Hypothesis H-GP (held drag overshoot at 1188 s): TRG-2 land N ≥ 2 × R5b land N, AND TRG-2 sea N < 1.5 × R5b sea N.
+- If land and sea both rise ≥ 2× → not drag-specific (the long step itself destabilises the coupling). If neither → H-GP not supported [reg: GP-1 13:08 | inputs: as above | fail-5why: to be written if so].
+
+### 16 Dec 13:08 IST — REGISTERED TRK-1 (Kaggle acc 1, 2 jobs: Mandous, Michaung; TRG-2 settings + R5_STEER=1 output-only maps) [reg: this entry | inputs: libm_cycL2_fields.npz, sst_hr_storms84.npz, reg_oro_era5.npz; global steering from lb_*.npz (32 levels) | fail-5why: pending]
+- Steering S = 850-200 hPa mass-weighted mean wind averaged over the 200-600 km ring around each model's OWN centre, every 6 h, 24-96 h. Motion C = centre displacement / 6 h.
+- H1 (wrong steering): mean |S_9km − S_glob| > 2 m/s → fix lies in the 9 km dynamics or boundaries.
+- H2 (vortex drift): |S_9km − S_glob| ≤ 1 m/s AND mean |C − S| of 9 km exceeds global's by > 1.5 m/s → fix lies in vortex structure/intensity.
+- Between 1 and 2 m/s: inconclusive, both reported. Output-only change: the run's computation graph is unchanged, so TRK-1 tracks must reproduce TRG-2 tracks to ≤1 km (check of the wiring).
