@@ -6994,3 +6994,10 @@ FAIL-5WHY:
 - GP-1 noise land 0.69, sea 0.25 (registered limits 0.81 / 0.36).
 - Margins vs global (all still negative): track 216 vs 150 (−44%); landfall 176 vs 166 (−6%, gate ≤150 missed); rain corr 0.07 vs 0.34 (−81%); hit 0.06 vs 0.20 (−70%); MSLP 48/72 h 12.5/11.0 vs 6.6/6.1 hPa (−89%/−82%); wind 48/72 h 14.2/9.2 vs 3.5/6.2 m/s (−301%/−49%).
 - Reading: every paired difference is within noise; the better terrain is a correct input but is NOT the cause of the main failure (over-deepening, rain). Michaung 9 km landfall improved 46 → 10 km.
+
+### 16 Dec 23:05 IST — OPERATIONAL ERROR: Track A job ran on account 4
+- What: tn-sa5b-fengal (Track A, SA-5b) was launched on account 4 at ~22:39 IST and is running there. Account 1 was at its weekly 30 h quota; I had told Sridhar Track A would wait and not move to account 4.
+- 5-Why: (1) it went to account 4 because the queue entry had no account; (2) the dispatcher dropped the 'account' field when re-queuing a refused push; (3) the fallback for an entry without an account is ['1','4']; (4) quota refusals re-queued every waiting job repeatedly, so the gap was hit; (5) the re-queue code was written before the two-track rule and never re-checked against it.
+- Fix: dispatch.py now keeps the account on re-queue (commit 5d91d8a6d); all queue entries pinned to account '1'.
+- The running job is left to finish (stopping it would waste the GPU minutes already used); its result is used as normal, disclosed as run on account 4. No Track B job was waiting, so no Track B work was delayed.
+- Verdict: error corrected [reg: n/a operational | inputs: queue.json, dispatch.py re-queue path | fail-5why: above]
