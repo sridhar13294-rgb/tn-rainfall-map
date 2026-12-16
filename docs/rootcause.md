@@ -6944,3 +6944,11 @@ FAIL-5WHY:
 - The only change vs TRG-3c is the terrain + land-mask file. 9 km max slope 0.024 → 0.043 (still-air R2a-real stayed stable at 0.088).
 - Adopt as the new base if ALL: (1) all 5 storms finite to the end, mass budget ≤ 1e-6; (2) mean TN rain corr AND heavy-rain hit rate ≥ paired TRG-3c; (3) mean track and landfall error not worse than paired TRG-3c beyond rule 10 (2 SE of the per-storm differences).
 - Margins vs global reported on every R5b criterion. If (2) fails while stable, fail-5why → HELD.
+
+### 16 Dec 17:06 IST — SA-5 code checks (audit #5, cloud moved by the 9 km winds) [reg: SA audit 16:38 (#5) | inputs: lb6.npz (Michaung start), reg_oro_era5.npz; s5/t_sa5.py, t_sa5p.py | fail-5why: n/a (code checks met)]
+- Found: the 9 km core carried only vapour; r3d says "clouds stay in the physics". Added Qc (cloud water) and Qa (cloud fraction) as dynamics tracers, moved exactly like Qv (same fluxes, positive-definite limiter). The physics starts from the moved cloud and writes its new cloud back. No boundary relaxation (the driving model has no cloud). Option R5_CLDADV=1.
+- Checks: (i) option off → Qv after 30 steps bit-identical to the previous code (graph unchanged for that path); (ii) tracer total conserved to 8.6e-11 over 30 steps, min −3e-9 (float32 rounding), blob moved 1 cell west in 18 min (easterly flow); (iii) physics with the option on and zero cloud → tendencies and carry identical to option off; cloud fraction within 0-1, cloud water ≥ 0; state↔carry round trip 1.2e-7.
+
+### 16 Dec 17:06 IST — REGISTERED SA-5b (Kaggle acc 1, 5 jobs: TRG-3c settings + R5_CLDADV=1; ERA5 terrain so SA-1b and SA-5b are separate) [reg: this entry | inputs: as TRG-3c | fail-5why: pending]
+- Adopt if ALL: (1) all 5 finite, mass budget ≤ 1e-6; (2) mean TN rain corr AND heavy-rain hit rate ≥ paired TRG-3c; (3) mean track and landfall not worse than paired TRG-3c beyond rule 10. Margins vs global on every R5b criterion. Wall time reported (cost of 2 tracers).
+- If SA-1b and SA-5b both pass, the combined set is run once (5 storms) before adoption, to check they add.
