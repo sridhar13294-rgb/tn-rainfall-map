@@ -61,3 +61,4 @@ Stop conditions (Claude, 18:40): Stage 3 pauses if Stage 1 slips because of it; 
 1. Approve the formulation (non-hydrostatic from the start, one core for 9 and 3 km)?
 2. Domains in section 4 - wider (e.g. include the South Indian Ocean to 20 S) or as proposed?
 3. Accounts 15-18, when added, used mainly for Stage 3 tests?
+4. (Sridhar 17 Dec 09:54 IST) Development and testing stay on the small area (75-92 E, 5-20 N, 206 x 188, Kaggle). The full area above is for production on E2E.
