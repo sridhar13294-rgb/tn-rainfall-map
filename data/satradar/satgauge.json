@@ -1,18 +1,17 @@
 {
- "updated": "2026-12-17T09:39:28.590945+00:00",
+ "updated": "2026-12-17T16:29:23.695438+00:00",
  "method": "satellite day totals vs TN SMART gauges on 0.25 degree squares (same squares as the forecast check)",
  "gauge_fit": {
   "cut": 0,
   "scale": 0.85,
   "mae": 3.4,
-  "bias": 1.09,
+  "bias": 1.1,
   "ets": 0.45,
   "pod": 0.64,
   "far": 0.22
  },
  "note": null,
  "fit_days": [
-  "2026-11-23",
   "2026-11-24",
   "2026-11-25",
   "2026-11-26",
@@ -25,7 +24,8 @@
   "2026-12-05",
   "2026-12-07",
   "2026-12-15",
-  "2026-12-16"
+  "2026-12-16",
+  "2026-12-17"
  ],
  "radar_cut": 5.09,
  "overall": {
@@ -47,7 +47,7 @@
   "gauge_fitted": {
    "cells": 2576,
    "mae": 3.4,
-   "bias": 1.09,
+   "bias": 1.1,
    "pod": 0.64,
    "far": 0.22,
    "ets": 0.45,
@@ -604,6 +604,40 @@
     "sat_mean": 1.0,
     "gauge_mean": 1.4
    }
+  },
+  {
+   "day": "2026-12-17",
+   "frames": 96,
+   "radar_matched": {
+    "cells": 184,
+    "mae": 0.0,
+    "bias": 0.0,
+    "pod": null,
+    "far": null,
+    "ets": null,
+    "heavy": {
+     "hit": 0,
+     "miss": 0,
+     "false": 0
+    },
+    "sat_mean": 0.0,
+    "gauge_mean": 0.0
+   },
+   "gauge_fitted": {
+    "cells": 184,
+    "mae": 0.1,
+    "bias": 5.78,
+    "pod": null,
+    "far": null,
+    "ets": null,
+    "heavy": {
+     "hit": 0,
+     "miss": 0,
+     "false": 0
+    },
+    "sat_mean": 0.1,
+    "gauge_mean": 0.0
+   }
   }
  ],
  "candidates": [
@@ -620,7 +654,7 @@
    "cut": 0,
    "scale": 0.85,
    "mae": 3.4,
-   "bias": 1.09,
+   "bias": 1.1,
    "ets": 0.45,
    "pod": 0.64,
    "far": 0.22
@@ -631,7 +665,7 @@
    "mae": 3.1,
    "bias": 0.9,
    "ets": 0.43,
-   "pod": 0.61,
+   "pod": 0.6,
    "far": 0.22
   },
   {
@@ -659,7 +693,7 @@
    "bias": 1.02,
    "ets": 0.42,
    "pod": 0.59,
-   "far": 0.21
+   "far": 0.22
   },
   {
    "cut": 1,
@@ -701,7 +735,7 @@
    "cut": 0,
    "scale": 0.4,
    "mae": 2.7,
-   "bias": 0.51,
+   "bias": 0.52,
    "ets": 0.37,
    "pod": 0.5,
    "far": 0.19
