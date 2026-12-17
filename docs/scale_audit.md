@@ -27,6 +27,7 @@ D = how hard it is to detect with our current checks (10 = invisible). RPN = S×
 | 14 | Sea surface temperature (INPUT) | sst_hr_storms84 (check its resolution); held fixed (B1 ocean) | storm cold wake ~50-100 km wide is resolvable at 9 km | IFS couples an ocean (B1/B2) | 6 | 5 | 6 | 180 |
 | 15 | Dynamics-physics coupling / time steps | dynamics 36 s, physics 252 s, convection 1260 s (TRG-3c) | addressed by GP-1 / TRG-3c | IFS 9 km: one 450 s step for all | 6 | 3 | 3 | 54 |
 | 16 | Convective momentum transport (cmt_mf, tau_cmt 6 h) | same as global | at 9 km resolved flow already mixes momentum; tau_cmt 6 h is an 80 km choice | IFS CMT inside the mass flux (check) | 4 | 4 | 6 | 96 |
+| 17 | Domain size / lateral edge (75-92E, 5-20.1N dev area) | 206x188 at 9 km | storm centre near the boundary gets global-model steering, not its own | SA-E 17 Dec: near-edge rows not worse; excess error is deep inside | 6 | 2 | 3 | 36 |
 
 ## Order of work (highest RPN first, inputs before tuning — the "check the inputs" rule)
 1. #1 terrain/coast input (504): get ~1 km terrain (GMTED2010 or SRTM-derived, public) filtered to 9 km, plus a 9 km land mask. Local check first: Ghats height and TN coastline error of the current input vs the 1 km source.
