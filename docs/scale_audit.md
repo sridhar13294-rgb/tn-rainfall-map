@@ -36,3 +36,6 @@ D = how hard it is to detect with our current checks (10 = invisible). RPN = S×
 4. #7 sub-grid drag recomputed for 9 km cells (needs the 1 km terrain from step 1).
 5. #10 sea fluxes at high wind; #6 rain fall; #11, #13, #14, #8, #16.
 Each step is registered in docs/rootcause.md with its pass test before it runs. TRG-3c is still judged first (Gaja, Fengal tonight).
+
+## Design note #3 grey zone (17 Dec 17:0x, before code; test registered only after SA-4b result, since SA-4a showed the cap already makes 9 km convection too weak and a grey-zone cut works the other way)
+Source: GFS scale-aware SAS (Han et al., WRF phys ref SAS_part2.pdf): m_b = (1 - s1)(1 - s2) m_b,org; s1 = 1 - (1/pi)(atan(s_con (Dx - D1)) + pi/2), s_con = tan(0.4 pi)/(D1 - D2), D1 5000 m, D2 1000 m (reconstructed from a garbled extraction - check the printed equation before coding); s2 = resolved w averaged cloud base-top / convective updraft w; also CIN threshold x (1 - s1), detrainment x s1. At Dx 9 km: s1 ~ 0.10, so the grid-size part alone cuts m_b ~10 %; the w part depends on the storm core. Plan: option mf_sa (off = graph unchanged), s2 from the plume's own w_up (tau_ifs code, eq. 6.10) and the regional model's resolved w.
