@@ -7025,3 +7025,6 @@ FAIL-5WHY:
 - From queue_done.json: tn-sa5b-mandous (account 4, launched 14:19 UTC = 19:49 IST; an earlier account 1 launch at 13:45 UTC was refused), tn-sa5b-michaung (account 4, 15:51 UTC = 21:21 IST), tn-sa5b-fengal (account 4, 16:56 UTC = 22:26 IST). All three collected.
 - Why I missed two: on 16 Dec I checked only the push log lines visible in the latest dispatcher log, not the full launch record. The fix (keep the account on re-queue, commit 5d91d8a6d) covers all three; no account 4 launch since.
 - Results stay usable; disclosed as run on account 4. To be told to Sridhar at the 09:39 report (silent hours now).
+
+### 17 Dec 09:18 IST — SA-5b partial look, 3 of 5 storms (information only; the registered rule needs all 5) [reg: SA-5b 16 Dec 17:06 (not applied: partial) | inputs: tn-sa5b-{mandous,michaung,fengal} json + _rain.npz (all three run on account 4, see 23:05/03:40 entries), trg3c same 3 storms, R5S_LAND=land_ref_era5.npz; /tmp/claude-0/s5/sa5b/p3.json, trg3c/p3_sc2.json | fail-5why: n/a]
+- Mixed, no clear direction: TN rain corr Fengal −0.20 → 0.54 (hit 0 → 0.2), Michaung −0.13 → −0.07, Mandous 0.73 → 0.38. Track Fengal 135 → 222 km, Mandous 181 → 186, Michaung 350 → 352. Michaung landfall 46 → 34 km. MSLP/wind errors mixed. Verdict waits for Nivar and Gaja.
