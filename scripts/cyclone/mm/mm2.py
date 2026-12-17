@@ -1609,7 +1609,8 @@ class Model:
             tl2 = jnp.where(self.land, cr['tl2'] + dt * (cr['tl'] - cr['tl2']) / tau_s, cr['tl2'])
         else:
             tl = jnp.where(self.land, jnp.clip(cr['tl'] + dt * net / cap, 230.0, 330.0), cr['tl'])
-        w = jnp.where(self.land, jnp.clip(cr['w'] + dt * (d['rain'] - d['E']), 0.0, S['bucket'] * 1000), cr['w'])
+        rain_w = d['rain'] + (d['caut'] if (self.S.get('bucket_caut', 0) and 'caut' in d) else 0.0)   # SA-D1 (18 Dec): bucket_caut 1 -> the cloud scheme's autoconversion rain also wets the soil (default 0: unchanged)
+        w = jnp.where(self.land, jnp.clip(cr['w'] + dt * (rain_w - d['E']), 0.0, S['bucket'] * 1000), cr['w'])
         out = dict(cr, sst=sst, tl=tl, w=w, rain=cr['rain'] + dt * d['rain'], t=cr['t'] + dt)
         if 'acc_sw' in cr:                                                                         # F2 (8 Dec): output only, no physics
             out.update(acc_sw=cr['acc_sw'] + dt * d['sw_sfc'], acc_lw=cr['acc_lw'] + dt * (d['lw_dn'] - SB * d['Ts'] ** 4), acc_sh=cr['acc_sh'] + dt * d['H'], acc_lh=cr['acc_lh'] + dt * LV * d['E'])
