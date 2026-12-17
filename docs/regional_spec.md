@@ -27,7 +27,7 @@ MEGAM global is a hydrostatic, global spectral core (Dinosaur). It cannot run a 
 
 ## 4. Proposed domains (to confirm)
 - 9 km: 40-100 E, 5 S-35 N (~730 x 490 points, 50 levels; Bay of Bengal, Arabian Sea, India, Sri Lanka).
-- 3 km: 75-82 E, 7-15 N (~260 x 300 points; Tamil Nadu, Puducherry, adjacent sea).
+- 3 km: 74.4-82.2 E, 6.2-15.4 N (~290 x 340 points): Tamil Nadu land + 200 km on every side (Sridhar 17 Dec 09:55, 'full 200 km all round'; was 75-82 E, 7-15 N).
 Rough cost (to MEASURE before any commitment): 9 km, 5 days, dt ~45 s -> ~9,600 steps; first guess 20-60 min on one T4 and
 ~3 GB memory. Benchmark is step 2 below; numbers are not promised until measured.
 
@@ -62,3 +62,4 @@ Stop conditions (Claude, 18:40): Stage 3 pauses if Stage 1 slips because of it; 
 2. Domains in section 4 - wider (e.g. include the South Indian Ocean to 20 S) or as proposed?
 3. Accounts 15-18, when added, used mainly for Stage 3 tests?
 4. (Sridhar 17 Dec 09:54 IST) Development and testing stay on the small area (75-92 E, 5-20 N, 206 x 188, Kaggle). The full area above is for production on E2E.
+5. (Sridhar 17 Dec 09:57 IST) 3 km = Tamil Nadu land + 200 km all round (74.4-82.2 E, 6.2-15.4 N). The 9 km development area grows west to 72.5 E (~236 x 188, ~15 % more points) so the 3 km area sits >= 2 deg inside it; switched AFTER the current stage-5 fix tests (they stay paired on 75-92 E) with a new baseline run, and the larger area's Kaggle memory checked first.
