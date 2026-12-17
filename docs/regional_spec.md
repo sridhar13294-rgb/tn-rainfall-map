@@ -63,3 +63,7 @@ Stop conditions (Claude, 18:40): Stage 3 pauses if Stage 1 slips because of it; 
 3. Accounts 15-18, when added, used mainly for Stage 3 tests?
 4. (Sridhar 17 Dec 09:54 IST) Development and testing stay on the small area (75-92 E, 5-20 N, 206 x 188, Kaggle). The full area above is for production on E2E.
 5. (Sridhar 17 Dec 09:57 IST) 3 km = Tamil Nadu land + 200 km all round (74.4-82.2 E, 6.2-15.4 N). The 9 km development area grows west to 72.5 E (~236 x 188, ~15 % more points) so the 3 km area sits >= 2 deg inside it; switched AFTER the current stage-5 fix tests (they stay paired on 75-92 E) with a new baseline run, and the larger area's Kaggle memory checked first.
+6. (Sridhar 17 Dec 09:58 IST, "Ok") PRODUCT GATES for 9 km + 3 km, before the output is sold (Sridhar plans to register an MSME once satisfied; E2E is the initial production platform), in addition to the stage gates:
+   P-1 Past-season scorecard: daily forecasts re-run for NE monsoon Oct-Dec 2024 and 2025 (only data available on each day) beat ECMWF open data and GFS over Tamil Nadu on district rain and heavy-rain hit/false-alarm, and on cyclone track and landfall; reported as margins.
+   P-2 Reliability: daily E2E run on time on >= 95 % of days over a one-month trial.
+   P-3 Every report states margins vs ECMWF and GFS (as vs the global model now).
