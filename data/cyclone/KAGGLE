@@ -1,6 +1,6 @@
-tn-sa2c-fengal
-libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz
-R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 198 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_capdp_tau.json 198 /kaggle/working/sa2c_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
+tn-cmba-nivar
+libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz
+R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 120 /kaggle/working/cmba_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
 NvidiaTeslaT4
 1
-#SA-2c fengal: SA-4b + tau_ifs (N=1279), 198 h, paired vs SA-4b (registered 19 Dec 15:07 IST) 2026-12-19T17:29Z
+#CMB-1 variant A nivar, 120 h (registered 19 Dec 23:01 IST) 2026-12-19T19:15Z
