@@ -1,30 +1,58 @@
 [
  {
+  "slug": "tn-sa4c-michaung",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_capdp.json 126 /kaggle/working/sa4c_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "re-run of tn-sa4b-michaung at the storm's full length (126 h; the 19 Dec run stopped at 120 h, before the IMD rain day/landfall)"
+ },
+ {
+  "slug": "tn-sa4c-mandous",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 156 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_capdp.json 156 /kaggle/working/sa4c_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "re-run of tn-sa4b-mandous at the storm's full length (156 h; the 19 Dec run stopped at 120 h, before the IMD rain day/landfall)",
+  "account": "1"
+ },
+ {
+  "slug": "tn-sa4c-gaja",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 162 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_capdp.json 162 /kaggle/working/sa4c_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "re-run of tn-sa4b-gaja at the storm's full length (162 h; the 19 Dec run stopped at 120 h, before the IMD rain day/landfall)"
+ },
+ {
+  "slug": "tn-sa4c-fengal",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 198 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_capdp.json 198 /kaggle/working/sa4c_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "re-run of tn-sa4b-fengal at the storm's full length (198 h; the 19 Dec run stopped at 120 h, before the IMD rain day/landfall)"
+ },
+ {
   "slug": "tn-sa7-gaja",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 120 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 120 /kaggle/working/sa7_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 162 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 162 /kaggle/working/sa7_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "SA-7 TOFD at 9 km (TRG-3c + R5_TOFD=1)"
  },
  {
   "slug": "tn-sa7-fengal",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 120 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 120 /kaggle/working/sa7_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 198 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 198 /kaggle/working/sa7_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "SA-7 TOFD at 9 km (TRG-3c + R5_TOFD=1)"
  },
  {
   "slug": "tn-sd1-mandous",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 120 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 120 /kaggle/working/sd1_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 156 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 156 /kaggle/working/sd1_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "SA-D1 Mandous: TRG-3c + bucket_caut 1 (land soil gets autoconversion rain) (registered 18 Dec 02:07 IST, check met 02:2x)"
  },
  {
   "slug": "tn-sd1-michaung",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 120 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 120 /kaggle/working/sd1_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 126 /kaggle/working/sd1_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "SA-D1 Michaung: TRG-3c + bucket_caut 1 (land soil gets autoconversion rain) (registered 18 Dec 02:07 IST, check met 02:2x)"
  },
  {
@@ -38,14 +66,28 @@
   "slug": "tn-sd1-fengal",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 120 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 120 /kaggle/working/sd1_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 198 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 198 /kaggle/working/sd1_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "SA-D1 Fengal: TRG-3c + bucket_caut 1 (land soil gets autoconversion rain) (registered 18 Dec 02:07 IST, check met 02:2x)"
  },
  {
   "slug": "tn-sd1-gaja",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 120 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 120 /kaggle/working/sd1_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 162 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 162 /kaggle/working/sd1_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "SA-D1 Gaja: TRG-3c + bucket_caut 1 (land soil gets autoconversion rain) (registered 18 Dec 02:07 IST, check met 02:2x)"
+ },
+ {
+  "slug": "tn-sa7c-michaung",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 126 /kaggle/working/sa7c_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "re-run of tn-sa7-michaung at the storm's full length (126 h; the 19 Dec run stopped at 120 h, before the IMD rain day/landfall)",
+  "account": "1"
+ },
+ {
+  "slug": "tn-sa7c-mandous",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 156 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr.json 156 /kaggle/working/sa7c_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "re-run of tn-sa7-mandous at the storm's full length (156 h; the 19 Dec run stopped at 120 h, before the IMD rain day/landfall)",
+  "account": "1"
  }
 ]
