@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-sd1-michaung",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
-  "account": "1",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_bcaut.json 126 /kaggle/working/sd1_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "SA-D1 Michaung: TRG-3c + bucket_caut 1 (land soil gets autoconversion rain) (registered 18 Dec 02:07 IST, check met 02:2x)"
- },
- {
   "slug": "tn-sd1-nivar",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
