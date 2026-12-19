@@ -1,1 +1,72 @@
-[]
+[
+ {
+  "slug": "tn-cmba-nivar",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 120 /kaggle/working/cmba_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant A nivar, 120 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmba-michaung",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 126 /kaggle/working/cmba_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant A michaung, 126 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmba-mandous",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 156 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 156 /kaggle/working/cmba_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant A mandous, 156 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmba-gaja",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 162 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 162 /kaggle/working/cmba_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant A gaja, 162 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmba-fengal",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 198 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 198 /kaggle/working/cmba_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant A fengal, 198 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmbb-nivar",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CLDADV=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 120 /kaggle/working/cmbb_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant B nivar, 120 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmbb-michaung",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CLDADV=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 126 /kaggle/working/cmbb_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant B michaung, 126 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmbb-mandous",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 156 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CLDADV=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 156 /kaggle/working/cmbb_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant B mandous, 156 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmbb-gaja",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 162 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CLDADV=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 162 /kaggle/working/cmbb_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant B gaja, 162 h (registered 19 Dec 23:01 IST)"
+ },
+ {
+  "slug": "tn-cmbb-fengal",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "1",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 198 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CLDADV=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 198 /kaggle/working/cmbb_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "CMB-1 variant B fengal, 198 h (registered 19 Dec 23:01 IST)"
+ }
+]
