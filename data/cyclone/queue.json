@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-sa4c-mandous",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 156 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_era5.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_capdp.json 156 /kaggle/working/sa4c_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "re-run of tn-sa4b-mandous at the storm's full length (156 h; the 19 Dec run stopped at 120 h, before the IMD rain day/landfall)",
-  "account": "1"
- },
- {
   "slug": "tn-sa4c-gaja",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_era5.npz",
   "account": "1",
