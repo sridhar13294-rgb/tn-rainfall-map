@@ -1074,7 +1074,7 @@ class Model:
             dTc, dqc, Pmf = Cv['dT'], Cv['dq'], Cv['prc']; reg = Cv['mask']; okmf = Cv['deep'] | Cv['shallow']; ok = okmf
             dTs = jnp.zeros_like(dTc); dqs = jnp.zeros_like(dqc)
             on_dp = Cv['deep'].astype(jnp.float32); on_sh = Cv['shallow'].astype(jnp.float32)
-            self._cmt_M = Cv['M']; P_ifs = Cv['P_sfc']
+            self._cmt_M = Cv['M']; P_ifs = Cv['P_sfc']; LF_ifs = Cv['lf_col']   # 21 Dec: column fusion-heat source of IFS convection (W m-2), for the energy budget
         elif S['conv'] == 'mf':                                                                       # mass-flux scheme replaces the adjustment
             dTc, dqc, Pmf, regmf, okmf = self.conv_mf(Tn, qn, p, mass, zc, sig, dsig, ps, ksrc, S, dt, div=div, E=E, Hs=H)
             reg, ok = regmf, okmf
@@ -1135,10 +1135,14 @@ class Model:
             Mcu_ = self._cmt_M if getattr(self, '_cmt_M', None) is not None else jnp.zeros_like(dTc)
             new = dict(dTc=dTc, dqc=dqc, dTs=dTs, dqs=dqs, du=du_cmt, dv=dv_cmt, Pmf=Pmf * jnp.ones_like(dTc), cm=cm.astype(jnp.float32),
                        on_dp=on_dp, on_sh=on_sh, Mcu=Mcu_ * jnp.ones_like(dTc))
+            if self.S.get('phys_ifs', 0) and 'Pifs' in CV: new['Pifs'] = P_ifs * jnp.ones_like(on_dp)   # 21 Dec: IFS surface rain held with its tendencies (water budget)
+            if self.S.get('phys_ifs', 0) and 'LFifs' in CV: new['LFifs'] = LF_ifs * jnp.ones_like(on_dp)
             sel = {k: jnp.where(fr_c, new[k], CV[k]).astype(jnp.float32) for k in new}
             dTc, dqc, dTs, dqs, du_cmt, dv_cmt, Pmf = (sel[k] for k in ('dTc', 'dqc', 'dTs', 'dqs', 'du', 'dv', 'Pmf'))
             cm = sel['cm'] > 0.5; reg = cm; ok = jnp.any(cm, axis=0); okmf = ok; on_dp, on_sh = sel['on_dp'], sel['on_sh']
             if getattr(self, '_cmt_M', None) is not None: self._cmt_M = sel['Mcu']
+            if 'Pifs' in sel: P_ifs = sel['Pifs']
+            if 'LFifs' in sel: LF_ifs = sel['LFifs']
             dT = dTbl + dTc + dTs; dq = dqbl + dqc + dqs; du = du_pre + du_cmt; dv = dv_pre + dv_cmt
             conv_cache = dict(sel, accT=jnp.where(fr_c, 0.0, accT).astype(jnp.float32), accq=jnp.where(fr_c, 0.0, accq).astype(jnp.float32), T0c=T0c.astype(jnp.float32), q0c=q0c.astype(jnp.float32))
         # ---------------- large-scale condensation (adjustment) + rain re-evaporation
@@ -1190,8 +1194,11 @@ class Model:
             # rain re-evaporation in the IFS Cy50r1 form (evapifs.py): convective and grid-scale rain fall separately, evaporation
             # driven by the deficit below a critical humidity (0.85 sea / 0.70 land for convective rain; ~0.8 for grid-scale),
             # none in a near-saturated layer (the old (1 - RH) form kept cooling a moist boundary layer)
-            Psurf, ev, _lim = evapifs.fall_ifs(src, Pconv_src, qn, qs, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn), self.land, jnp.clip(af, 0.05, 0.95), dt,
+            # 21 Dec (SA-IFS fail-5why): with phys_ifs the convective rain has ALREADY fallen/evaporated inside ifs_phys (P_sfc) -
+            # passing its production profile here again evaporated it twice and dropped P_ifs from the surface rain (water + energy budget breaks)
+            Psurf, ev, _lim = evapifs.fall_ifs(src, (jnp.zeros_like(Pconv_src) if self.S.get('phys_ifs', 0) else Pconv_src), qn, qs, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn), self.land, jnp.clip(af, 0.05, 0.95), dt,
                                               jax.lax.scan, jnp)
+            if self.S.get('phys_ifs', 0): Psurf = Psurf + P_ifs
         else:
             Psurf, ev = jax.lax.scan(fall, jnp.zeros_like(ps), (src + (0.0 if self.S.get('phys_ifs', 0) else Pconv_src), rh, mass))   # phys_ifs: convective rain already evaporated/fallen in ifs_phys
             if self.S.get('phys_ifs', 0): Psurf = Psurf + P_ifs
@@ -1374,7 +1381,7 @@ class Model:
             # and blows the run up (seen in 1 of 3 test runs)
             dT = dTbl + (dT - rad - dTbl) * fac + rad; dq = dqbl + (dq - dqbl) * fac
         _Rr = locals().get('Rr'); _cov = _Rr['cover'] if isinstance(_Rr, dict) and 'cover' in _Rr else jnp.zeros_like(Ts)   # diagnostic only (19 Nov)
-        diag = dict(cover=_cov, rain=Psurf + Pc * 0.0, H=H, E=E, ust=ust, tx=taux, ty=tauy, fst=fst, stab=(rib > 0).astype(jnp.float32), txn=-rho * cdn * V1 * u1, zmo=zt_d, wst=wst_d, V1=V1, sw_sfc=sw_sfc, lw_dn=lw_dn, Ts=Ts, chv=chv, beta=beta, dqsdT=qss * 17.67 * 243.5 / (Ts - 29.65) ** 2)
+        diag = dict(**({'lf_ifs': LF_ifs} if self.S.get('phys_ifs', 0) else {}), cover=_cov, rain=Psurf + Pc * 0.0, H=H, E=E, ust=ust, tx=taux, ty=tauy, fst=fst, stab=(rib > 0).astype(jnp.float32), txn=-rho * cdn * V1 * u1, zmo=zt_d, wst=wst_d, V1=V1, sw_sfc=sw_sfc, lw_dn=lw_dn, Ts=Ts, chv=chv, beta=beta, dqsdT=qss * 17.67 * 243.5 / (Ts - 29.65) ** 2)
         if cfa_n is not None: diag.update(cfa_n=cfa_n, cql_n=cql_n, cTp_n=cTp_new, **({'cnet': cnet, 'caut': cnet_aut} if cnet is not None else {}))
         # P1 diagnostic (3 Nov): boundary-layer top vs lifting condensation level of the lowest-level air
         # (Bolton-type estimate z_lcl ~ 125 m per K of dew-point depression)
