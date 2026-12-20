@@ -1066,8 +1066,8 @@ class Model:
             # phys_ifs (11 Nov, docs/ifs_package.md): IFS Cy50r1 convection (deep + shallow, downdraughts, Kessler sub-cloud evaporation,
             # melting, PCAPE / sub-cloud MSE closures, implicit transport) replaces conv_mf and the shallow schemes
             radh = cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else 0.0
-            if self.S.get('rad_dbg', 0): self._ifs_in = (Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, 111.2e3 * 180.0 / len(self.lat), dTbl + radh, dqbl, V1)
-            Cv = ifs_phys.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, 111.2e3 * 180.0 / len(self.lat),
+            if self.S.get('rad_dbg', 0): self._ifs_in = (Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)), dTbl + radh, dqbl, V1)
+            Cv = ifs_phys.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
                                      dTbl + radh, dqbl, V1, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, det_prec=float(self.S.get('det_prec', 0.0)),
                                      q_adv=(cr['q_adv'] if (self.S.get('q_adv', 0) and 'q_adv' in cr) else None), a_qcv=float(self.S.get('a_qcv', 0.0)),
                                      ke_load=not self.S.get('ke_noload', 0))

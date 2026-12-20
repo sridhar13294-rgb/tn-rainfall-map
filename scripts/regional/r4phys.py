@@ -34,6 +34,7 @@ def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None, land=None):
     M.sig = s_; M.dsig = np.full(nz, 1.0 / nz, np.float32); M.sigb = np.linspace(0, 1, nz + 1).astype(np.float32)
     M.land = jnp.zeros((nx, ny), bool) if land is None else jnp.asarray(land, bool)   # R5 5.6: real land mask
     M.LA = np.broadcast_to(np.asarray(lat, np.float32), (nx, ny)).copy(); M.LO = np.broadcast_to(np.asarray(lon, np.float32), (nx, ny)).copy()
+    M.dx_m = float(S.get('dx_m', 9000.0))                          # 21 Dec: grid spacing for phys_ifs (IFS 6.27); was 111.2e3*180/len(M.lat) = 10 008 km here
     M.lat = np.zeros(2); M.sppt_on = False; M.gw = None; M.veg = None; M._jit = {}
     if S.get('tofd', 0) or S.get('gwd', 0):                        # SA-7 (16 Dec): sub-grid orography for TOFD at 9 km (was always off: M.gw None)
         M.gw = mm2.load_gwd(S.get('gwd_file'), M.LA, M.LO)
