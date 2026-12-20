@@ -125,7 +125,11 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     Ak, Bk = np.asarray(C['Ak'], float), np.asarray(C['Bk'], float)          # interfaces pb = A + B ps (top first)
     H = _hinterp(C, LAT, LON)
     if vortex is not None:                                          # VI-1 (20 Dec): 9 km vortex initialisation, start state only
-        import vi1; vx = vi1.make(LAT, LON, **vortex)
+        import vi1
+        _d = vi1.dist_km(np.asarray(LAT), np.asarray(LON), vortex['lat0'], vortex['lon0']); _ring = (_d > 300) & (_d < 600)
+        _ue = float(np.hypot(H['u'][-1][_ring].mean(), H['v'][-1][_ring].mean()))   # VI-1b: environment wind at the lowest level
+        _kw = dict(vortex); _kw['vmax_ms'] = max(vortex['vmax_ms'] - _ue, 0.6 * vortex['vmax_ms'])   # IBTrACS Vmax is the TOTAL wind
+        vx = vi1.make(LAT, LON, **_kw)
         pbh = Ak[:, None, None] + Bk[:, None, None] * H['ps'][None]; pch = 0.5 * (pbh[:-1] + pbh[1:])
         H['T'], H['q'], H['ps'], _vi = vi1.apply_mass(vx, H['T'], H['q'], H['ps'], pch, H['zs'])
     N = nx * ny; f = lambda a: a.reshape(a.shape[0], N) if a.ndim == 3 else a.reshape(N)
