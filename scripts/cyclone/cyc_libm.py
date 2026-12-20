@@ -31,6 +31,8 @@ for s in L:
 if os.environ.get('LIBM_TIMES'):                                                                   # e.g. 2020-01-01T00/2020-12-26T00/120 (start/end/step h)
     a_, b_, st_ = os.environ['LIBM_TIMES'].split('/'); t_ = dt.datetime.strptime(a_, '%Y-%m-%dT%H'); te = dt.datetime.strptime(b_, '%Y-%m-%dT%H'); times = set()
     while t_ <= te: times.add(t_.strftime('%Y-%m-%dT%H')); t_ += dt.timedelta(hours=int(st_))
+if os.environ.get('LIBM_EXTRA'):                                                                  # 20 Dec: extra start times, comma list (later 9 km starts inside the box)
+    times |= set(os.environ['LIBM_EXTRA'].split(','))
 times = sorted(times); log(len(times), 'times')
 def grab(ds, var, T, lev):
     x = ds[var]

@@ -19,7 +19,9 @@ if STAGE == 'global':
     import mm2, ourens as O, landinit, r5_link as L
     C_ = json.load(open(CFG)); var = C_['variants'][0]
     Z = dict(np.load(LIB)); TT = [str(t) for t in Z['times']]; V3 = [str(v) for v in Z['v3']]; V2 = [str(v) for v in Z['v2']]
-    s_ = [s for s in O.LIBL if s['name'] == STORM][0]; g = O.gen_time(s_); key = g.strftime('%Y-%m-%dT%H'); k = TT.index(key)
+    s_ = [s for s in O.LIBL if s['name'] == STORM][0]; g = O.gen_time(s_)
+    if os.environ.get('R5_T0'): import datetime as _dt; g = _dt.datetime.strptime(os.environ['R5_T0'], '%Y-%m-%dT%H')   # 20 Dec: later start inside the 9 km box
+    key = g.strftime('%Y-%m-%dT%H'); k = TT.index(key)
     P0 = O.path_of(s_); st0 = next(((p[1], p[2], p[3]) for p in P0 if p[0] >= g), None)
     f3 = {v: Z['f3'][k, V3.index(v)] for v in V3}; F2k = Z['f2'][k]
     M = mm2.Model(var.get('grid', C_.get('grid', 'T170')), var.get('layers', 32), C_.get('dt_min', 20.0), var.get('set'))
