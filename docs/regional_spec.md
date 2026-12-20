@@ -67,3 +67,12 @@ Stop conditions (Claude, 18:40): Stage 3 pauses if Stage 1 slips because of it; 
    P-1 Past-season scorecard: daily forecasts re-run for NE monsoon Oct-Dec 2024 and 2025 (only data available on each day) beat ECMWF open data and GFS over Tamil Nadu on district rain and heavy-rain hit/false-alarm, and on cyclone track and landfall; reported as margins.
    P-2 Reliability: daily E2E run on time on >= 95 % of days over a one-month trial.
    P-3 Every report states margins vs ECMWF and GFS (as vs the global model now).
+
+8. (21 Dec 01:40 IST, Sridhar) ONE COMBINED MODEL, not three: 80 km global, 9 km and 3 km must cascade and complement each other.
+   Design requirements that follow (each gets a registered check):
+   a. same physics package and settings at every scale; a setting changes with resolution only where the physics says so (scale-aware), and the change is documented per scale;
+   b. the large-scale flow (trade winds, monsoon flow, steering, jets) passes 80 km -> 9 km -> 3 km without drift: check BC-1 = interior-mean winds (lowest level, 850 and 200 hPa) and pressure of the inner model vs the outer model over the run, per storm and season (first on the existing 9 km runs);
+   c. consistent start: the same analysis at all scales; storm initialisation consistent across scales (global relocation at 80 km, VI-1 at 9 km, the same idea at 3 km);
+   d. lateral boundaries: relaxation zone, boundary data every 10 min (R3-2), mass budget closed (LS-2);
+   e. two-way feedback (9 km -> 80 km, 3 km -> 9 km) after one-way is verified (design decision 28 Oct);
+   f. one product: Tamil Nadu from 3 km, NIO from 9 km, the rest from 80 km, blended seamlessly at the window edges.
