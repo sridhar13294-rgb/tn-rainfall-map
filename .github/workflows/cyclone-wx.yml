@@ -195,6 +195,8 @@ jobs:
         run: |
           SST_HR_SET=exam73 python scripts/cyclone/cyc_sst_hr.py || true
           SST_HR_SET=storms84 python scripts/cyclone/cyc_sst_hr.py || true
+      - if: contains(github.event.head_commit.message, 'storms sst pack')
+        run: SST_HR_SET=storms84 python scripts/cyclone/cyc_sst_hr.py || true   # 20 Dec: storms set only (+ 3 later 9 km starts)
       - if: contains(github.event.head_commit.message, 'sst hr')
         run: python scripts/cyclone/cyc_sst_hr.py || true
       - if: contains(github.event.head_commit.message, 'hycom uv')
