@@ -116,7 +116,7 @@ def _interp_lnp(lnp_t, lnp_s, F_s, below=None):
     return out
 
 
-def to_regional(C, gr, LAT, LON, latv=None, lonu=None):
+def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     """global columns C (global_cols) -> regional state dict (mu', U, V, W, Th, phi', Qv). LAT, LON [nx, ny] mass points."""
     import r4_cases as R4
     nx, ny, nz = gr['nx'], gr['ny'], gr['nz']; pt = gr['pt']
@@ -124,6 +124,10 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None):
     # interface pressures of the global levels: pb = A + B ps, recovered from two columns of the box (exact for hybrid or sigma)
     Ak, Bk = np.asarray(C['Ak'], float), np.asarray(C['Bk'], float)          # interfaces pb = A + B ps (top first)
     H = _hinterp(C, LAT, LON)
+    if vortex is not None:                                          # VI-1 (20 Dec): 9 km vortex initialisation, start state only
+        import vi1; vx = vi1.make(LAT, LON, **vortex)
+        pbh = Ak[:, None, None] + Bk[:, None, None] * H['ps'][None]; pch = 0.5 * (pbh[:-1] + pbh[1:])
+        H['T'], H['q'], H['ps'], _vi = vi1.apply_mass(vx, H['T'], H['q'], H['ps'], pch, H['zs'])
     N = nx * ny; f = lambda a: a.reshape(a.shape[0], N) if a.ndim == 3 else a.reshape(N)
     T, q, ps_g, zs_g = f(H['T']), f(H['q']), f(H['ps']), f(H['zs'])
     pb = Ak[:, None] + Bk[:, None] * ps_g[None]
@@ -191,6 +195,7 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None):
         lpc_f = np.log(np.maximum(0.5 * ((Ak[:-1] + Ak[1:])[:, None] + (Bk[:-1] + Bk[1:])[:, None] * psf_[None]), 1e-3))
         pf_t = np.asarray(avg(jnp.asarray(pm_full3)))                # full pressure at the face (mean of the two columns)
         val = _interp_lnp(np.log(pf_t.reshape(N, nz).T), lpc_f, Hf)
+        if vortex is not None: val = vi1.face_wind(vx, val, la, lo, pf_t.reshape(N, nz).T, key)
         out_w[key] = sh(val)
     s = dict(mu=jnp.asarray(mu2 - gr['mub']), phi=jnp.asarray(phi - gr['phib']), W=jnp.zeros((nx, ny, nz + 1)),
              Qv=jnp.asarray(sh(M_) * qv3))
