@@ -759,7 +759,10 @@ class Model:
         for _ in range(3):
             z0 = jnp.where(sea, S['charnock'] * ust ** 2 / G + 1.5e-5, S['z0_land'])
             cdn = (KARM / jnp.log(z1 / z0)) ** 2; ust = jnp.sqrt(cdn) * V1
-        cdn = jnp.where(sea, jnp.minimum(cdn, S['cd_cap']), cdn)
+        # cd_cap10 (21 Dec, SF-1): cd_cap is a 10-m value (Powell 2003 / Donelan 2004); applied at z1 it does not cap the 10-m drag
+        # (z1 85 m: Cd10 up to 4.5e-3 at 60 m/s). With cd_cap10 = 1 the cap is moved to z1 by the neutral log law: Cd(z1) = (k / (k/sqrt(cap) + ln(z1/10)))^2
+        _cap = (KARM / (KARM / jnp.sqrt(S['cd_cap']) + jnp.log(z1 / 10.0))) ** 2 if self.S.get('cd_cap10', 0) else S['cd_cap']
+        cdn = jnp.where(sea, jnp.minimum(cdn, _cap), cdn)
         rib = G * z1 * (thv1 - thvs) / (thv1 * V1 ** 2)
         fst = jnp.where(rib > 0, 1.0 / (1 + 10 * rib) ** 2, 1 - 10 * rib / (1 + 75 * cdn * jnp.sqrt(z1 / z0 * jnp.abs(rib))))
         cd = cdn * fst
