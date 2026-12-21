@@ -195,6 +195,12 @@ jobs:
         run: |
           SST_HR_SET=exam73 python scripts/cyclone/cyc_sst_hr.py || true
           SST_HR_SET=storms84 python scripts/cyclone/cyc_sst_hr.py || true
+      - if: contains(github.event.head_commit.message, 'hric library')
+        run: |
+          # 21 Dec HR-IC: ERA5 0.25 deg / 37 levels over the 9 km area for the 9 km start state (was 1.5 deg / 13 levels)
+          python scripts/cyclone/hric_era5.py > /tmp/hric.out 2>&1 || true
+          tail -8 /tmp/hric.out
+          [ -f /tmp/cyc_out/hric_fields.npz ] && gh release upload era5-cases /tmp/cyc_out/hric_fields.npz --clobber || true
       - if: contains(github.event.head_commit.message, 'storms sst pack')
         run: SST_HR_SET=storms84 python scripts/cyclone/cyc_sst_hr.py || true   # 20 Dec: storms set only (+ 3 later 9 km starts)
       - if: contains(github.event.head_commit.message, 'sst hr')
