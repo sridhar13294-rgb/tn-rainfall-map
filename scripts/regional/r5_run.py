@@ -90,6 +90,14 @@ for i in range(nint):
         pm = np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2)))
         hk = int(round(next_map / 3600)); rain_maps.update({f'rain_{hk:03d}': np.asarray(cr['rain'], np.float32), f'mslp_{hk:03d}': (pm / 100).astype(np.float32),
                                                             f'u1_{hk:03d}': u1m.astype(np.float32), f'v1_{hk:03d}': v1m.astype(np.float32), f't_{hk:03d}': np.float32(te / 3600)})
+        _lp = np.log(np.asarray(c['pc']))                              # BC-1 (21 Dec): 850/200 hPa winds for the 80 km -> 9 km flow-transfer check
+        for _pt, _nm in ((85000.0, '850'), (20000.0, '200')):
+            _x = np.log(_pt); _k = np.clip((_lp > _x).sum(-1) - 1, 0, _lp.shape[-1] - 2)   # k = 0 ground: pressure falls with k
+            _l0 = np.take_along_axis(_lp, _k[..., None], -1)[..., 0]; _l1 = np.take_along_axis(_lp, _k[..., None] + 1, -1)[..., 0]
+            _w = np.clip((_l0 - _x) / np.maximum(_l0 - _l1, 1e-9), 0, 1)
+            for _vn in ('u', 'v'):
+                _a = np.asarray(c[_vn]); _a0 = np.take_along_axis(_a, _k[..., None], -1)[..., 0]; _a1 = np.take_along_axis(_a, _k[..., None] + 1, -1)[..., 0]
+                rain_maps[f'{_vn}{_nm}_{hk:03d}'] = (_a0 + _w * (_a1 - _a0)).astype(np.float32)
         if DIAG: rain_maps.update(diag_maps(s, cr, hk))
         if STEER: rain_maps.update(steer_maps(c, hk))
         np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
