@@ -701,6 +701,10 @@ class Model:
             zb = jnp.maximum(jnp.take_along_axis(zc, ksrc[None], 0)[0], 1.0)
             Mb = jnp.maximum(jnp.maximum(-om_b / G, jnp.maximum(Hs + LV * E, 0.0) / (G * zb)), 1e-6)
         Mb = jnp.clip(Mb, 0.0, jnp.minimum(S['mf_cap'] * mmin / dt, 1.0)) * deep
+        if self.S.get('mf_gz', 0) and not shallow:                       # grey zone (21 Dec, scale audit #3): GFS SAMF scale-aware factor (samfdeepcnv.f):
+            _dx = getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)   # sigma = pi (0.2/eps_b)^2 / dx^2, eps_b clamped to 3e-4 m-1 (ours >= 3e-4 at cloud base),
+            _sg = min(max(3.14 * (0.2 / 3e-4) ** 2 / _dx ** 2, 0.001), 0.999)        # Mb x (1 - sigma)^2 below 15 km: 0.966 at 9 km, 0.71 at 3 km, 1 at 80 km
+            Mb = Mb * ((1.0 - _sg) ** 2 if _dx < 15000.0 else 1.0)
         if det_on: self._det = dict(D=dEta * Mb[None], Lw=Pdet * Mb[None], Mtop=top(eta) * Mb[None])                       # kg m-2 s-1 per layer: detrained air and condensate
         if not shallow and mid is None: self._cmt_M = eta * Mb[None]                                               # updraft mass flux per layer (kg m-2 s-1), for mass-flux momentum transport
         # downdraft (mf_dd = its mass flux as a share of the updraft's, ECMWF ~0.3): air from the level of free sink (lower

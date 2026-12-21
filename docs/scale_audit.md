@@ -51,3 +51,10 @@ Code now: rain made in a layer falls to the ground in the same physics step, eva
 
 ## Design note #18 VI-1 vortex initialisation (20 Dec 04:2x, before code; registered after Sridhar's test-area decision)
 Method (as in operational hurricane models, Kurihara et al. 1993 / HWRF vortex relocation): (1) find the start-state vortex near the IBTrACS t0 position (850 hPa vorticity / MSLP minimum within 300 km); (2) split the start fields into environment + vortex with a smoothing filter (disturbance = field - filtered field, inside a radius ~600 km); (3) move the vortex part to the IBTrACS t0 position; (4) if the IBTrACS central pressure is deeper than the start vortex, scale the vortex part (wind and pressure together, hydrostatic/gradient-wind consistent) toward the IBTrACS value, capped at x2; (5) leave everything beyond the radius unchanged. Checks to register: local (CPU) - mass and dry-air conservation of the change, vortex centre at IBTrACS within 1 grid cell, no new extrema outside the radius, 6 physics+dynamics steps finite; then 5 storms on Kaggle paired vs CMB-A, judged by the CMB-1 rules + 6-12 h track error (the spin-up symptom) must fall.
+
+## #3 grey zone - formula settled (21 Dec 18:3x)
+The 17 Dec design note's s1 ~ 0.10 at 9 km came from a garbled extraction. The operational GFS code (samfdeepcnv.f, ccpp-physics) uses
+sigma = 3.14 (0.2 / eps_b)^2 / A_grid with eps_b (cloud-base entrainment) clamped to 7e-5 ... 3e-4 m-1, Mb x (1 - sigma)^2 only for dx < 15 km.
+Our plume's cloud-base entrainment is >= 3e-4 m-1 (entr 1.75e-3 x (1.3 - RH)), so sigma = 0.017 and the factor is 0.966 at 9 km (3 % less
+cloud-base mass flux), 0.71 at 3 km, 1 at 80 km. Coded as option mf_gz (default 0). At 9 km the effect is within the noise of every test
+so far, so no 9 km GPU test is spent on it; it is switched on and tested with the 3 km model, where it matters.
