@@ -58,3 +58,7 @@ sigma = 3.14 (0.2 / eps_b)^2 / A_grid with eps_b (cloud-base entrainment) clampe
 Our plume's cloud-base entrainment is >= 3e-4 m-1 (entr 1.75e-3 x (1.3 - RH)), so sigma = 0.017 and the factor is 0.966 at 9 km (3 % less
 cloud-base mass flux), 0.71 at 3 km, 1 at 80 km. Coded as option mf_gz (default 0). At 9 km the effect is within the noise of every test
 so far, so no 9 km GPU test is spent on it; it is switched on and tested with the 3 km model, where it matters.
+
+## #6 rain fall - status 21 Dec
+Part 1 DONE (RF-1, option aut_ev): the cloud scheme's autoconversion rain now falls through the column and evaporates below cloud (9-14 % evaporated in the Michaung +48 h test); GPU test held.
+Part 2 (fall TIME and DRIFT): needs rain as a prognostic tracer moved by the 9 km dynamics, i.e. the same tracer path as cloud transport (R5_CLDADV / SA-5b). It cannot be checked without the dynamics (this machine cannot run the 9 km dynamics - memory), and it builds on cloud transport, which is held for re-judgement after the start-state fixes. Planned order: VI-1/HR-IC results → SA-5b re-judged → rain tracer (implicit top-down sedimentation as cld_sed, IFS Cy47r1 rain fall speed) → GPU.
