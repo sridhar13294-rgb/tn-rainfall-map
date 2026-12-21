@@ -63,6 +63,7 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None):
         for k in ('tl', 'w'):
             if land_init.get(k) is not None: cr[k] = jnp.asarray(land_init[k], jnp.float32)
         if S.get('skin_ifs', 0) and land_init.get('ts') is not None: cr['ts'] = jnp.asarray(land_init['ts'], jnp.float32)
+        if land_init.get('z0') is not None: cr['z0l'] = jnp.asarray(land_init['z0'], jnp.float32)   # HR-Z0 (21 Dec)
     if S.get('soil_fr', 0): cr['tl2'] = jnp.asarray(T_low, jnp.float32)
     if S.get('land_rc', 0): cr['swd'] = z2
     if S['rad'] == 'radcloud' and S['rad_every'] > 1:

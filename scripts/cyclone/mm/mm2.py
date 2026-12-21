@@ -754,10 +754,11 @@ class Model:
         z1 = zc[-1]; u1, v1, T1, q1, p1 = u[-1], v[-1], T[-1], q[-1], p[-1]
         V1 = jnp.sqrt(u1 ** 2 + v1 ** 2 + S['gust'] ** 2)
         th1 = T1 * (ps / p1) ** KAP; thv1 = th1 * (1 + 0.61 * q1); thvs = Ts * (1 + 0.61 * qsat(Ts, ps))
-        z0 = jnp.full_like(V1, S['z0_land'])
+        Z0L = cr['z0l'] if 'z0l' in cr else S['z0_land']                # HR-Z0 (21 Dec): land roughness map (ERA5 forecast surface roughness) when the carry has one
+        z0 = jnp.full_like(V1, 1.0) * Z0L
         ust = 0.04 * V1
         for _ in range(3):
-            z0 = jnp.where(sea, S['charnock'] * ust ** 2 / G + 1.5e-5, S['z0_land'])
+            z0 = jnp.where(sea, S['charnock'] * ust ** 2 / G + 1.5e-5, Z0L)
             cdn = (KARM / jnp.log(z1 / z0)) ** 2; ust = jnp.sqrt(cdn) * V1
         # cd_cap10 (21 Dec, SF-1): cd_cap is a 10-m value (Powell 2003 / Donelan 2004); applied at z1 it does not cap the 10-m drag
         # (z1 85 m: Cd10 up to 4.5e-3 at 60 m/s). With cd_cap10 = 1 the cap is moved to z1 by the neutral log law: Cd(z1) = (k / (k/sqrt(cap) + ln(z1/10)))^2
@@ -784,7 +785,7 @@ class Model:
                 pm_s = -(2 / 3) * (zs_ - 5 / 0.35) * e - zs_ - (2 / 3) * 5 / 0.35
                 ph_s = -(2 / 3) * (zs_ - 5 / 0.35) * e - (1 + (2 / 3) * zs_) ** 1.5 - (2 / 3) * 5 / 0.35 + 1
                 return jnp.where(zt < 0, pm_u, pm_s), jnp.where(zt < 0, ph_u, ph_s)
-            z0m = jnp.where(sea, 0.11 * nu / usm + S['charnock'] * usm ** 2 / G, S['z0_land']); z0h = jnp.where(sea, 0.40 * nu / usm, S['z0_land'] / 10.0)
+            z0m = jnp.where(sea, 0.11 * nu / usm + S['charnock'] * usm ** 2 / G, Z0L); z0h = jnp.where(sea, 0.40 * nu / usm, Z0L / 10.0)
             ribg = G * z1 * (thv1 - thvs) / (thv1 * Vg ** 2)
             zt = jnp.zeros_like(Vg)
             for _ in range(6):
@@ -792,7 +793,7 @@ class Model:
                 lm = jnp.log(z1 / z0m) - pm; lh = jnp.log(z1 / z0h) - ph
                 zt = jnp.clip(ribg * lm ** 2 / jnp.maximum(lh, 0.5), -5.0, 5.0)
                 usm = KARM * Vg / jnp.maximum(lm, 1.0)
-                z0m = jnp.where(sea, 0.11 * nu / jnp.maximum(usm, 0.01) + S['charnock'] * usm ** 2 / G, S['z0_land']); z0h = jnp.where(sea, 0.40 * nu / jnp.maximum(usm, 0.01), S['z0_land'] / 10.0)
+                z0m = jnp.where(sea, 0.11 * nu / jnp.maximum(usm, 0.01) + S['charnock'] * usm ** 2 / G, Z0L); z0h = jnp.where(sea, 0.40 * nu / jnp.maximum(usm, 0.01), Z0L / 10.0)
             pm, ph = psis(zt)
             cd_mo = (KARM / jnp.maximum(jnp.log(z1 / z0m) - pm, 1.0)) ** 2 * (Vg / V1) ** 2   # stress = rho cd V1 u1 with the gusty |U|
             cd = jnp.where(sea, cd, cd_mo) if self.S.get('sfc_mo_land', 0) else cd_mo                 # sfc_mo_land (25 Nov): MO momentum over LAND only (ocean part = the 0.7 m cost?)

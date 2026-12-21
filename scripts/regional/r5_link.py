@@ -346,6 +346,7 @@ def land_from_global(G, gr, LAT, LON, T_low, bucket_m):
     sst = masked_bilinear(G['lat'], G['lon'], G['sst'], sea_g, LAT, LON)
     plain = bilinear(G['lat'], G['lon'], np.swapaxes(np.asarray(G['sst'], float), -1, -2), LAT, LON)
     out['sst'] = np.where(np.isfinite(sst), sst, plain)
+    if G.get('z0') is not None: out['z0'] = np.exp(fill(masked_bilinear(G['lat'], G['lon'], np.log(G['z0']), lg, LAT, LON), np.log(G['z0'])))   # HR-Z0: log-mean
     out['n_gap_tl'] = int((~np.isfinite(masked_bilinear(G['lat'], G['lon'], G['tl'], lg, LAT, LON)) & gr['land']).sum())
     return out
 
@@ -389,4 +390,6 @@ def hric_land(path, t0, bucket_m, porosity=0.45):
     land = g('land_sea_mask') > 0.5
     w = np.clip(g('volumetric_soil_water_layer_1') / porosity, 0.0, 1.0) * bucket_m * 1000.0
     ts = np.stack([g(f'soil_temperature_level_{i}') for i in (1, 2, 3, 4)])
-    return dict(lat=lat, lon=lon, land=land, tl=g('skin_temperature'), w=w, ts=ts, sst=np.where(land, 0.0, np.nan_to_num(g('sea_surface_temperature'))))
+    out = dict(lat=lat, lon=lon, land=land, tl=g('skin_temperature'), w=w, ts=ts, sst=np.where(land, 0.0, np.nan_to_num(g('sea_surface_temperature'))))
+    if 'forecast_surface_roughness' in v2: out['z0'] = np.clip(g('forecast_surface_roughness'), 1e-4, 3.0)   # HR-Z0 (21 Dec), m
+    return out

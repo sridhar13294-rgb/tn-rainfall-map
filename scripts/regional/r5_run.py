@@ -43,7 +43,9 @@ d0 = r3d.diag(s, gr); T_low = np.asarray(d0['th'][..., 0] * (d0['p'][..., 0] / r
 G = dict(lat=LB['lat'], lon=LB['lon'], land=LB['land'], tl=LB['tl'][0], sst=LB['sst'][0], w=LB.get('w0'), ts=LB.get('ts0'))
 LI = L.land_from_global(G, gr, LAT, LON, T_low, float(LB['bucket']))
 if os.environ.get('R5_HRLAND'):                                   # HR-LAND (21 Dec): soil water / soil + skin temperature from ERA5 0.25 deg; SST stays the global one
-    _sst = LI['sst']; LI = L.land_from_global(L.hric_land(os.environ['R5_HRLAND'], str(LB['t0']), float(LB['bucket'])), gr, LAT, LON, T_low, float(LB['bucket'])); LI['sst'] = _sst; res['hrland'] = os.environ['R5_HRLAND']
+    _sst = LI['sst']; _H = L.hric_land(os.environ['R5_HRLAND'], str(LB['t0']), float(LB['bucket']))
+    if not os.environ.get('R5_HRZ0'): _H.pop('z0', None)            # HR-Z0 (21 Dec) only with R5_HRZ0=1
+    LI = L.land_from_global(_H, gr, LAT, LON, T_low, float(LB['bucket'])); LI['sst'] = _sst; res['hrland'] = os.environ['R5_HRLAND']
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
 gr = r3d.set_lbc(gr, dt)
 B0 = {k: jnp.asarray(s[k]) for k in L.PROG}
