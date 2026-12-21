@@ -348,3 +348,31 @@ def land_from_global(G, gr, LAT, LON, T_low, bucket_m):
     out['sst'] = np.where(np.isfinite(sst), sst, plain)
     out['n_gap_tl'] = int((~np.isfinite(masked_bilinear(G['lat'], G['lon'], G['tl'], lg, LAT, LON)) & gr['land']).sum())
     return out
+
+
+# ---------------------------------------------------------------- HR-IC (21 Dec): 9 km start from ERA5 0.25 deg / 37 levels
+def hric_columns(path, t0, nlay=60, ptop=100.0):
+    """global_cols()-layout columns from the hric_fields.npz analysis at time t0 ('%Y-%m-%dT%H'), on nlay hybrid-sigma layers
+    (pure sigma, interfaces packed toward the ground, top ptop Pa): T, q, u, v interpolated linearly in ln p from the 37 ERA5
+    pressure levels to each column's layer pressures; ps and terrain from the same analysis. to_regional() then does the
+    horizontal interpolation and the move to the 9 km terrain exactly as for the global columns."""
+    Z = np.load(path); ti = list(Z['times']).index(t0)
+    v3 = list(Z['v3']); v2 = list(Z['v2']); lev = np.asarray(Z['levs'], float) * 100.0           # Pa, top first
+    f3 = np.asarray(Z['f3'][ti], np.float64); f2 = np.asarray(Z['f2'][ti], np.float64)
+    lat = np.asarray(Z['lats'], float); lon = np.asarray(Z['lons'], float)
+    if lat[0] > lat[-1]: lat = lat[::-1]; f3 = f3[..., ::-1, :]; f2 = f2[..., ::-1, :]
+    sw = lambda a: np.swapaxes(a, -1, -2)                                                     # [.., lat, lon] -> [.., lon, lat]
+    ps = sw(f2[v2.index('surface_pressure')]); zs = sw(f2[v2.index('geopotential_at_surface')]) / 9.80665
+    x = np.linspace(0.0, 1.0, nlay + 1); sig = x ** 1.6                                         # interface sigma, finer near the ground
+    Ak = ptop * (1.0 - sig); Bk = sig                                                         # p = Ak + Bk ps: top ptop, ground ps
+    pb = Ak[:, None, None] + Bk[:, None, None] * ps[None]; pc = 0.5 * (pb[:-1] + pb[1:])
+    lp = np.log(lev); C = dict(ps=ps, zs=zs, lon=lon, lat=lat, Ak=Ak, Bk=Bk, pb=pb)
+    lpc = np.log(pc)
+    for key, nm in (('T', 'temperature'), ('q', 'specific_humidity'), ('u', 'u_component_of_wind'), ('v', 'v_component_of_wind')):
+        F = sw(f3[v3.index(nm)])                                                              # [37, lon, lat]
+        k1 = np.clip((lp[:, None, None, None] < lpc[None]).sum(0), 1, len(lev) - 1); k0 = k1 - 1
+        a0 = np.take_along_axis(F, k0, 0); a1 = np.take_along_axis(F, k1, 0)
+        w = np.clip((lpc - lp[k0]) / (lp[k1] - lp[k0]), 0.0, 1.0)
+        C[key] = a0 + w * (a1 - a0)
+    C['q'] = np.maximum(C['q'], 0.0)
+    return C
