@@ -46,7 +46,7 @@ def make_physics(cfg_set, nx, ny, nz, dtp, lat, lon, extra=None, land=None):
     return M
 
 
-def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None):
+def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None, q_start=None):
     """the physics carry as mm2.Model.init builds it, for the options in M.S (sea points; land fields unused at sea).
     T_start [L, X, Y] (top first): the START temperature - column() relaxes the layers above sigma = rad_top toward it
     (T0 = 0 here was the 13 Dec input error: stratosphere pulled toward 0 K)."""
@@ -54,6 +54,9 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None):
     cr = dict(sst=jnp.asarray(sst, jnp.float32), tl=jnp.asarray(T_low, jnp.float32), w=jnp.full((nx, ny), 0.6 * S['bucket'] * 1000, jnp.float32),
               rain=z2, t=jnp.float32(0.0), sst0=jnp.asarray(sst, jnp.float32), T0=jnp.asarray(T_start, jnp.float32), prm=M.params(), doy0=jnp.float32(doy0), utc0=jnp.float32(utc0))
     if S.get('evap_out', 0): cr['evap'] = z2
+    if S.get('q_adv', 0):                                            # (21 Dec) IFS trigger / QCV moisture-advection term: q_last must be the START humidity
+        assert q_start is not None, 'q_adv needs q_start (top-first [L, X, Y])'
+        cr.update(q_adv=z3, q_last=jnp.asarray(q_start, jnp.float32), dqp=z3)
     if S.get('sfc_mo', 0): cr['q0v'] = z2
     if S.get('cld_prog', 0):
         cr.update(cfa=z3, cql=z3, cTp=z3, cinit=z2)
@@ -72,7 +75,7 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None):
     if int(S.get('conv_every', 0)) > 1:                            # TRG-3 (16 Dec): held convection + accumulated boundary-layer forcing
         cr['conv'] = dict(dTc=z3, dqc=z3, dTs=z3, dqs=z3, du=z3, dv=z3, Pmf=z3, cm=z3, on_dp=z2, on_sh=z2, Mcu=z3, accT=z3, accq=z3, T0c=z3, q0c=z3)
         if S.get('phys_ifs', 0): cr['conv']['Pifs'] = z2; cr['conv']['LFifs'] = z2   # 21 Dec: held IFS surface rain + fusion heat
-    assert not S.get('q_adv', 0) and not S.get('cld_fix', 0) and not S.get('ocean3d'), 'options not wired for the regional model yet'
+    assert not S.get('cld_fix', 0) and not S.get('ocean3d'), 'options not wired for the regional model yet'   # q_adv wired 21 Dec (make_carry q_start)
     return cr
 
 

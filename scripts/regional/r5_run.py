@@ -57,7 +57,7 @@ if CLDADV:
 cfg = json.load(open(CFGR))['variants'][0]['set']
 M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=int(os.environ.get('R5_RADEV', 2)), tofd=int(os.environ.get('R5_TOFD', 0)), conv_every=int(os.environ.get('R5_CONVEV', 0))), land=gr['land'])
 cr = r4phys.make_carry(M, T_low, LI['sst'].astype(np.float32), float(LB['doy0']), float(LB['utc0']),
-                       r4phys.top_first(r4phys.columns(s, gr)['T']), land_init=LI)
+                       r4phys.top_first(r4phys.columns(s, gr)['T']), land_init=LI, q_start=r4phys.top_first(r4phys.columns(s, gr)['q']))
 many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
 phys, cr, dd0 = phys1(s, cr); s = dict(s, phys=phys, mflux=jnp.asarray(0.0))
 if CLDADV: s = dict(s, Qc=dd0['set_Qc'], Qa=dd0['set_Qa'])
