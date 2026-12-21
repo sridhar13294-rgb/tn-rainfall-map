@@ -1303,6 +1303,15 @@ class Model:
                 # latent heating (the first try fed it back inside the physics step and blew up: Clausius-Clapeyron feedback ~2.5x per step).
                 cnet = jnp.where(init, jnp.clip(cnd - ev1 - ev2, -jnp.maximum(q0, 0.0) / dt, 0.5 * jnp.maximum(qc_, 0.0) / dt) - ev0, 0.0)   # cannot condense vapour that is not there; ev0 = consistency evaporation
                 cnet_aut = jnp.where(init, (jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt) * mass).sum(0), 0.0)
+                if self.S.get('aut_ev', 0) and self.S.get('evap_ifs', 0):
+                    # aut_ev (21 Dec, SA-V defect D2 / scale audit #6): the cloud scheme's autoconversion rain falls through the column and evaporates
+                    # below cloud with the same IFS grid-scale rain evaporation as the other rain (evapifs.fall_ifs); the evaporation is a vapour gain
+                    # and cooling, i.e. negative net condensation, so it is taken out of cnet (cloud_apply applies cnet to T and q only, not to the
+                    # cloud water). Before: it reached the ground in the same step with no evaporation. Default 0 = unchanged.
+                    _asrc = jnp.where(init, jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt), 0.0) * mass
+                    _Pa, _eva, _ = evapifs.fall_ifs(_asrc, jnp.zeros_like(_asrc), qn, qs, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn), self.land,
+                                                    jnp.clip(af, 0.05, 0.95), dt, jax.lax.scan, jnp)
+                    cnet = cnet - _eva / mass; cnet_aut = _Pa
                 cnet_aut = cnet_aut + sed_sfc                                                       # cld_sed: ice reaching the ground
                 cTp_new = T + dt * LV / CP * cnet
                 if self.S.get('cld_dbg', 0): self._cdbg2 = dict(evap=(jnp.maximum(-cnet, 0.0) * mass).sum(0), cond=(jnp.maximum(cnet, 0.0) * mass).sum(0), aut=cnet_aut, det=((self._det['Lw']).sum(0) if getattr(self, '_det', None) is not None else jnp.zeros_like(ps)))   # kg m-2 s-1, diagnostics
