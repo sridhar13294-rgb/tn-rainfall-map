@@ -376,3 +376,17 @@ def hric_columns(path, t0, nlay=60, ptop=100.0):
         C[key] = a0 + w * (a1 - a0)
     C['q'] = np.maximum(C['q'], 0.0)
     return C
+
+
+def hric_land(path, t0, bucket_m, porosity=0.45):
+    """HR-LAND (21 Dec): land_from_global()-style source fields from the 0.25 deg ERA5 analysis (hric_fields.npz) at t0:
+    tl = skin temperature, w = clip(soil water layer 1 / porosity, 0, 1) x bucket (kg m-2, the landinit.py mapping),
+    ts = soil temperature levels 1-4. Returned in the global-carry layout [X(lon), Y(lat)] with lon/lat 1-D."""
+    Z = np.load(path); ti = list(Z['times']).index(t0); v2 = list(Z['v2']); f2 = np.asarray(Z['f2'][ti], np.float64)
+    lat = np.asarray(Z['lats'], float); lon = np.asarray(Z['lons'], float)
+    if lat[0] > lat[-1]: lat = lat[::-1]; f2 = f2[:, ::-1, :]
+    sw = lambda a: np.swapaxes(a, -1, -2); g = lambda n: sw(f2[v2.index(n)])
+    land = g('land_sea_mask') > 0.5
+    w = np.clip(g('volumetric_soil_water_layer_1') / porosity, 0.0, 1.0) * bucket_m * 1000.0
+    ts = np.stack([g(f'soil_temperature_level_{i}') for i in (1, 2, 3, 4)])
+    return dict(lat=lat, lon=lon, land=land, tl=g('skin_temperature'), w=w, ts=ts, sst=np.where(land, 0.0, np.nan_to_num(g('sea_surface_temperature'))))
