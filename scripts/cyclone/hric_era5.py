@@ -9,7 +9,7 @@ ARCO = 'gs://gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3'
 V3 = ['temperature', 'specific_humidity', 'u_component_of_wind', 'v_component_of_wind', 'geopotential']
 V2 = ['surface_pressure', 'sea_surface_temperature', 'land_sea_mask', 'geopotential_at_surface',
       'volumetric_soil_water_layer_1', 'volumetric_soil_water_layer_2', 'volumetric_soil_water_layer_3', 'volumetric_soil_water_layer_4',
-      'soil_temperature_level_1', 'soil_temperature_level_2', 'soil_temperature_level_3', 'soil_temperature_level_4', 'skin_temperature', 'mean_sea_level_pressure']
+      'soil_temperature_level_1', 'soil_temperature_level_2', 'soil_temperature_level_3', 'soil_temperature_level_4', 'skin_temperature', 'mean_sea_level_pressure', 'forecast_surface_roughness']
 TIMES = os.environ.get('HRIC_TIMES', '2020-11-22T06,2023-12-01T00,2022-12-06T00,2024-11-26T00,2018-11-10T12').split(',')
 LA0, LA1, LO0, LO1 = 0.0, 28.0, 65.0, 100.0
 os.makedirs('data/cyclone', exist_ok=True); LOG = open('data/cyclone/hric_log.txt', 'w')
