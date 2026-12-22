@@ -87,5 +87,11 @@ fixed, artificial profile). Current code's depth vs core humidity at V 40: RH 95
 the mixing depth is capped at the cloud base of the lowest air, and storm-core air is nearly saturated so that cloud base is ~80-300 m -> the cap (P1 fix, 4 Nov) was
 designed for trade cumulus and has no exception for shear-driven layers. Same mechanism explains why VI-1 storms over-deepen less: they start without a moist core (in part; not tested).
 
-## C. result
-(pending: runs wait for the shared CPU lock)
+## C. result: NOT DECIDED (test design too weak)
+Both runs reached only 15 h (260 s of CPU per 3 model hours, shared lock; machine restarted). The weak analytic storm is still settling: base 1006.5 / bl_vh 1 1006.6 hPa,
+inflow angle 16.2 / 13.4 deg. The registered minimum (30 h) was not reached -> no reading. A stronger start in a smaller box is needed on this machine.
+
+## C2. Registered 23 Dec 03:41 IST, before running: RJ-9b, hurricane-strength start
+As C, but 64 x 64 (576 km), pressure drop 3500 Pa and size 120 km (instead of 1115 Pa / 282 km), 24 h, base / bl_vh 1 / bl_vh 2, one lock slot each. Reading at 12-24 h (mean of 3-hourly
+outputs): importance CONFIRMED if the fix gives (i) inflow angle nearer 22.6 deg by >= 5 deg and (ii) pressure minimum >= 5 hPa shallower at 24 h; if only (i): the inflow
+mechanism is confirmed in 3-D but its effect on depth is not. One start: no significance claim.

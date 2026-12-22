@@ -3,7 +3,7 @@ import sys, os, json, time, pickle, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(H, '..')]
 import jax, jax.numpy as jnp, r3d, r4phys, r4_cases as R
 nm, opt, hrs, n = sys.argv[1], json.loads(sys.argv[2]), float(sys.argv[3]), int(sys.argv[4]); lim = float(os.environ.get('LIM', 1300)); out = os.environ.get('RJ_OUT', '.'); t0 = time.time()
-gr, s, aux, f = R.setup(n, 9000.0); dt, ns, nph = 36.0, 4, 7; gr.update(smag=0.25, smag_dt=dt, wdamp=True, wdamp_dt=dt); s = r3d.refresh_slope(s, gr); dtp = dt * nph
+R.DP = float(os.environ.get('RJ_DP', R.DP)); R.RP = float(os.environ.get('RJ_RP', R.RP)); gr, s, aux, f = R.setup(n, 9000.0); dt, ns, nph = 36.0, 4, 7; gr.update(smag=0.25, smag_dt=dt, wdamp=True, wdamp_dt=dt); s = r3d.refresh_slope(s, gr); dtp = dt * nph
 SST = float(opt.pop('_sst', 302.15)); smag = opt.pop('_smag', None)
 if smag is not None: gr['smag'] = float(smag)
 cfg = R.load_cfg(os.path.join(H, '../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json'))
