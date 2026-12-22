@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-vi1-michaung",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
-  "account": "5",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_VI=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 126 /kaggle/working/vi1_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "vi1 michaung 126 h (registered 20 Dec 23:5x IST) [account 4 by Sridhar 22 Dec 15:4x] [acc 5 = new partner, Sridhar 22 Dec 15:54]"
- },
- {
   "slug": "tn-vi1-mandous",
   "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
   "account": "5",
