@@ -13,8 +13,8 @@ def main(js, which):
     import imdlib as imd
     J = json.load(open(js)); S = J['x1'] + (J['x2_reserve_needs_R5_SID'] if which == 'all' else []); by = collections.defaultdict(list); log = {}
     for e in S:
-        a = D.date.fromisoformat(e['t0'][:10]); b = a + D.timedelta(days=J['hours'] // 24 + 2); f = f'{ROOT}/data/cases/{folder(e)}/imd_rain.npz'
-        need = {str(a + D.timedelta(days=k)) for k in range(1, J['hours'] // 24 + 2)}
+        a = D.date.fromisoformat(e['t0'][:10]); b = a + D.timedelta(days=120 // 24 + 2); f = f'{ROOT}/data/cases/{folder(e)}/imd_rain.npz'
+        need = {str(a + D.timedelta(days=k)) for k in range(1, 120 // 24 + 2)}
         if os.path.exists(f) and need <= {str(x) for x in np.load(f)['days']}: log[folder(e)] = 'kept'; continue
         for y in {a.year, b.year}: by[y].append(e)
         e['_'] = (a, b, f, need)
