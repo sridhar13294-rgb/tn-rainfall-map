@@ -52,6 +52,7 @@ if os.environ.get('R5_HRLAND'):                                   # HR-LAND (21 
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
 gr = r3d.set_lbc(gr, dt)
 B0 = {k: jnp.asarray(s[k]) for k in L.PROG}
+if os.environ.get('R5_SLFIX') == '1': gr['sl_fix'] = True; res['slfix'] = 1   # 22 Dec: well-posed lapse slope in the thick top layer(s)
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B0, B1=B_at(0.0), tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
 s = L.tdfi(gr, s, dt, ns)                                            # boundaries held at the start during the filter
 CLDADV = os.environ.get('R5_CLDADV') == '1'                         # SA-5 (16 Dec): cloud water + fraction moved by the 9 km winds

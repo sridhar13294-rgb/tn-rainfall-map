@@ -1,0 +1,14 @@
+# Package dyncore (verify, job 3): independent audit of the 9 km dynamics
+
+## Registered before running (22 Dec 23:05 IST)
+**STR-2 (information, redo of STR-1 with the wind-circulation centre).** For CMB-A*, VI-1, HR-IC, HR-IC+VI-1 (every finished storm), the global model and the best track: motion over 12 h windows from 6 to 54 h minus the deep steering at the storm's own place. Steering = 300-850 hPa pressure-weighted mean wind of the driving global run within 300 km of the storm, storm removed (vi1.fill 400 km), averaged over the window ends. Reported: mean difference vector per run (east, north) with 2 SE over storms. Reading: observed storms should differ by the known beta drift (about 1-3 m/s to the northwest); a run whose difference vector is significantly south/east of the observed one moves wrongly for a reason other than the large-scale flow.
+**DYN tests (dry, r3d.py as run at 9 km: single precision, same RK3/acoustic options).** Barotropic vortex (Chan-Williams shape), 20 km grid, 200 x 200, 8 levels, 48 h, doubly periodic. A geostrophic flow is imposed by a constant body force (f x the flow), as a periodic box cannot hold its pressure slope.
+- D-1 advection, f-plane, 5 m/s from the east and 5 m/s from the southwest: vortex motion 12-48 h within 5 % of 5 m/s and across-track error <= 0.25 m/s.
+- D-2 beta drift, no flow: speed and direction within 10 % and 10 deg of an independent spectral barotropic vorticity model (own code) with the same vortex and beta, AND inside the published range (sources below).
+- D-3 Mercator map factors + curvature + f(latitude) as in the real runs: drift within 10 % and 10 deg of D-2's expectation at the same mean beta and f.
+- D-4 (information) D-2 with the run's Smagorinsky 0.25 and w damping: change in drift and in peak wind.
+- D-5 (information) baroclinic: the VI-1 vortex (Holland 50 km, 1.5, decreasing above 850 hPa) against the analysed-type broad deep vortex on the same beta plane, 12 km grid: difference in self-motion.
+**Code audit:** each term compared with the WRF-ARW technical note (Skamarock et al. 2019/2021); size of each deviation estimated or measured.
+
+**Set-up change, 22 Dec 23:22 IST, before any drift result** (only a 6 h timing run of D-2 was seen): the shared machine needs ~25 min per 48 h run, so all DYN runs use 36 h, windows 12-36 h; D-1..D-4 5 levels (a barotropic vortex has no vertical structure); D-5 180 x 180 at 12.5 km, 8 levels. Limits unchanged. The core's default lapse fit is singular on such thick layers, so the tests use its 3-point form.
+**Registered: SLFIX check (top-layer defect found while preparing the tests).** Option sl_fix (r3d.refresh_slope, env R5_SLFIX=1, default off): met if unset is bit-identical; set: horizontal push of the lapse correction in the top layer falls from ~2.5e-3 to < 5e-5 m/s2 rms (as the layers below), all other layers unchanged.

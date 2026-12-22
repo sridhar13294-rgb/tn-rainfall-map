@@ -967,7 +967,11 @@ def refresh_slope(s, gr):
     which was unstable over the 6 km ridge (R2a fail-5why, 9 Dec)."""
     d = diag(s, gr); Tm = t_eff(d)
     pe = J(gr, 'Bw') * mufull(s['mu'], gr)[..., None] + (J(gr, 'eta_w') - J(gr, 'Bw')) * (P0 - gr['pt']) + gr['pt']
-    return dict(s, sl=layer_slope(Tm, pe[..., :-1], jnp.log(pe[..., :-1] / pe[..., 1:])))
+    lo, D = pe[..., :-1], jnp.log(pe[..., :-1] / pe[..., 1:]); sl = layer_slope(Tm, lo, D)
+    if gr.get('sl_fix'):                                           # 22 Dec (package dyncore), default off: layers thicker than 2.5 fit widths
+        thick = np.asarray(jnp.median(D, axis=(0, 1))) > 0.22      # (the top layer of tp_eta(75): D = 0.25) have no neighbour inside the
+        sl = jnp.where(jnp.asarray(thick)[:, None], layer_slope_nb(Tm, lo, D), sl)      # Gaussian window: the fit is singular in single precision
+    return dict(s, sl=sl)
 
 
 
