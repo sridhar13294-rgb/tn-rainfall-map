@@ -1,0 +1,58 @@
+# IFS convection v2 (phys_ifs 2) for the 9 km model — package ifs2
+
+Source for every equation: ECMWF, IFS Documentation Cy50r1 Part IV, chapter 6 (pages 97-113; the PDF Sridhar uploaded, also
+https://www.ecmwf.int/sites/default/files/elibrary/062026/81734-ifs-documentation-cy50r1-part-4-physical-processes.pdf); saturation: ch. 7, Buck (1981) constants.
+
+## 1. REGISTERED 22 Dec 22:12 IST — local tests for v2, written BEFORE any v2 run
+State: Michaung +48 h (lb_michaung index 144), CMB-A settings, 6 physics calls (conv_every 5), harness = SA-V (t_sav.py) copy. No dynamics.
+- T1 bit-identity: with phys_ifs unset and with phys_ifs 1 (+ q_adv 1, a_qcv 0.8), every tendency and carry field after 6 calls is identical (max |diff| 0) between the old and new code (48-row block through the storm).
+- T2 budgets (SA-V limits, calls 2-6, worst call): water mean <= 1e-6, p99 <= 1e-5 kg m-2 s-1; energy mean <= 2, p99 <= 20 W m-2, with fusion heat and convective friction heat counted; column KE tendency p99.9 <= 0.5 W m-2.
+- T3 sanity: finite; max rain <= 200 mm/h; storm-core columns (150 km) heated above 300 hPa >= CMB-A's share.
+- T4 fusion identity: convective fusion heat = Lf x (snow reaching the ground), per column |diff| <= 1 W m-2 (p99.9). This is stricter than SA-V, which took the scheme's own fusion number as given. v1 is measured with the same test (information).
+- T5 momentum: |sum m du| <= 1e-3 of sum m |du| over convecting columns; friction heat >= 0.
+- T6 bookkeeping: no dynamics between calls -> |q_adv| <= 1e-9 kg/kg/s, |T_adv| <= 1e-6 K/s.
+- T7 response to the new input: imposed uniform advective moistening +2e-8 kg/kg/s below 850 hPa raises the deep cloud-base mass flux in >= 95 % of deep columns with column saturation <= 0.94, and leaves the QCV term exactly 0 above 0.94.
+All met -> v2 recommended for a GPU test. Any failure -> held, 5-why here.
+- Amendment 22:13 (before any run): the 9 km coupler also applies the cloud scheme's net condensation (r4phys.physics: dT + Lv/cp cnet, dq - cnet); the SA-V harness does not, so T6 is run with the harness changed to do the same (all variants). Limits unchanged.
+
+## 2. Line-by-line review of v1 (ifs_phys.py) against Cy50r1 ch. 6
+"Size" is measured in section 4 (put the v1 form back into v2, one at a time). OK = same as the document.
+
+| # | Part (eq.) | v1 code | Document | Verdict / v2 |
+|---|---|---|---|---|
+| 1 | Trigger, shallow parcel (6.18-6.20) | eps 0.8/z + 3e-4, dT, dq, w*, depth < 200 hPa | same | OK |
+| 2 | Trigger, deep parcel w (6.4) | w reset to 1 m/s at cloud base: inhibition below the cloud ignored | w = 1 m/s at the DEPARTURE level, then (6.10) | DEFECT -> v2-d |
+| 3 | Trigger, moisture advection (6.21) | coded; input wrong at 9 km, see 4a | +min(3e-4, dq/dt adv x 600 s) below 700 hPa | v2-c |
+| 4 | Trigger, departure levels, 50-hPa mean in the lowest 60 hPa, 50 % rain-out, 200 hPa depth | same | same | OK |
+| 4a | Input q_adv (coupling) | total change - tnd[q]; the 9 km coupler ALSO removes the cloud scheme's net condensation (cnet) - counted as "advection" | dynamics tendency only | DEFECT (only if q_adv is on, i.e. the planned "v1 + q_adv" job; tn-ifs-* v1 jobs do not use it) -> fixed for v2. The 21 Dec IFS-Q check could not see it: its harness does not apply cnet |
+| 4b | q_adv time window | last 252-s step only | the scheme's own time step | v2: mean over the held-convection interval |
+| 5 | Entrainment (6.7), deep/shallow factor 1/2, buoyant only, (qsat/qsat_b)^3 | same | same | OK |
+| 6 | Turbulent + organised detrainment (6.8, 6.9, 6.12) | same | same | OK |
+| 7 | Saturation (6.43 text, ch. 7) | water only, everywhere | mixed ice/water by alpha | DEVIATION: RH too low above ~6 km, so too much entrainment/detrainment, too little condensate -> v2-e |
+| 8 | Freezing (6.43) | only NEW condensate freezes; cloud carried up past 0 C is later counted as snow/ice without having released its fusion heat | all updraught condensate has ice share 1 - alpha | DEFECT: false column cooling = Lf x that water -> v2-e |
+| 9 | Kinetic energy (6.10), 1.949, f(1+gamma)=3 | same; implicit in the upper level, not centred (6.66) | centred | small numerical difference, kept |
+| 10 | Cloud top: also dT/dz <= -3e-3 test | missing | present | kept (stated) |
+| 11 | PCAPE (6.22) | buoyancy WITH condensate load, then minus l_up again | load once | DEFECT: closure starved -> v2-a |
+| 12 | Closure denominator (6.23-6.24) | updraught flux only | updraught + downdraught | DEVIATION -> v2-b |
+| 13 | tau (6.26-6.27) | tau_c (1 + 1.6 dx/125 km) = 1.115 tau_c at 9 km, 720-10800 s | same; other branch below 8 km | OK at 9 km; the < 8 km branch added in v2 (needed at 3 km) |
+| 14 | QCV (6.29-6.32) | QCV added, PCAPE not corrected, no dT/dt adv | PCAPE' = 0.2 PCAPE + 0.8 PCAPE'' | DEVIATION -> v2-c. With held convection the 9 km state already lacks the interval's advection, handled by adv_in_state |
+| 15 | PCAPE_bl (6.33-6.34) | diffusion + radiation; lowest-level wind | + advection; mean sub-cloud wind | DEVIATION -> v2-c |
+| 16 | Shallow closure (6.35-6.37) | diffusion + radiation | + advection | DEVIATION -> v2-c |
+| 17 | Mid-level convection (6.4.3, 6.38) | absent | present | MISSING, still (column call has no omega at 9 km) |
+| 18 | Downdraught start (6.3.2) | only at the moist-static-energy minimum itself; never searched lower | highest level below it where the mixture sinks | DEFECT: most deep columns had no downdraught -> v2-g |
+| 19 | Downdraught M = -0.3 Mb, 2e-4, linear to 0 over 60 hPa | same | same | OK; Nordeng organised entrainment (6.16) MISSING; "evaporation <= half the rain" is ours, not in the document |
+| 20 | Downdraught evaporation | water added even where the falling rain could not supply it | conserving | DEFECT, small (water residual up to 7e-6 kg m-2 s-1) -> v2 |
+| 21 | Autoconversion (6.44-6.46) | same; deep factor 1.0 | 1.11 only with the hand-over to the cloud scheme | OK (no hand-over here) |
+| 22 | Rain carried and its weight in the updraught (6.47-6.48, 6.65) | rain leaves at once (docs/ifs_package.md wrongly says "same") | fallout V = 21.18 r^0.2 | MISSING, small |
+| 23 | Kessler evaporation below base (6.49-6.52) | same | same (Cy50r1 switches it off for deep because of the hand-over) | OK |
+| 24 | Melting (6.53-6.55) | all snow melts in the first layer above 0 C | relaxation of wet-bulb excess, 11800 s | DEVIATION: cooling spike in one layer -> v2-f |
+| 25 | Rain below 0 C freezes | absent | present | v2-f |
+| 26 | Detrained condensate (6.56) | evaporates in place | feeds the prognostic cloud | MISSING, still. Same as the current 9 km scheme (cld_det off). Next largest item: needs cld_det + an ice sink (cld_sed / cld_iaut), its own test |
+| 27 | Momentum (6.57-6.58) | mm2 Gregory-Kershaw Cu 0.7, updraught only, explicit, always from the lowest level | lambda = 0, up + down, implicit, CFL 1, u_pert | DEVIATION -> v2-h |
+| 28 | Friction heat (6.59-6.60) | absent (docs/ifs_package.md says added) | present | v2-h |
+| 29 | Half-level values (6.63) | upwind | along the moist adiabat | DEVIATION, numerical, kept |
+| 30 | Stability of s (6.67), sub-cloud m = 1/2 reset (6.5) | absent | present | kept (stated) |
+| 31 | CFL 3, 2 kg m-2 s-1 (6.70) | same | same | OK |
+
+The document's equations are used; the Fortran source was not consulted (GitHub access to other repositories is closed to this session),
+so where the text is ambiguous (22: load in 6.10 or not; 27: where u_pert acts) v2 states its choice in the code.
