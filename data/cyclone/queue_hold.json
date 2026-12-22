@@ -131,5 +131,19 @@
   "account": "1",
   "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 156 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_autev.json 156 /kaggle/working/rf1_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "rf1 gaja 156 h start 2018-11-10T12 (registered 20 Dec 23:5x IST) RF-1 (registered 21 Dec 15:47)"
+ },
+ {
+  "slug": "tn-hrvi-fengal",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,hric_fields.npz",
+  "account": "4",
+  "cmd": "R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 144 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_HRIC=/kaggle/working/hric_fields.npz R5_VI=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 144 /kaggle/working/hrvi_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "HR-IC + VI-1 fengal (registered 21 Dec 16:04; decision 16:1x ground-level pressure) [account 4 by Sridhar 22 Dec 15:4x] [held 22 Dec: VI-1 not adopted, its cause hypothesis not supported]"
+ },
+ {
+  "slug": "tn-hrvi-gaja",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,hric_fields.npz",
+  "account": "5",
+  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 156 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_HRIC=/kaggle/working/hric_fields.npz R5_VI=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 156 /kaggle/working/hrvi_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "HR-IC + VI-1 gaja (registered 21 Dec 16:04; decision 16:1x ground-level pressure) [account 4 by Sridhar 22 Dec 15:4x] [acc 5 = new partner, Sridhar 22 Dec 15:54] [held 22 Dec: VI-1 not adopted, its cause hypothesis not supported]"
  }
 ]
