@@ -50,3 +50,10 @@ Landfall-day correlation equals r5b_score (R5S_RAINW=1) to 4e-9, mean rain exact
 
 ### Inputs: docs/agents/rain3_inputs.txt
 All six start fields, SST and IMD rain are missing; start times, workflow step, .run files and Kaggle command are written there. Order: IMD rain first (count heavy days), then fields, then GPU (6 x 0.9 h = 5.4 h per variant).
+
+### M. R5_MOIST: met (23 Dec 03:41 IST)
+Small box (40 x 36 x 75, Mandous boundary data, 1 h = 100 dynamics steps, full physics, CPU): code before the change vs option unset vs R5_MOIST=1 vs a no-storm file with R5_MOIST=1 (+ R5_TRKREC=1):
+all 28 state + carry arrays bit-identical in every pair, all old map fields identical; column water = sum(q dp)/g to 5e-8. With a no-storm file, R5_VI=2 stops with a clear message.
+New fields per 6 h (and hour 0): cwv, ivtu, ivtv, evap (accumulated; latent heat flux = 2.5e6 x difference / seconds), rhm (700-400 hPa RH), u/v at 700 and 500 hPa. Extra cost: output only, no extra physics call.
+The latent heat flux is given as accumulated evaporation (a true 6 h mean), not as an instantaneous flux.
+Not tested: the full-size GPU run with these options.
