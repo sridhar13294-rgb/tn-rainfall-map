@@ -1,0 +1,44 @@
+[
+ {
+  "slug": "tn-dev9w-nivar",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo_w.npz",
+  "account": "?",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_DOM=dev9w R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_etopo_w.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 120 /kaggle/working/dev9w_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "km3: CMB-A* on the area extended to 72.5E (nivar); pairs with tn-cmba-nivar"
+ },
+ {
+  "slug": "tn-dev9w-michaung",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo_w.npz",
+  "account": "?",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_DOM=dev9w R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_etopo_w.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 126 /kaggle/working/dev9w_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "km3: CMB-A* on the area extended to 72.5E (michaung); pairs with tn-cmba-michaung"
+ },
+ {
+  "slug": "tn-dev9w-mandous",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo_w.npz",
+  "account": "?",
+  "cmd": "R5_T0=2022-12-06T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 120 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_DOM=dev9w R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_etopo_w.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 120 /kaggle/working/dev9w_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "km3: CMB-A* on the area extended to 72.5E (mandous); pairs with tn-cmba2-mandous"
+ },
+ {
+  "slug": "tn-dev9w-fengal",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo_w.npz",
+  "account": "?",
+  "cmd": "R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 144 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_DOM=dev9w R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo_w.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 144 /kaggle/working/dev9w_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "km3: CMB-A* on the area extended to 72.5E (fengal); pairs with tn-cmba2-fengal"
+ },
+ {
+  "slug": "tn-dev9w-gaja",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo_w.npz",
+  "account": "?",
+  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 156 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_DOM=dev9w R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo_w.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 156 /kaggle/working/dev9w_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "km3: CMB-A* on the area extended to 72.5E (gaja); pairs with tn-cmba2-gaja"
+ },
+ {
+  "slug": "tn-km3s-michaung",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo_w.npz,reg_oro_etopo30s.npz",
+  "account": "?",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 13 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_DOM=dev9w R5_TOFD=1 R5_NEST_OUT=/tmp/nest R5_NEST_T0=6 R5_NEST_T1=12 R5_NEST_DT=600 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_etopo_w.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 12.1 /kaggle/working/km3s9_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; python ../../regional/oro_etopo_pack.py /kaggle/working/reg_oro_etopo30s.npz /tmp/reg_oro_etopo3k.npz 3 >> /kaggle/working/r5b.log 2>&1; (nvidia-smi --query-gpu=memory.used --format=csv,noheader -l 10 | sort -n | tail -1 > /kaggle/working/gpumem.log &) ; XLA_PYTHON_CLIENT_PREALLOCATE=false R5_DOM=tn3 R5_TOFD=1 R5_CONVEV=0 R5_NPHYS=5 R5_RADEV=5 R5_NRELAX=8 R5_DFI_S=0 R3D_X64=0 timeout 14400 python -W ignore ../../regional/r5_run.py /tmp/nest /tmp/reg_oro_etopo3k.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_3km.json 6 /kaggle/working/km3s_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; pkill nvidia-smi; sleep 2; cat /kaggle/working/gpumem.log; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "km3 smoke: 9 km 12 h on dev9w writes the nest at 6-12 h, 3 km 6 h (deep scheme off)"
+ }
+]

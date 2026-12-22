@@ -55,6 +55,7 @@ if os.environ.get('R5_HRLAND'):                                   # HR-LAND (21 
     LI = L.land_from_global(_H, gr, LAT, LON, T_low, float(LB['bucket'])); LI['sst'] = _sst; res['hrland'] = os.environ['R5_HRLAND']
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
 NREL = int(os.environ.get('R5_NRELAX', 4)); gr = r3d.set_lbc(gr, dt, nrelax=NREL)
+if NREL != 4: gr['budget_nb'] = 1 + NREL                            # the core counts the mass flux at the same inner edge as Mi() below
 B0 = {k: jnp.asarray(s[k]) for k in L.PROG}
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B0, B1=B_at(0.0), tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
 DFI_S = float(os.environ.get('R5_DFI_S', 3600.0))                  # filter span (s); 0 = no filter
@@ -128,6 +129,9 @@ for i in range(nint):
         Mn = Mi(s); r = dict(h=round((i + 1) * dtp / 3600, 2), mslp_min=float(ps[ii, jj] / 100), lat=float(LAT[ii, jj]), lon=float(LON[ii, jj]),
                              wmax=float(np.max(np.hypot(u1, v1)[inn])), rain_max=float(np.max(np.asarray(cr['rain']))),
                              budget=abs(Mn - m0 + float(s['mflux'])) / m0, dmass_raw=abs(Mn - m0) / m0, finite=ok, wall=round(time.time() - t0))
+        if dx != 9000.0:                                             # 3 km: strongest updraught and vertical Courant number at this hour (limit ~1, wdamp above)
+            _d = c['d']; _Om = r3d.omega(s['U'], s['V'], gr)[0]
+            r.update(w_max=float(jnp.max(_d['w'])), vcour=float(jnp.max(jnp.abs(_Om / _d['Mw']) * dt / r3d.J(gr, 'dnw'))))
         rec.append(r); print(json.dumps(r), flush=True)
 
         res.update(rec=rec, wiring=wiring); json.dump(res, open(OUT, 'w'), indent=1)
