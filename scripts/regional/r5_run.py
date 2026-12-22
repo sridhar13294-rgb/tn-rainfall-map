@@ -49,7 +49,9 @@ if os.environ.get('R5_HRLAND'):                                   # HR-LAND (21 
     if not os.environ.get('R5_HRZ0'): _H.pop('z0', None)            # HR-Z0 (21 Dec) only with R5_HRZ0=1
     LI = L.land_from_global(_H, gr, LAT, LON, T_low, float(LB['bucket'])); LI['sst'] = _sst; res['hrland'] = os.environ['R5_HRLAND']
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
-gr = r3d.set_lbc(gr, dt)
+NRLX = int(os.environ.get('R5_NRELAX', 4))                          # RLX-1 (22 Dec): width of the boundary relaxation zone in cells (4 = as before)
+gr = r3d.set_lbc(gr, dt, nrelax=NRLX)
+if NRLX != 4: gr['budget_nb'] = NRLX + 1; res['nrelax'] = NRLX       # the mass budget is taken inside the zone (boundary terms act up to there)
 B0 = {k: jnp.asarray(s[k]) for k in L.PROG}
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B0, B1=B_at(0.0), tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
 s = L.tdfi(gr, s, dt, ns)                                            # boundaries held at the start during the filter
@@ -66,7 +68,7 @@ if CLDADV: s = dict(s, Qc=dd0['set_Qc'], Qa=dd0['set_Qa'])
 area = gr['area']
 nint = int(np.ceil(hours * 3600 / dtp - 1e-9)); per_h = 3600 / dtp; rec = []; wiring = []; rain_maps = {}
 nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])
-inn = nd >= 5; Mi = lambda s: float(np.sum(((np.asarray(s['mu']) + gr['mub']) * area)[inn])); m0 = Mi(s)
+inn = nd >= max(5, NRLX + 1); Mi = lambda s: float(np.sum(((np.asarray(s['mu']) + gr['mub']) * area)[inn])); m0 = Mi(s)
 next_map = 6 * 3600.0
 DIAG = os.environ.get('R5_DIAG') == '1'                             # GZ-1 (16 Dec): heating partition maps; side call, run itself unchanged
 def diag_maps(s, cr, hk):

@@ -1,0 +1,60 @@
+# Package bc: does the 80 km flow (trade winds) pass smoothly into the 9 km area? (regional_spec 8b)
+
+## 22 Dec 22:09 IST — REGISTERED BC-1b (existing runs, no GPU; written before any number was computed)
+Runs: CMB-A* (Mandous, Fengal, Gaja with 850/200 hPa; Nivar, Michaung maps have only the lowest level + MSLP), VI-1 (5), HR-IC (Nivar, Michaung), HR-IC + VI-1 (Nivar, Michaung).
+Global = lb_*.npz (boundary run), 850/200 hPa by ln p, bilinear to the 9 km points. Every 6 h to the end of the run.
+- B1 (gate, limits of BC-1a unchanged, as registered 21 Dec 09:43): interior (> 20 cells from every edge), 500 km around the 9 km, global and best-track centres masked: |mean u|, |mean v| difference <= 1.0 m/s at 850 and at 200 hPa and |MSLP| <= 1.0 hPa at every time, all storms; linear drift <= 0.5 m/s/day, 0.5 hPa/day. Times with < 3000 points left are reported but not judged. Lowest level: information.
+- B2 (information) storm effect: the same without masks, and the difference with/without; run-to-run spread between starts (CMB-A*, VI-1, HR-IC) in the masked area.
+- B3 (edge, gate): in bands 0-4, 5-9, 10-19, 20-39 cells from the edge, 24-72 h, sea only: (i) rain rate of the 9 km run in bands 5-9 and 10-19 must be within 0.5-2.0 x the 20-39 band after dividing by the same ratio in the global rain; (ii) grid noise (RMS of 850 hPa wind and MSLP minus their 5 x 5 mean) in 5-9 and 10-19 <= 1.5 x the 20-39 band. Reported per side.
+- B4 (information) ERA5: Michaung (era/michaung_2023.npz, whole run) - 9 km and global minus ERA5, same masks: is the 9 km drift towards or away from the truth?
+- B5 steering: 300-600 km ring mean 850 and 200 hPa around the BEST-TRACK centre, 9 km minus global, against (9 km motion - global motion) over 6 h steps to 72 h. Reading: steering is a main cause of the 9 km track difference if the 850-hPa ring difference explains >= 50 % of the variance (r^2) of the motion difference with slope 0.5-1.5; <= 20 % → not the cause.
+- BL-ratio of the relaxation zone (code reading) and nudging evaluated after these results.
+
+## 22 Dec 22:12 IST — REGISTERED RLX-1 (local CPU test of the relaxation-zone width; before any run)
+Why: BC-1b (computed 22:1x, results below) shows a 200 hPa wind mismatch of 4-6 m/s that opens within 3 cells just inside our 1 + 4 cell zone (45 km, less than ONE 78 km global cell). COSMO's guide asks for 10-15 cells and <= 0.25 of the domain; our approved spec (section 3) says 8-10. R3/R3-2 never tested this: their driver had the same 9 km resolution.
+Option: R5_NRELAX=<n> (r3d.set_lbc nrelax; default 4 = unchanged). Set-up: dry core, 30 layers, lid 30 hPa, float32, dt 54 s, truth 160 x 104 periodic, window 96 x 64, boundary data every 11 steps, 18 h, widths 4, 9, 14; scored inside nd >= 18 for all widths.
+- T1 (coarse driver): truth = 20 m/s westerly + 2 K bubble of 60 km radius starting 135 km inside the window; driver = truth averaged over 8 x 8 cells and interpolated back (the 80 -> 9 km jump). Score: RMS wind and theta error vs truth, hours 6-18.
+- T2 (driver disagrees aloft): interior at 20 m/s, driver with +5 m/s southerly wind above 300 hPa (ramp 400-300 hPa). Score: RMS w in the band from the zone's inner edge to 6 cells beyond, and max |w| at nd >= 18, hours 6-18.
+- Width recommended for a GPU test if T1 errors <= 1.05 x width 4's (both) AND T2 band RMS w <= 0.7 x width 4's. Otherwise not recommended.
+- Unset option bit-identical: the default arrays from set_lbc are unchanged (max diff 0).
+
+## BC-1b results (computed 22 Dec 22:12-22:20 IST; written 22 Dec 22:23). Scripts docs/diag/bc1b_*.py
+**B1 NOT met overall: the low-level flow (trade winds, 850 hPa) is carried in with no lasting loss but with short episodes over the limit; the 200 hPa flow is not carried within the limit.** [reg: BC-1b B1 | inputs: 14 run maps, lb_*.npz | fail-5why: below]
+Storm-masked interior, 9 km minus global, limit 1.0 m/s / 1.0 hPa at every time:
+| | run-mean bias over the 12 runs with upper maps | largest single time | times over 1.0 |
+|---|---|---|---|
+| u 850 | -0.9 (Michaung) .. +0.2 | 0.6-2.8 | 0/20 (Nivar) .. 9/21 (Michaung) |
+| v 850 | -0.1 .. +0.5 | 0.8-2.2 | 0/20 .. 5/24 |
+| u 200 | -1.25 .. -0.1 | 1.9-6.1 | 2/20 .. 14/20 |
+| v 200 | +0.4 .. +2.0 (same sign in every run) | 2.4-4.6 | 10/20 .. 17/20 |
+| MSLP (14 runs) | -0.15 .. +0.17 | 0.47-0.82 | 0 of 304 → met |
+- Drift: 850 hPa -0.45..+0.31 m/s/day (met, <= 0.5); MSLP <= 0.12 hPa/day (met); 200 hPa up to 0.92 (NOT met). MSLP was up to 1.63 hPa in BC-1a (old starts); with starts inside the box it is met everywhere.
+- B2 storm effect: removing the masks changes 850 hPa run-means by up to 1.3 m/s (Mandous v +1.1) and 200 hPa by up to 1.6. Between starts of the same storm (CMB-A*/VI-1/HR-IC) the masked 850 hPa bias changes by <= 0.3 m/s (e.g. Michaung u -0.91/-0.91/-0.86): the environment bias belongs to the storm case, not to the start option.
+- Rain and divergence of the interior follow the global model (6 h rain within ~+-30 % in most steps), so the edges do not starve or flood the area.
+
+**B3 edges.** (i) Rain: normalised ratio 0.78-1.82 in bands 5-9 and 10-19 (limits 0.5-2.0) → met in all 14 runs; highest Gaja (1.5-1.8, east/north edge next to the start storm). No rain band along the edges. (ii) Grid noise in band 5-9: 850 hPa 1.25-1.91, MSLP 1.07-1.88 x interior (limit 1.5) → NOT met in 8 of 14 runs (cmba Michaung, Mandous, Gaja; vi1 Michaung, Gaja; hric Nivar, Michaung; hrvi Michaung); band 10-19 is 0.55-1.04 → met. So the disturbance dies within 10 cells; no reflection reaching inward is seen. [reg: BC-1b B3 | inputs: maps 30-72 h | fail-5why: below]
+- Where it comes from: RMS 9 km minus global wind by distance from the edge (VI-1, 30-72 h). 200 hPa: 1.4-2.5 m/s at 2-3 cells, 2.3-4.4 at cell 4, 3.8-6.2 at cell 5, then nearly flat (4-9 further in). 850 hPa: 0.8-2.0 → 2.0-3.3. The whole mismatch is taken up in ~3 cells (27 km).
+
+**B4 truth check (Michaung only; ERA5 every 12 h to 108 h).** RMS wind error of the interior environment vs ERA5: 850 hPa global 4.56, 9 km 4.54 (VI-1), 4.45 (HR-IC), 4.32 (both); 200 hPa global 8.23, 9 km 8.60, 8.45, 8.41 m/s. Mean |u850| bias global 1.91 → 9 km 0.69-0.80. So where the 9 km environment leaves the global one it is as close to the truth at 200 hPa (within 5 %) and slightly closer at 850 hPa. One storm.
+
+**B5 steering: NOT the cause of the 9 km track difference.** 132 six-hour steps: ring (300-600 km around the best track) 9 km-global wind difference explains 4 % (u850), 0.5 % (v850), 0.6 % (u200), 0 % (v200) of the motion difference (limit for 'not the cause' 20 %). The global centre is quantised to its 78 km grid, which adds ~3 m/s noise at 6 h, so 24 h steps were added after seeing this (information, 36 windows): 15 %, 1 %, 8 %, 0.4 %. Mid-levels (700-300 hPa) are not saved, so a pure mid-level steering error is not excluded. [reg: BC-1b B5 | inputs: maps, final_sc2.json tracks | fail-5why: n/a]
+
+**fail-5why (B1 200 hPa, B3 noise):** (1) 200 hPa winds differ 4-9 m/s inside; (2) they differ from the first 12-36 h, growing with the storm's rain/outflow, which each model places differently, i.e. internal evolution, not a leak at the edge; (3) at the edge this difference has to vanish within the relaxation zone; (4) that zone is 1 + 4 cells = 45 km, narrower than one global cell (78 km); (5) root: set_lbc took WRF's default count, while our approved spec (section 3) says 8-10 cells and COSMO asks for 10-15; R3/R3-2 could not show it because their driver had the same 9 km grid. Effect shown: local noise in cells 5-9. Effect on track or rain: not shown.
+
+## Boundary-code audit (r3d.set_lbc / stage_R / qv_update, r5_run)
+| Item | Ours | Practice | Verdict |
+|---|---|---|---|
+| Width | 1 + 4 cells (45 km) | WRF default 1 + 4, user option [1]; COSMO rlwidth default 85 km, "10 to 15 times the grid mesh", <= 0.25 of the domain [2] | too narrow for an 80 → 9 km jump and against our own spec; option R5_NRELAX added |
+| Weights | F1 ramp /(10 dt), F2 /(50 dt) on a 5-point smoother | WRF eq. 6.1 [3], same constants | ramp index is off by one: ours 4/3, 1, 2/3, 1/3 vs WRF 1, 2/3, 1/3, 0. Slightly stronger and one cell wider than WRF; harmless, default left alone |
+| Outer row | pulled with 1/(2 dt) | WRF sets the value | not exactly specified; explains the MSLP noise in cells 0-4 (scoring already excludes 10 cells) |
+| Update | every global step (20 min), linear in time to 252 s | R3-2 asked for 10 min (same-grid driver with fast waves); real driver is an 80 km model with a 20 min step, no finer data exist | acceptable |
+| U, V, theta, phi', mu, Qv | all relaxed | WRF: same list [3] | same |
+| W | relaxed to 0 (driver has no w) across the zone | WRF: zero-gradient in the specified zone, no relaxation [3] | ours damps real ascent in the zone; grows in importance with a wider zone; watch item |
+| Cloud water | not carried at all in current runs | WRF: flow-dependent [3] | belongs to the cloud-transport item |
+| Top | 30 hPa lid, implicit w damping in the top 7 km; no wind relaxation | WRF uses the same w-damping method (Klemp et al. 2008, spec section 3) | not re-tested here |
+
+## Large-scale (spectral) nudging: evaluated, NOT coded
+- Design if ever needed: U, V only, above 850 hPa, wavelengths > ~1000 km, rate 3e-4 s-1 or weaker (WRF typhoon study: u, v, >= 900 km, 3e-4 s-1 [4]; COSMO defaults pp_sn 850 hPa, wavenumbers 2 [2]; typhoon model nudged to an AI model: U, V, T, > 1000 km, 6 h, humidity left out [5]).
+- Why not now: (1) those gains (track error -60..-77 % [4]) come from nudging towards an ANALYSIS; ours would be towards our own 80 km forecast. (2) B4: that forecast is not better than the 9 km environment. (3) B5: environment differences explain <= 15 % of the motion differences. (4) Ceiling: pulling the 9 km flow to the global one can at best bring the global model's track (176 km vs 185-194 now); it cannot make 9 km 'much better than global'. (5) The dev box is 1850 x 1690 km: > 1000 km waves are wavenumber 1 only.
+- Reopen if: the driver becomes clearly better than 9 km in the environment (e.g. after GDAS/LETKF starts), or on the 40-100E production area over 5 days if BC-1b drift grows there.
+Sources: [1] WRF user guide, lateral boundaries https://www2.mmm.ucar.edu/wrf/users/wrf_users_guide/build/html/dynamics/lat_bdy_conditions.html ; [2] COSMO user guide 5.05 sec. 6.3 https://www.cosmo-model.org/content/model/cosmo/coreDocumentation/cosmo_userguide_5.05.pdf ; [3] WRF-ARW tech note v3 sec. 6.4 https://apps.dtic.mil/sti/pdfs/ADA487419.pdf ; [4] https://www.mdpi.com/2073-4433/16/9/1028 ; [5] https://arxiv.org/html/2504.20852 . All read through the page-reading tool's extract, not the full PDF.
