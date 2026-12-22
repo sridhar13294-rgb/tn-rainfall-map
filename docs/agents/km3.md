@@ -108,3 +108,8 @@ FMEA (severity x likelihood x hard to see): rain made by a scheme built for grid
 - ARP-GEM2 at 2.6 km: https://arxiv.org/html/2511.00829v1
 - WSM6/WDM6 species: https://www2.mmm.ucar.edu/wrf/site_linked_files/phys_refs/micro_phys/WDM5_6.pdf
 - grey-zone factor mf_gz: scale_audit.md #3 (GFS samfdeepcnv.f)
+
+## 10. Final test state (23 Dec)
+- T1b rerun: 12 maps max difference 0, all 7 hourly records identical -> met. Scorer on Mandous VI-1: output file identical.
+- T4 rerun: mass budget 2.0e-10 (limit 1e-6), finite, wiring 0 -> met.
+- T1, T2, T3, T4, T5 all met after two corrections of my own errors (writer's pressure definition; budget box), both logged above. The writer was corrected after T1b's first try; the final writer was exercised in T4 (9 km side finite, wiring 0).
