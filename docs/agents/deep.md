@@ -1,7 +1,25 @@
 # deep: why the 9 km storms deepen too much after ~24 h (package started 22 Dec 22:08 IST)
 
 ## A. What the runs show (CMB-A* baseline, hric, vi1g; 6-hourly maps)  - diagnosis before any test
-(filled below)
+All from _rain.npz maps, centred on the pressure minimum; lowest level = 30 m; Vt / Vr = azimuthal means.
+| Storm, hour | depth hPa (obs total error) | Vt max @ radius | strongest inflow | rain inside 100 km, 6 h |
+|---|---|---|---|---|
+| Nivar 18 h | 8 | 14 m/s @ 22 km | -6 | 48 mm |
+| Nivar 30 h | 21 | 25 @ 22 | -13 | 56 |
+| Nivar 48 h | 50 (-36) | 37 @ 22 | **-31** | 134 |
+| Mandous 42 h | 30 | 28 @ 37 | -15 | 77 |
+| Fengal 60 h | 32 | 29 @ 37 | -15 | 48 |
+| VI-1 Nivar 48 h | 7 (+8) | 12 @ 7 | -6 | 38 |
+1. Inflow is far too strong. Over 48 storm times at sea with Vt >= 17 m/s the inflow angle (1-3 x radius of max wind) is **33.8 deg** (sd 5.8; Nivar 36-38)
+   against 22.6 +- 2.2 deg observed at 10 m (Zhang & Uhlhorn 2012, 1600 dropsondes, 18 hurricanes). At Nivar's peak the inflow is 80 % of the swirl.
+2. The core is too small: Nivar's radius of maximum wind is 22 km (2.4 grid lengths) from 18 h on.
+3. Core rain is too heavy: ~57 mm/6 h (storm stage) and ~140 (hurricane stage) inside 100 km against ~19 and ~76 inside 50 km in the TRMM
+   climatology (R-CLIPER report: 3 and 12 inch/day; read off its text) - 3x and 1.8x.
+4. Timing: the tight core forms at 12-18 h and then deepens steadily ~1.2 hPa/h until landfall. The bias is there in EVERY physics variant so far
+   (Nivar 48 h: TRG-3c -29, SA-1b -31, SA-4b -33, SA-7 -32, SA-D1 -30, SA-2c -30, SA-5b -38, CMB-A -36, HR-IC -36): terrain, convection cap,
+   closure time, hill drag, cloud transport and start winds do not control it -> a common part of the chain.
+5. A published model shows the same picture from one cause: in HWRF, cutting the boundary-layer diffusivity to 1/4 raised the peak inflow from 6-9 to 27-33 m/s,
+   shrank the radius of maximum wind from 51 to 22 km and deepened the storm from 959 to 925 hPa (Gopalakrishnan et al. 2013, JAS).
 
 ## B. Registered 22 Dec 22:10 IST, before running: TCBL column test (hypothesis H1)
 H1: in the storm core the boundary-layer mixing depth is cut to the cloud base of the lowest air (option bl_lcl 1, ~100-300 m when RH is
@@ -43,3 +61,31 @@ Reed & Jablonowski (2011) vortex (r4_cases.py), 9 km, 84 x 84 (756 km, doubly pe
 (dt 36 s, physics 252 s, convection 1260 s, Smagorinsky 0.25), SST 302.15 K, 48 h if time allows (min 30 h). Runs: base, bl_vh 1, bl_vh 2.
 Reading at the last common time: H1's importance is CONFIRMED if bl_vh 1 is >= 5 hPa shallower than base and its composite inflow angle (1-3 RMW)
 is closer to 22.6 deg; NOT confirmed if < 5 hPa. One start only, so no significance claim.
+
+### Registered 22 Dec 22:33 IST, before running: trade-wind effect check (information for the bl_vh 1 guard miss, does not replace it)
+The reason for the guard is the P1 error of 4 Nov (boundary-layer scheme moistening sigma 0.82-0.95, gate <= +1.2 g/kg/day). In the trade column at 12 h:
+boundary-layer moisture tendency averaged over sigma 0.82-0.95 for current / bl_vh 1 / 2; bl_vh 1 is harmless there if it changes it by <= 0.3 g/kg/day.
+
+### Result, trade-wind effect check
+Boundary-layer moistening sigma 0.82-0.95: current 5.25, bl_vh 1 5.67 (+0.42, limit 0.3: NOT met), bl_vh 2 5.27 (+0.02, met) g/kg/day (the high absolute value is the
+fixed, artificial profile). Current code's depth vs core humidity at V 40: RH 95 % 100 m, 90 % 189 m, 85 % 307 m; bl_vh 2: 717 / 772 / 808 m with Km(500 m)
+26 / 35 / 41. So bl_vh 2 is the version that leaves the trades alone; its only miss is Km at RH 95 % (26 vs 38).
+
+## D. FMEA of the storm-energy chain (sizes for a 50 hPa storm; _tmp/pi.py, V^2 scaling with Emanuel-type potential intensity)
+| # | Item | Code now | Size / sign if corrected | S O D RPN |
+|---|---|---|---|---|
+| 1 | Boundary-layer mixing depth in the core | cut to cloud base, floor 100 m (bl_lcl 1) | published quarter-diffusivity case: 34 hPa (959 vs 925); ours is even less mixed (Km 1.5 vs 50) | 9 9 8 **648** |
+| 2 | Below-cloud rain evaporation of cloud-scheme rain (RF-1, held) | none | 9-14 % of that rain; size in hPa not estimated; weaker storm | 5 7 6 210 |
+| 3 | Fixed sea temperature, no cold wake | fixed SST | -13 hPa per 1 K of core cooling; needs the wake size for these storms (not found out here) | 6 7 5 210 |
+| 4 | Convection / grid-scale split (cap 2150, no scale factor) | see A4 | variants moved Nivar 48 h by <= 7 hPa | 6 4 5 120 |
+| 5 | Drag cap at the wrong height (SF-1, cd_cap10) | Cd10 3.0-3.4e-3 above 35 m/s | the fix RAISES the ceiling: +12 hPa deeper -> not a cure; do it after #1 | 5 8 3 120 |
+| 6 | No dissipative heating | absent | adding it: +24 hPa deeper (ceiling) -> its absence hides part of the error; add only after #1 is right | 5 9 5 225 (opposite sign) |
+| 7 | Rain/cloud weight not in the dynamics | absent | 4.6 kg/m2 = 0.45 hPa of weight at 20 mm/h; small | 3 9 5 135 |
+| 8 | Horizontal diffusion | Smagorinsky cs 0.25 (mixing length 2.25 km) as WRF | not low against WRF practice; not tested | 5 3 5 75 |
+| 9 | Exchange coefficient Ck | 1.2e-3 with height factor, met SF-1 | -5 hPa per 10 % | 4 2 3 24 |
+5-Why: storms too deep -> core spins up too tight and too fast -> friction inflow 1.5x too steep and 2x too shallow -> stress is not mixed above ~100 m ->
+the mixing depth is capped at the cloud base of the lowest air, and storm-core air is nearly saturated so that cloud base is ~80-300 m -> the cap (P1 fix, 4 Nov) was
+designed for trade cumulus and has no exception for shear-driven layers. Same mechanism explains why VI-1 storms over-deepen less: they start without a moist core (in part; not tested).
+
+## C. result
+(pending: runs wait for the shared CPU lock)
