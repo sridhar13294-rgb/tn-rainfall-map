@@ -5,16 +5,21 @@ each physics interval (nphys steps, 252 s) relaxes toward B(t) -> B(t + 252 s), 
 Outputs hourly: minimum surface pressure and its place, maximum lowest-level wind, accumulated rain (9 km field every 6 h),
 domain/interior mass budget, finite. 5.4 wiring check (registered 15 Dec 21:41, exact wording 16 Dec 02:32): at the times
 where an interval end falls on a save (every 7 h), the boundary state equals that save's 9 km state to 1e-6 relative.
+Other areas / 3 km (22 Dec, docs/agents/km3.md): R5_DOM=dev9w|tn3, R5_DT, R5_NS, R5_NRELAX, R5_DFI_S; R5_NEST_OUT=<dir> writes the 9 km
+columns for a 3 km run, whose LB_NPZ is that directory.
 usage: R3D_X64=0 python r5_run.py LB_NPZ ORO CFG_REGIONAL HOURS OUT [use]"""
 import sys, os, json, time, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import jax, jax.numpy as jnp
-import r3d, r4phys, r5_link as L
+import r3d, r4phys, r5_link as L, r5_nest as N
 LBF, ORO, CFGR, HOURS, OUT = sys.argv[1:6]; USE = int(sys.argv[6]) if len(sys.argv) > 6 else 1
 t0 = time.time()
-LB = dict(np.load(LBF)); hours = float(HOURS); res = dict(storm=str(LB['storm']), t0=str(LB['t0']), use=USE)
-gr, mp, LON, LAT, info = L.domain(ORO); nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
-dt, ns, nphys = 36.0, 4, int(os.environ.get('R5_NPHYS', 7));   # TRG-2 (16 Dec): R5_NPHYS=33 -> physics every 1188 s (the global step)
+LB = N.load_lb(LBF); hours = float(HOURS); res = dict(storm=str(LB['storm']), t0=str(LB['t0']), use=USE)
+DOM = L.dom_env()                                                  # R5_DOM / R5_DOM_ARGS (km3, 22 Dec); unset = 75-92E development area
+if 'nest_dir' in LB: DOM['parent'] = LB                            # 3 km: boundary rows on the 9 km terrain
+gr, mp, LON, LAT, info = L.domain(ORO, **DOM); L.covers(LB['lat'], LB['lon'], LAT, LON, 'boundary data'); nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
+dx = float(gr['dx']); dt = float(os.environ.get('R5_DT', 4.0 * dx / 1000.0)); ns = int(os.environ.get('R5_NS', 4))   # dt 36 s at 9 km, 12 s at 3 km
+nphys = int(os.environ.get('R5_NPHYS', 7));   # TRG-2 (16 Dec): R5_NPHYS=33 -> physics every 1188 s (the global step)
 dtp = dt * nphys; sdt = float(LB['dt']) * USE      # boundary save interval used (s)
 cache = {}
 def breg(n):
@@ -49,15 +54,16 @@ if os.environ.get('R5_HRLAND'):                                   # HR-LAND (21 
     if not os.environ.get('R5_HRZ0'): _H.pop('z0', None)            # HR-Z0 (21 Dec) only with R5_HRZ0=1
     LI = L.land_from_global(_H, gr, LAT, LON, T_low, float(LB['bucket'])); LI['sst'] = _sst; res['hrland'] = os.environ['R5_HRLAND']
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
-gr = r3d.set_lbc(gr, dt)
+NREL = int(os.environ.get('R5_NRELAX', 4)); gr = r3d.set_lbc(gr, dt, nrelax=NREL)
 B0 = {k: jnp.asarray(s[k]) for k in L.PROG}
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B0, B1=B_at(0.0), tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
-s = L.tdfi(gr, s, dt, ns)                                            # boundaries held at the start during the filter
+DFI_S = float(os.environ.get('R5_DFI_S', 3600.0))                  # filter span (s); 0 = no filter
+if DFI_S > 0: s = L.tdfi(gr, s, dt, ns, span=DFI_S, tc=DFI_S)                                            # boundaries held at the start during the filter
 CLDADV = os.environ.get('R5_CLDADV') == '1'                         # SA-5 (16 Dec): cloud water + fraction moved by the 9 km winds
 if CLDADV:
     gr['xtr'] = ('Qc', 'Qa'); s = dict(s, Qc=jnp.zeros_like(s['Qv']), Qa=jnp.zeros_like(s['Qv']))
 cfg = json.load(open(CFGR))['variants'][0]['set']
-M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=int(os.environ.get('R5_RADEV', 2)), tofd=int(os.environ.get('R5_TOFD', 0)), conv_every=int(os.environ.get('R5_CONVEV', 0))), land=gr['land'])
+M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=int(os.environ.get('R5_RADEV', 2)), tofd=int(os.environ.get('R5_TOFD', 0)), conv_every=int(os.environ.get('R5_CONVEV', 0)), **({'dx_m': dx} if dx != 9000.0 else {})), land=gr['land'])
 cr = r4phys.make_carry(M, T_low, LI['sst'].astype(np.float32), float(LB['doy0']), float(LB['utc0']),
                        r4phys.top_first(r4phys.columns(s, gr)['T']), land_init=LI, q_start=r4phys.top_first(r4phys.columns(s, gr)['q']))
 many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
@@ -66,7 +72,7 @@ if CLDADV: s = dict(s, Qc=dd0['set_Qc'], Qa=dd0['set_Qa'])
 area = gr['area']
 nint = int(np.ceil(hours * 3600 / dtp - 1e-9)); per_h = 3600 / dtp; rec = []; wiring = []; rain_maps = {}
 nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])
-inn = nd >= 5; Mi = lambda s: float(np.sum(((np.asarray(s['mu']) + gr['mub']) * area)[inn])); m0 = Mi(s)
+inn = nd >= 1 + NREL; Mi = lambda s: float(np.sum(((np.asarray(s['mu']) + gr['mub']) * area)[inn])); m0 = Mi(s)
 next_map = 6 * 3600.0
 DIAG = os.environ.get('R5_DIAG') == '1'                             # GZ-1 (16 Dec): heating partition maps; side call, run itself unchanged
 def diag_maps(s, cr, hk):
@@ -85,8 +91,10 @@ def steer_maps(c, hk):
 if DIAG:
     c = r4phys.columns(s, gr); Tm = np.asarray(c['T'][..., 0])
     rain_maps.update(diag_maps(s, cr, 0), mslp_000=(np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2))) / 100).astype(np.float32))
+NW = N.Writer(os.environ['R5_NEST_OUT'], gr, mp, LB, hours) if os.environ.get('R5_NEST_OUT') else None   # 9 km columns for the 3 km run
 for i in range(nint):
-    t = i * dtp
+    t = i * dtp; nw = NW is not None and NW.want(t, t + dtp)
+    if nw: ca = NW.cols(s)
     s = dict(s, B0=B_at(t), B1=B_at(t + dtp), tb=jnp.asarray(0.0), dtb=jnp.asarray(1.0 / nphys))
     if abs(t / sdt - round(t / sdt)) < 1e-9 and i > 0:               # wiring check at interval ends that fall on a save
         ref = breg(int(round(t / sdt)))
@@ -94,6 +102,7 @@ for i in range(nint):
         wiring.append(dict(t_h=t / 3600, rel=rel))
     s, cr = many((s, cr), 1)
     te = (i + 1) * dtp
+    if nw: NW.put(t, te, ca, NW.cols(s), cr); del ca
     if te >= next_map - 1e-6:                                        # maps at the first interval end at/after each 6 h (< 252 s late)
         c = r4phys.columns(s, gr); u1m = np.asarray(c['u'][..., 0]); v1m = np.asarray(c['v'][..., 0]); Tm = np.asarray(c['T'][..., 0])
         pm = np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2)))
@@ -109,7 +118,7 @@ for i in range(nint):
                 rain_maps[f'{_vn}{_nm}_{hk:03d}'] = (_a0 + _w * (_a1 - _a0)).astype(np.float32)
         if DIAG: rain_maps.update(diag_maps(s, cr, hk))
         if STEER: rain_maps.update(steer_maps(c, hk))
-        np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
+        np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **({'dx': dx} if dx != 9000.0 else {}), **rain_maps)
         next_map += 6 * 3600.0
     if (i + 1) % round(per_h) == 0 or i == nint - 1:
         c = r4phys.columns(s, gr); u1 = np.asarray(c['u'][..., 0]); v1 = np.asarray(c['v'][..., 0])
@@ -123,5 +132,5 @@ for i in range(nint):
 
         res.update(rec=rec, wiring=wiring); json.dump(res, open(OUT, 'w'), indent=1)
         if not ok: break
-np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
+np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **({'dx': dx} if dx != 9000.0 else {}), **rain_maps)
 res['sec'] = round(time.time() - t0); json.dump(res, open(OUT, 'w'), indent=1); print('done', res['sec'], flush=True)

@@ -53,11 +53,12 @@ for arg in sys.argv[2:]:
         T, ps, zs = LB['T'][n], LB['ps'][n], LB['zs']; return ps * np.exp(G_ * zs / (RD * (T[-1] + 0.0065 * zs / 2))) / 100.0
     gF = [gm(int(round(h * 3600 / dts))) for h in hs]
     rlat, rlon = Z['lat'].astype(float), Z['lon'].astype(float); rF = [Z[f'mslp_{h:03d}'].astype(float) for h in hs]
-    EDGE = np.ones(rlat.shape, bool); EDGE[10:-10, 10:-10] = False   # SC-1 (16 Dec 15:40): never track inside the boundary zone
+    ne = int(round(90000.0 / (float(Z['dx']) if 'dx' in Z.files else 9000.0)))   # 90 km = 10 points at 9 km, 30 at 3 km
+    EDGE = np.ones(rlat.shape, bool); EDGE[ne:-ne, ne:-ne] = False   # SC-1 (16 Dec 15:40): never track inside the boundary zone
     rF = [np.where(EDGE, np.inf, f) for f in rF]
     trg = track(gF, GLA, GLO, start)
     # 9 km tracker starts when the best track is >= 90 km inside the 9 km domain (16 Dec 08:01: Mandous starts outside)
-    inside = lambda la, lo: (rlat[0, 10] <= la <= rlat[0, -11]) and (rlon[10, 0] <= lo <= rlon[-11, 0])
+    inside = lambda la, lo: (rlat[0, ne] <= la <= rlat[0, -ne - 1]) and (rlon[ne, 0] <= lo <= rlon[-ne - 1, 0])
     k_in = next((k for k, t in enumerate(times) if t in ibd and inside(ibd[t][1], ibd[t][2])), None)
     trr = [(np.nan, np.nan, np.nan)] * len(times)
     if k_in is not None:

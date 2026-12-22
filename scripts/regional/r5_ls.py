@@ -42,7 +42,7 @@ if STAGE == 'global':
 LBF, ORO, CFGR, HOURS, OUT = sys.argv[2:7]
 import r3d, r4phys, r5_link as L
 LB = dict(np.load(LBF)); hours = float(HOURS); res = dict(storm=str(LB['storm']), t0=str(LB['t0']))
-gr, mp, LON, LAT, info = L.domain(ORO); nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
+gr, mp, LON, LAT, info = L.domain(ORO, **L.dom_env()); nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
 s, aux = L.to_regional(L.lbc_columns(LB, 0), gr, LAT, LON, latv=mp['latv'])
 d0 = r3d.diag(s, gr); T_low = np.asarray(d0['th'][..., 0] * (d0['p'][..., 0] / r3d.P0) ** r3d.KAP)
 G = dict(lat=LB['lat'], lon=LB['lon'], land=LB['land'], tl=LB['tl'][0], sst=LB['sst'][0], w=LB.get('w0'), ts=LB.get('ts0'))
@@ -60,7 +60,7 @@ ls1['PASS'] = bool(sum(miss.values()) == 0 and ls1['n_land'] == ls1['n_land_grid
                    and (ls1['w_9km'] is None or (ls1['w_glob'][0] - 1e-3 <= ls1['w_9km'][0] and ls1['w_9km'][1] <= ls1['w_glob'][1] + 1e-3)))
 res['LS1'] = ls1; print('LS-1', json.dumps(ls1), flush=True); json.dump(res, open(OUT, 'w'), indent=1)
 # ---- LS-2 run
-dt, ns, nphys = 36.0, 4, 7
+dt, ns, nphys = 4.0 * gr['dx'] / 1000.0, 4, int(os.environ.get('R5_NPHYS', 7))
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
 gr = r3d.set_lbc(gr, dt)
 B = {k: jnp.asarray(s[k]) for k in L.PROG}
