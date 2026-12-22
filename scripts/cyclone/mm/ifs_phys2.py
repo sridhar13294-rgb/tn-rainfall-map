@@ -233,7 +233,7 @@ def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl
     zcb = tk(zc, kcb); ztop = jnp.max(jnp.where(incl, zc, 0.0), axis=0); Hc = jnp.maximum(ztop - zcb, 100.0)
     wbar = (jnp.sqrt(2.0 * jnp.maximum(Ku, 0.0)) * incl).sum(0) / jnp.maximum(incl.sum(0), 1)
     tau_c = Hc / jnp.maximum(wbar, 0.5)
-    ax = jnp.where(dx >= 8e3, 1.0 + 1.6 * dx / 125e3, 1.0 + jnp.log(8e3 / dx) ** 2)                  # (6.27)
+    ax = jnp.asarray(jnp.where(dx >= 8e3, 1.0 + 1.6 * dx / 125e3, 1.0 + jnp.log(8e3 / dx) ** 2), T.dtype)                  # (6.27)
     tau = jnp.clip(tau_c * ax, 720.0, 10800.0)
     Tvn = Tu * (1.0 + 0.608 * (qtu - lu))                                                          # [v2-a] no load here: (6.22) subtracts l_up itself
     pc_ = lambda Tv_: (jnp.where(incl, (Tvn - Tv_) / Tv_ - lu, 0.0) * dp).sum(0)
@@ -324,6 +324,7 @@ def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl
     at = jnp.sqrt(du ** 2 + dv ** 2); dT = dT + Dst[None] * at / jnp.maximum((at * mass).sum(0), 1e-12)[None] / CP   # (6.60)
     mask = (incl | on_d) & active[None]
     lf_col = jnp.where(active, S_h.sum(0), 0.0)
-    return dict(dT=dT, dq=dqt, du=du, dv=dv, prc=jnp.where(active[None], prod, 0.0), P_sfc=jnp.where(active, Pr_s + Ps_s, 0.0), P_snow=jnp.where(active, Ps_s, 0.0), mask=mask,
+    out = dict(dT=dT, dq=dqt, du=du, dv=dv, prc=jnp.where(active[None], prod, 0.0), P_sfc=jnp.where(active, Pr_s + Ps_s, 0.0), P_snow=jnp.where(active, Ps_s, 0.0), mask=mask,
                 deep=is_deep, shallow=is_sh, M=jnp.where(active[None], Mu, 0.0), Mb=Mb, Dst=Dst, lf_fus=lf_col, lf_col=lf_col + Dst,   # lf_col: fusion + friction heat (W m-2), for the column energy budget
                 dbg=dict(pcape=pcape, pc_eff=pc_eff, qcv=qcv, pcape_bl=pcape_bl, den=den, den_up=den_up, tau=tau, hdiff=hdiff, Fbl=Fbl, lim=lim, Hc=Hc, satf=satf, sm=sm[0], has_dd=on_d.any(0), mrate=mrate, lu=lu, incl=incl, eta=eta))
+    return jax.tree_util.tree_map(lambda a: a.astype(T.dtype) if jnp.issubdtype(a.dtype, jnp.floating) else a, out)   # keep the caller's precision (x64 checks)
