@@ -33,6 +33,7 @@ def B_at(t):
 VX = None
 if os.environ.get('R5_VI') in ('1', '2'):                                   # VI-1 (20 Dec): 9 km vortex initialisation at the IBTrACS t0 point
     _ib = {x['name'].upper(): x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json')))}
+    if 'sid' in LB: _ib = {str(LB['storm']).upper(): next(x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json'))) if x['sid'] == str(LB['sid']))}   # R5_SID starts
     _p = [q for q in _ib[str(LB['storm']).upper()]['pts'] if q[0] == str(LB['t0'])][0]
     VX = dict(lat0=_p[1], lon0=_p[2], vmax_ms=_p[3] * 0.5144, rmw_km=float(os.environ.get('R5_VI_RMW', 50.0))); res['vi1'] = VX
     if os.environ['R5_VI'] == '2': VX = dict(VX, kind=2); res['vi1'] = VX   # VI-2 (22 Dec): keep and move the analysed storm
@@ -79,7 +80,7 @@ def diag_maps(s, cr, hk):
     return out
 TRKREC = None                                                       # R5_TRKREC=1 (22 Dec, verify): record the storm centre, not the domain minimum; output only
 if os.environ.get('R5_TRKREC') == '1':
-    _q0 = {x['name'].upper(): x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json')))}[str(LB['storm']).upper()]['pts']
+    _q0 = [x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json'))) if (x['sid'] == str(LB['sid']) if 'sid' in LB else x['name'].upper() == str(LB['storm']).upper())][-1]['pts']
     TRKREC = next(((q[1], q[2]) for q in _q0 if q[0] == str(LB['t0'])), None)
 STEER = os.environ.get('R5_STEER') == '1'                           # TRK-1 (16 Dec): 850-200 hPa mass-weighted mean wind maps; output only
 def steer_maps(c, hk):
@@ -123,7 +124,7 @@ for i in range(nint):
         Mn = Mi(s); r = dict(h=round((i + 1) * dtp / 3600, 2), mslp_min=float(ps[ii, jj] / 100), lat=float(LAT[ii, jj]), lon=float(LON[ii, jj]),
                              wmax=float(np.max(np.hypot(u1, v1)[inn])), rain_max=float(np.max(np.asarray(cr['rain']))),
                              budget=abs(Mn - m0 + float(s['mflux'])) / m0, dmass_raw=abs(Mn - m0) / m0, finite=ok, wall=round(time.time() - t0))
-        if TRKREC is not None:                                       # storm-following hourly centre: lowest MSLP within 100 km + 60 km/h x 1 h of the last one, start = best track at t0
+        if TRKREC is not None:                                       # storm-following hourly centre: lowest MSLP within 160 km of the last one, start = best track at t0
             _d = np.hypot(LAT - TRKREC[0], (LON - TRKREC[1]) * np.cos(np.radians(TRKREC[0]))) * 111.2; _q = np.where(inn & (_d <= 160.0), ps, 1e9)
             if np.isfinite(_q).all() and _q.min() < 1e9:
                 _a, _b = np.unravel_index(np.argmin(_q), _q.shape); TRKREC = (float(LAT[_a, _b]), float(LON[_a, _b])); r.update(trk_lat=TRKREC[0], trk_lon=TRKREC[1], trk_p=float(ps[_a, _b] / 100))

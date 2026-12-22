@@ -19,7 +19,8 @@ if STAGE == 'global':
     import mm2, ourens as O, landinit, r5_link as L
     C_ = json.load(open(CFG)); var = C_['variants'][0]
     Z = dict(np.load(LIB)); TT = [str(t) for t in Z['times']]; V3 = [str(v) for v in Z['v3']]; V2 = [str(v) for v in Z['v2']]
-    s_ = [s for s in O.LIBL if s['name'] == STORM][0]; g = O.gen_time(s_)
+    SID = os.environ.get('R5_SID')                                  # 22 Dec (verify): pick the storm by best-track id (unnamed storms); unset = by name as before
+    s_ = [s for s in O.LIBL if (s['sid'] == SID if SID else s['name'] == STORM)][0]; g = O.gen_time(s_)
     if os.environ.get('R5_T0'): import datetime as _dt; g = _dt.datetime.strptime(os.environ['R5_T0'], '%Y-%m-%dT%H')   # 20 Dec: later start inside the 9 km box
     key = g.strftime('%Y-%m-%dT%H'); k = TT.index(key)
     P0 = O.path_of(s_); st0 = next(((p[1], p[2], p[3]) for p in P0 if p[0] >= g), None)
@@ -35,7 +36,7 @@ if STAGE == 'global':
                           storm=dict(lat=st0[0], lon=st0[1], vmax_kt=st0[2] or 25.0), when=g, **landinit.land_kwargs(F2k, V2))
     M.build(g); state = M.dfi(state)
     LB = L.global_lbc(M, state, carry, float(HOURS))
-    np.savez(LBF, **LB, storm=STORM, t0=key, doy0=float(M.doy0), utc0=float(M.utc0), bucket=float(M.S['bucket']))
+    np.savez(LBF, **LB, **(dict(sid=SID) if SID else {}), storm=STORM, t0=key, doy0=float(M.doy0), utc0=float(M.utc0), bucket=float(M.S['bucket']))
     print('global boundary data saved', {k: np.asarray(v).shape for k, v in LB.items() if np.ndim(v) > 1}, round(time.time() - t0), flush=True)
     sys.exit(0)
 
