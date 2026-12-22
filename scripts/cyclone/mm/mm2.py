@@ -862,6 +862,21 @@ class Model:
         # 786 m vs the model's 412 m (flux_vs_era5.py).
         zcb = zlcl + jnp.where(S['bl_lcl'] > 1.5, zc[-1], 0.0)
         hbl = jnp.where((S['bl_lcl'] > 0) & (zcb < hbl), jnp.maximum(zcb, 100.0), hbl)
+        if self.S.get('bl_vh', 0):
+            # bl_vh (22 Dec, storm over-deepening 5-why, docs/agents/deep.md): in a storm core the lowest air is nearly saturated, so the
+            # cloud-base limit (bl_lcl) cuts the mixing depth to ~100-300 m although the turbulence there is driven by SHEAR and passes cloud base.
+            # Shear-driven depth after Vogelezang & Holtslag (1996), as for hurricane K-profile schemes (NOAA repository 49013, eq. 16):
+            # Ri(z) = g/thv1 (thv - thv1)(z - z1) / ((u-u1)^2 + (v-v1)^2 + 100 u*^2) reaches 0.25, linear between levels. Sea only.
+            riv = G / thv1 * (thv - thv1) * (zc - zc[-1:]) / ((u - u1) ** 2 + (v - v1) ** 2 + 100.0 * ust ** 2 + 1e-3)
+            _n = zc.shape[0]; kv = jnp.max(jnp.where(riv > 0.25, jnp.arange(_n)[:, None, None], -1), axis=0); kv_ = jnp.clip(kv, 0, _n - 2)
+            _ta = lambda X, k: jnp.take_along_axis(X * jnp.ones_like(T), k[None], 0)[0]
+            _w = jnp.clip((0.25 - _ta(riv, kv_ + 1)) / jnp.maximum(_ta(riv, kv_) - _ta(riv, kv_ + 1), 1e-6), 0.0, 1.0)
+            hvh = jnp.clip(_ta(zc, kv_ + 1) + _w * (_ta(zc, kv_) - _ta(zc, kv_ + 1)), 0.0, 3000.0)
+            # bl_vh 2: weighted by the mechanical share u*^3 / (u*^3 + 7 eps kappa w*^3) of the Troen-Mahrt mixing velocity (w*^3 = B h): in a buoyant
+            # trade-wind layer cloud base stays the limit (P1 fix, 4 Nov), in a storm the shear depth applies
+            _B = jnp.maximum(G / thv1 * (H / (rho * CP) + 0.61 * th1 * E / rho), 0)
+            _m = ust ** 3 / jnp.maximum(ust ** 3 + 7.0 * 0.1 * KARM * _B * hvh, 1e-9) if self.S['bl_vh'] >= 2 else 1.0
+            hbl = jnp.where(sea, hbl + _m * jnp.maximum(hvh - hbl, 0.0), hbl)
         # pbl_tm = 1: Troen & Mahrt (1986) / Hong & Pan (1996) as in NCEP and ECMWF-type K-profiles: w* from the actual
         # boundary-layer height, ws = (u*^3 + 7 eps kappa w*^3)^(1/3) with eps = 0.1 (the old line had 0.6 x 0.1 x kappa:
         # ~12x too small, so daytime mixing was ~2.3x too weak), and a counter-gradient heat/moisture flux (below)
@@ -1420,7 +1435,7 @@ class Model:
         q_hi = jnp.take_along_axis(rib0, k2_[None], 0)[0]; q_lo = jnp.take_along_axis(rib0, (k2_ + 1)[None], 0)[0]
         y_hi = jnp.take_along_axis(zc, k2_[None], 0)[0]; y_lo = jnp.take_along_axis(zc, (k2_ + 1)[None], 0)[0]
         hbl_ifsi = jnp.where((k2 >= 0) & (k2 <= Lv - 2), y_lo + jnp.clip((0.25 - q_lo) / jnp.maximum(q_hi - q_lo, 1e-6), 0.0, 1.0) * (y_hi - y_lo), hbl_ifs)
-        diag.update(hbl=hbl, zlcl=zlcl, hbl_ifs=hbl_ifs, hbl_tm=hbl_tm, excess=excess, hbl10=hbl10, hbl10i=hbl10i, hbl_ifsi=hbl_ifsi)
+        diag.update(km_bl=Km, hbl=hbl, zlcl=zlcl, hbl_ifs=hbl_ifs, hbl_tm=hbl_tm, excess=excess, hbl10=hbl10, hbl10i=hbl10i, hbl_ifsi=hbl_ifsi)
         diag.update(rain_csrc=jnp.sum(Pconv_src, 0), rain_lsrc=jnp.sum(src, 0), ev_prof=ev)   # diagnostic only (20 Nov): rain produced by convection / grid-scale, evaporation per layer
         if self.S.get('conv_diag', 0) and getattr(self, '_shd', None) is not None: diag.update(**self._shd)
         if S['conv'] == 'mf': diag.update(on_dp=on_dp, on_sh=on_sh, on_bmjsh=(shallow & ~okmf).astype(jnp.float32))
