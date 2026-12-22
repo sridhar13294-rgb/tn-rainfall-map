@@ -31,14 +31,16 @@ def B_at(t):
     if a < 1e-9: return {k: jnp.array(v, copy=True) for k, v in breg(n).items()}
     b0, b1 = breg(n), breg(n + 1); return {k: (1 - a) * b0[k] + a * b1[k] for k in b0}
 VX = None
-if os.environ.get('R5_VI') == '1':                                   # VI-1 (20 Dec): 9 km vortex initialisation at the IBTrACS t0 point
+if os.environ.get('R5_VI') in ('1', '2'):                                   # VI-1 (20 Dec): 9 km vortex initialisation at the IBTrACS t0 point
     _ib = {x['name'].upper(): x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json')))}
     _p = [q for q in _ib[str(LB['storm']).upper()]['pts'] if q[0] == str(LB['t0'])][0]
     VX = dict(lat0=_p[1], lon0=_p[2], vmax_ms=_p[3] * 0.5144, rmw_km=float(os.environ.get('R5_VI_RMW', 50.0))); res['vi1'] = VX
+    if os.environ['R5_VI'] == '2': VX = dict(VX, kind=2); res['vi1'] = VX   # VI-2 (22 Dec): keep and move the analysed storm
 C0 = L.lbc_columns(LB, 0)
 if os.environ.get('R5_HRIC'):                                    # HR-IC (21 Dec): start state from ERA5 0.25 deg / 37 levels (path in R5_HRIC); boundaries stay global
     C0 = L.hric_columns(os.environ['R5_HRIC'], str(LB['t0'])); res['hric'] = os.environ['R5_HRIC']
 s, aux = L.to_regional(C0, gr, LAT, LON, latv=mp['latv'], vortex=VX)
+if 'vi2' in aux: res['vi2'] = aux['vi2']
 d0 = r3d.diag(s, gr); T_low = np.asarray(d0['th'][..., 0] * (d0['p'][..., 0] / r3d.P0) ** r3d.KAP)
 G = dict(lat=LB['lat'], lon=LB['lon'], land=LB['land'], tl=LB['tl'][0], sst=LB['sst'][0], w=LB.get('w0'), ts=LB.get('ts0'))
 LI = L.land_from_global(G, gr, LAT, LON, T_low, float(LB['bucket']))

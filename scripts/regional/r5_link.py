@@ -123,7 +123,18 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     L = C['T'].shape[0]
     # interface pressures of the global levels: pb = A + B ps, recovered from two columns of the box (exact for hybrid or sigma)
     Ak, Bk = np.asarray(C['Ak'], float), np.asarray(C['Bk'], float)          # interfaces pb = A + B ps (top first)
-    H = _hinterp(C, LAT, LON)
+    v2x = None
+    if vortex is not None and vortex.get('kind') == 2:               # VI-2 (22 Dec): keep the analysed storm, move it, sharpen its core only
+        import vi2
+        _v = {k: vortex[k] for k in ('lat0', 'lon0', 'vmax_ms', 'rmw_km')}; vortex = None
+        C0_ = C
+        for _it in range(2):                                         # pass 2: shift by the pressure-low offset found in pass 1
+            C, v2info = vi2.relocate(C0_, _v['lat0'], _v['lon0'], _off if _it else (0.0, 0.0))
+            H = _hinterp(C, LAT, LON); _pb = Ak[:, None, None] + Bk[:, None, None] * H['ps'][None]; _pc = 0.5 * (_pb[:-1] + _pb[1:])
+            v2x = vi2.core(LAT, LON, H, _pc, **_v); H['T'], H['ps'] = vi2.core_mass(v2x, H['T'], H['q'], H['ps'], _pc)
+            if _it == 0: _off = vi2.low_offset(H, LAT, LON, _v['lat0'], _v['lon0'])
+        v2info['off_deg'] = [float(x) for x in _off]
+    else: H = _hinterp(C, LAT, LON)
     if vortex is not None:                                          # VI-1 (20 Dec): 9 km vortex initialisation, start state only
         import vi1
         _d = vi1.dist_km(np.asarray(LAT), np.asarray(LON), vortex['lat0'], vortex['lon0']); _ring = (_d > 300) & (_d < 600)
@@ -200,6 +211,7 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
         pf_t = np.asarray(avg(jnp.asarray(pm_full3)))                # full pressure at the face (mean of the two columns)
         val = _interp_lnp(np.log(pf_t.reshape(N, nz).T), lpc_f, Hf)
         if vortex is not None: val = vi1.face_wind(vx, val, la, lo, pf_t.reshape(N, nz).T, key)
+        if v2x is not None: val = vi2.core_wind(v2x, val, la, lo, pf_t.reshape(N, nz).T, key)
         out_w[key] = sh(val)
     s = dict(mu=jnp.asarray(mu2 - gr['mub']), phi=jnp.asarray(phi - gr['phib']), W=jnp.zeros((nx, ny, nz + 1)),
              Qv=jnp.asarray(sh(M_) * qv3))
@@ -208,7 +220,7 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     s['Th'] = jnp.zeros((nx, ny, nz))
     s = R4.moist_rebalance(s, gr)
     return s, dict(ps_r=ps_r.reshape(nx, ny), ps_g=ps_g.reshape(nx, ny), T_h=H['T'], q_h=H['q'], u_h=H['u'], v_h=H['v'],
-                   pc_g=pc_g.reshape(L, nx, ny), zs_g=zs_g.reshape(nx, ny))
+                   pc_g=pc_g.reshape(L, nx, ny), zs_g=zs_g.reshape(nx, ny), **({'vi2': dict(v2info, ue=v2x['ue'], vm=v2x['vm'])} if v2x is not None else {}))
 
 
 # ---------------------------------------------------------------- digital-filter initialisation (R5 ST-2 fix, registered 16 Dec 02:16 IST)
