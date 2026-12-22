@@ -39,6 +39,6 @@ else:
     many, p1 = r4phys.make_runner(gr, dt, 4, 7, M); ph, cr, dd = p1(s, cr); s = dict(s, phys=ph, mflux=jnp.asarray(0.))
     for k in ('Qc', 'Qa', 'Qr', 'Qs'):
         if 'set_' + k in dd: s[k] = dd['set_' + k]
-    N = 3 if mode in ('unset', 'clda') else 28; s, cr = many((s, cr), N); Mm = np.asarray(r3d.masses(s['mu'], gr)[0]); f = Mm * gr['dn'] / r3d.G
+    N = 3 if mode in ('unset', 'clda') else 28; s, cr = many(jax.tree_util.tree_map(lambda x: jnp.array(x, copy=True), (s, cr)), N); Mm = np.asarray(r3d.masses(s['mu'], gr)[0]); f = Mm * gr['dn'] / r3d.G
     print('C', mode, 'finite', all(bool(jnp.isfinite(s[k]).all()) for k in s if hasattr(s[k], 'ndim')), 'rain mean %.3f max %.1f mm' % (float(cr['rain'].mean()), float(cr['rain'].max())), {k: (round(float((np.asarray(s[k] / Mm) * f).sum(-1).mean()), 4), float(s[k].min())) for k in ('Qc', 'Qr', 'Qs') if k in s})
     np.savez(OUT, **{k: np.asarray(s[k]) for k in ('mu', 'U', 'V', 'W', 'Th', 'phi', 'Qv')}, rain=np.asarray(cr['rain']), cql=np.asarray(cr['cql']), **{k: np.asarray(s[k]) for k in ('Qc', 'Qa') if k in s})

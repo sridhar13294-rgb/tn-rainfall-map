@@ -15,3 +15,26 @@ Options, all default off: R5_XTRBC=1 (open edges + Smagorinsky mixing for the cl
 - P1 real columns (Michaung +48 h, CMB-A settings, physics only): finite; SA-V budgets V1 mean <= 1e-6 / p99 <= 1e-5 kg m-2 s-1 with rain + snow storage counted, V2 mean <= 2 / p99 <= 20 W m-2.
 - 22:22 first column run: F1, F3, F4, F5, F6 met; F2 surface met (-2e-6) but the layer flux check NOT met (13 %): the 3-pass iteration for the
   fall speed had not converged (error shrinks only x 0.37 per pass; the rain CONTENT was up to 13 % off, the flux itself right). Fix: Newton solve (5 steps); all column checks rerun.
+
+## Review of cloud transport (SA-5b, R5_CLDADV) against the code
+| # | Item | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Mass-consistent flux | OK | tr_update uses the same acoustic-mean fluxes, mass and face schemes as Qv in all 3 stages; SA-5 check 8.6e-11 |
+| 2 | Positivity | OK | pd_limit on the last stage (Skamarock 2006, as Qv); residue is float32 rounding, clipped in physics() |
+| 3 | Order dynamics -> physics -> cloud written back | OK | physics works on the moved cloud, stores new cloud at once; its heat and vapour change (cnet) follow over the next 252 s. Same lag as without transport; no water lost over time |
+| 4 | Radiation | OK | sees the moved cloud (cls_prog = cfa_n), every 2nd call |
+| 5 | Lateral edge | DEFECT | the core is periodic; T, u, v, qv are overwritten by the driver at the edge, but Qc/Qa have no edge treatment: cloud leaving the west edge comes back in at the east edge. The note "no relaxation because the driver has no cloud" missed this. WRF-ARW: zero on inflow, zero-gradient on outflow for all species except vapour (tech note sec. 6.4) |
+| 6 | Horizontal mixing | GAP | Smagorinsky mixing acts on Qv and theta, not on Qc/Qa |
+| 7 | Cloud source in the moving frame | DESIGN GAP, not fixed | condensation uses dqs from T(now) - T(last call) at the FIXED grid cell. (a) wind carrying cloud to a warmer/colder cell counts as warming/cooling of the cloud; (b) in steady ascent T at the cell does not change, so the cloud source is 0 and all condensation goes through the saturation adjustment, which makes rain at once. IFS drives it with vertical motion + diabatic heating (Cy47r3 ch. 7, our lsc_sub note eq. 7.16). So the 9 km storm core makes little cloud to transport. Fix = feed the core's omega to the cloud scheme and take the rain adjustment net of it; needs its own registered test |
+Is #5 the cause of the lost/false landfalls? Not supported: rain in the 10 cells next to the inflow (east) edge after 72 h, SA-5b vs TRG-3c: Gaja 72.8/78.8, Fengal 35.8/36.4, Mandous 48.0/52.1, Michaung 22.6/23.0, Nivar 19.9/20.7 mm - no extra rain where re-entering cloud would show. Cloud itself was not saved, so a radiation effect cannot be excluded. The registered 5-why (start state) stands; VI-1/STR-1 on 22 Dec support it.
+
+## Design of the rain/snow tracers (R5_RAINP=1; mm2 option rain_prog)
+- Qr, Qs carried by the dynamics exactly like Qc (positive-definite limiter), open edges always on. Source: grid-scale condensation rain + cloud autoconversion, snow share = ice share of the model's mixed phase. Convective rain still falls at once (as in IFS, where the convection scheme makes its own surface rain).
+- rainfall.py, once per physics call (2 sub-steps): implicit upstream fall, top to bottom; rain speed from the Cy47r3 drop-size law in closed form (my integration; the document gives only the integral), snow 1 m/s, melting by wet-bulb temperature (tau 7200 s), evaporation with the Kessler rate the model already uses. aut_ev is included (rain_prog replaces it).
+- R5_RAINLF=1 adds freezing heat aloft / melting cooling; keep for a separate test.
+- Not included: weight of rain in the air mass (needed at 3 km), accretion, riming, rain freezing.
+
+## Results
+- Column checks (rerun after the Newton fix, float64; float32 F1 6.7e-7 / 1.3e-6): F1 8.6e-15 met; F2 surface -1.2e-6, layer flux 1.0e-6 met; F3 +16 to +52 s against limits 260-292 s met (nsub 1, 2, 4 the same); F4 surface 2.57239 vs 2.57238 mm/h, evaporation 7.42761 vs 7.42762 met; F5 ratio 1.11 met (information: 0.65 at 1e-4, 1.63 at 5e-3 kg m-3: the IFS law is slower in drizzle, faster in heavy rain); F6 met.
+- W1: present code - 100 % of the cloud that left the west edge came back in at the east edge (DEFECT confirmed). Open edges: 6.6e-10; uniform cloud loses exactly U t / Lx (0.16667). W2 7.9e-8 met.
+- D1: rain from 3 km / 8 km at 5 m/s fall, 20 m/s wind lands 1.22 / 3.37 cells downwind, exact 1.36 / 3.54 (limit 1 cell) met; water closure 2e-7.
