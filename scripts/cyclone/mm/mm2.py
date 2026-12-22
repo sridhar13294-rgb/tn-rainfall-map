@@ -164,6 +164,24 @@ def fill_nan_grid(x, iters=400):
                 sv += vv; sw += ww
         x = np.where(bad & (sw > 0), sv / np.maximum(sw, 1e-9), x)
     return x
+def ring_centre(U3, V3, levs, LA, LO, lat, lon, rmax=300.0):
+    """storm centre from the winds: point within rmax km of (lat, lon) with the largest mean 700-900 hPa tangential wind over 75-300 km"""
+    k = np.where((levs >= 700) & (levs <= 900))[0]; sg = 1.0 if lat >= 0 else -1.0
+    near = np.hypot(LA - lat, ((LO - lon + 180) % 360 - 180) * math.cos(math.radians(lat))) * 111.2 < rmax + 420.0
+    la, lo, u, v = LA[near], (LO[near] - lon + 180) % 360 - 180, U3[k][:, near].mean(0), V3[k][:, near].mean(0); best = (-1e9, 0.0, 0.0)
+    for step, R, (a0, o0) in ((0.5, rmax, (lat, 0.0)), (0.1, 60.0, (None, None))):
+        if a0 is None: a0, o0 = best[1:]
+        n = int(R / 111.2 / step) + 1
+        for i in range(-n, n + 1):
+            for j in range(-n, n + 1):
+                a, o = a0 + i * step, o0 + j * step; c = math.cos(math.radians(a))
+                if math.hypot(a - lat, o * c) * 111.2 > rmax: continue
+                x, y = (lo - o) * c, la - a; r = np.maximum(np.hypot(x, y), 1e-6); m = (r * 111.2 > 75) & (r * 111.2 <= 300)
+                q = sg * float(((v * x - u * y) / r)[m].mean())
+                if q > best[0]: best = (q, a, o)
+    return best[1], best[2] + lon
+
+
 class Model:
     def __init__(self, grid='T170', layers=32, dt_min=None, set_=None):
         self.ntrunc = int(''.join(c for c in str(grid) if c.isdigit()) or 170)                      # spectral truncation N (tau_ifs)
@@ -349,6 +367,12 @@ class Model:
                 # reloc_sub (28 Nov, Tracks 5-why: the moved SLP centre missed best track by ~76 km at T85): take the analysis centre to sub-grid
                 # precision (the tracker's own subgrid_peak on -P), so the vortex is shifted by the true offset, not by a grid-point estimate.
                 ca_la, ca_lo = subgrid_peak(-P, ja, self.LA, self.LO)
+            ps_c = None
+            if self.S.get('reloc_vo', 0) == 3:
+                # reloc_vo 3 (23 Dec, docs/agents/bc.md part 2): winds, temperature and humidity are moved from the CIRCULATION centre (largest
+                # mean 700-900 hPa tangential wind over 75-300 km, as VI-2); sea-level pressure keeps its own low's shift, so both land on
+                # the observed point. Weak flat lows: the pressure low lies up to ~100 km from the wind centre.
+                ps_c = (ca_la, ca_lo); ca_la, ca_lo = ring_centre(U3, V3, np.asarray(levs, float), self.LA, self.LO, lat, lon)
             dlon = ((lon - ca_lo + 180) % 360) - 180; dlat = lat - ca_la
             dx = float(np.mean(np.diff(self.lon))); dy = float(np.mean(np.diff(self.lat)))
             sh = (dlon / dx, dlat / dy)
@@ -388,6 +412,9 @@ class Model:
                 T3, Q3, U3, V3 = move_lv(T3), np.maximum(move_lv(Q3), 0.0), move_lv(U3), move_lv(V3)
             else:
                 T3, Q3, U3, V3 = move(T3, True), np.maximum(move(Q3, True), 0.0), move(U3, True), move(V3, True)
+            if ps_c is not None:
+                da = np.hypot(self.LA - ps_c[0], ((self.LO - ps_c[1] + 180) % 360 - 180) * cosl) * 111.2
+                sh = ((((lon - ps_c[1] + 180) % 360) - 180) / dx, (lat - ps_c[0]) / dy)
             ps = ps * move(slp[None])[0] / slp
             return T3, Q3, U3, V3, ps
         U3, V3 = fill(U3), fill(V3)
