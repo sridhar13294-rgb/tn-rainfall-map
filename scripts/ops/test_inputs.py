@@ -27,11 +27,21 @@ for res, d in (('0p25', 0.25), ('0p1', 0.1 if '--full' in sys.argv else 0.5)):
     e = {v: max(np.abs(Z['f3'][0, a, b] - true(inv[v], l, Z['lats'], Z['lons']) * (X.G if inv[v] == 'gh' else 1)).max() for b, l in enumerate(X.LEVS)) for a, v in enumerate(map(str, Z['v3']))}
     esp = np.abs(Z['f2'][0, 0] - true('sp', 0, Z['lats'], Z['lons'])).max(); ck(f'P-1 {res} fields', all(e[k] <= TOL[k] for k in TOL) and esp <= 5, dict(i, sp=round(float(esp), 3), **{k: float('%.2g' % x) for k, x in e.items()}))
     C = L.hric_columns(f'{D}/{res}.npz', '2026-12-01T00'); H = L.hric_land(f'{D}/{res}.npz', '2026-12-01T00', 0.15); ck(f'P-2 {res} columns + land', all(np.isfinite(C[k]).all() for k in 'Tquv') and C['T'].shape[0] == 60 and H['ts'].shape[0] == 4 and np.isfinite(H['w']).all() and np.isfinite(H['tl']).all() and float(np.abs(H['ts'][2] - H['ts'][1]).mean() - 1) < .1)
+b01 = msg('t', 'pl', 850, 0.1); v, la, lo, _ = X.decode(b01, (0., 28., 65., 100.)); ck('P-1 real 0.1 deg grid', v.shape == (281, 351) and np.abs(v - true('t', 850, la, lo)).max() < .05, v.shape)
 def refuses(f, word):
     try: f(); return False
     except (ValueError, SystemExit) as x: return word in str(x)
 o = files('0p25', 1.0, drop=[('q', 'pl', 925)]); ck('P-1 missing level refused', refuses(lambda: X.build(o, run, D + '/m.npz'), "('q', 925)")); o = files('0p25', 1.0); os.rename(f'{o}/20261201000000-0h-oper-fc.grib2', f'{o}/20261202000000-0h-oper-fc.grib2'); os.rename(f'{o}/20261201000000-0h-oper-fc.index', f'{o}/20261202000000-0h-oper-fc.index')
 ck('P-1 wrong date refused', refuses(lambda: X.build(o, dt.datetime(2026, 12, 2), D + '/m.npz'), 'file is for'))
+# ---- R4: ECMWF 14 levels + GFS vertical detail
+Z = np.load(f'{D}/0p25.npz'); la, lo = Z['lats'], Z['lons']; lp = np.log(np.array(X.GL) / 1000.)[:, None, None]; bend = np.exp(-((lp + .25) / .08) ** 2)
+base = np.stack([np.stack([true(p, l, la, lo) * (X.G if p == 'gh' else 1) for l in X.GL]) for p in X.PL]); amp = np.array([2., 1e-3, 4., 3., 0.])[:, None, None, None]; full = base + amp * bend; k14 = [X.GL.index(l) for l in X.LEVS]
+np.savez(D + '/e.npz', **{k: (full[None][:, :, k14] if k == 'f3' else Z[k]) for k in Z.files}); gf = full + np.array([.5, 3e-4, 1., -1., 0])[:, None, None, None] * (1 + lp)
+X.more_levels(D + '/e.npz', gf, D + '/e2.npz'); e = np.load(D + '/e2.npz'); q = np.abs(e['f3'][0] - full).max((1, 2, 3)); ck('P-3b R4 exact detail', q[0] <= .02 and q[1] <= 2e-5 and q[2] <= .02 and q[3] <= .02, q[:4]); ck('P-3b R4 given levels untouched', np.abs(e['f3'][0][:4, k14] - full[:4, k14]).max() < 1e-4); C = L.hric_columns(D + '/e2.npz', '2026-12-01T00'); ck('P-2 filled file runs', np.isfinite(C['T']).all())
+o = tempfile.mkdtemp(dir=D); B = b''; I = []; m = {'TMP': 't', 'SPFH': 'q', 'UGRD': 'u', 'VGRD': 'v', 'HGT': 'gh'}
+for v in m:
+    for l in X.GL: I.append(f'{len(I) + 1}:{len(B)}:d=2026120100:{v}:{l} mb:anl:'); B += msg(m[v], 'pl', l, 1.0)
+I.append(f'{len(I) + 1}:{len(B)}:d=2026120100:PRMSL:mean sea level:anl:'); B += msg('msl', 'sfc', 0, 1.0); open(o + '/gfs.t00z.pgrb2.0p25.f000', 'wb').write(B); open(o + '/gfs.t00z.pgrb2.0p25.f000.idx', 'w').write('\n'.join(I)); g3 = X.gfs_columns(o, run); ck('P-1 GFS reader', g3.shape == (5, 28, 29, 36) and np.abs(g3[0, X.GL.index(750)] - true('t', 750, np.arange(28., -1, -1), np.arange(65., 101))).max() < .05)
 # ---- SST
 def nc(path, day, var='analysed_sst', d=0.05, land=lambda LA, LO: (LO % 360 < 100) & (LA > 0), hot=0.0, mask=True):
     la = np.arange(-90 + d / 2, 90, d); lo = np.arange(-180 + d / 2, 180, d); LO, LA = np.meshgrid(lo, la); t = 285 + 15 * np.cos(np.radians(2 * LA)) + hot; ld = land(LA, LO)

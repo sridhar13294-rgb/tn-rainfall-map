@@ -22,11 +22,15 @@ def _nc(path, var):
 
 
 def to_quarter(y, la, lo):
-    """mean of the valid (sea) fine cells nearest to each 0.25 deg point; NaN where none"""
-    i = np.rint((la + 90) / 0.25).astype(int); j = np.rint((lo % 360) / 0.25).astype(int) % 1440; n = np.zeros((721, 1440)); s = np.zeros((721, 1440)); ok = np.isfinite(y)
-    I = np.broadcast_to(i[:, None], y.shape)[ok]; J = np.broadcast_to(j[None], y.shape)[ok]; k = I * 1440 + J
-    n = np.bincount(k, minlength=721 * 1440).reshape(721, 1440); s = np.bincount(k, y[ok], 721 * 1440).reshape(721, 1440); return np.where(n > 0, s / np.maximum(n, 1), np.nan)
-
+    """mean of the valid (sea) fine cells in each 0.25 deg box; a cell centred exactly on a box edge counts half on each side
+    (0.05 deg cells do this; giving them to one side shifted the box by up to 0.025 deg: P-4 first run, 0.015 K). NaN where none"""
+    ok = np.isfinite(y); y0 = np.where(ok, y, 0.0); n = np.zeros(721 * 1440); s = np.zeros(721 * 1440); e = 1e-6
+    for di in (-e, e):
+        i = np.clip(np.floor((la + 90) / 0.25 + 0.5 + di), 0, 720).astype(int)
+        for dj in (-e, e):
+            j = np.floor((lo % 360) / 0.25 + 0.5 + dj).astype(int) % 1440; k = (i[:, None] * 1440 + j[None]).ravel()
+            n += np.bincount(k, ok.ravel().astype(float), 721 * 1440); s += np.bincount(k, y0.ravel(), 721 * 1440)
+    return np.where(n > 0, s / np.maximum(n, 1e-9), np.nan).reshape(721, 1440)
 
 def check(s, day, run):
     age = (run - day).total_seconds() / 86400

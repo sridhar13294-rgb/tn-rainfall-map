@@ -76,6 +76,52 @@ def build(src, run, out, res='0p25', box=(0.0, 28.0, 65.0, 100.0)):
     return dict(levels=len(LEVS), grid=[len(grid[0]), len(grid[1])], res=res)
 
 
+# ------------------------------------------------------------------ missing levels (docs/agents/ops2.md sections 2-4)
+GL = [10, 15, 20, 30, 40, 50, 70, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 925, 950, 975, 1000]
+GV = {'TMP': 'temperature', 'SPFH': 'specific_humidity', 'UGRD': 'u_component_of_wind', 'VGRD': 'v_component_of_wind', 'HGT': 'geopotential'}
+RD = 287.04
+
+
+def gfs_columns(src, run, box=(0.0, 28.0, 65.0, 100.0)):
+    """GFS analysis (gfs.tHHz.pgrb2.0p25.f000 + .idx in SRC) on GL levels: f3 [var as PL, lev, lat, lon]"""
+    n = f'gfs.t{run:%H}z.pgrb2.0p25.f000'; R = [q.split(':') for q in read(src, n + '.idx').decode().splitlines() if q.strip()]; F = {}
+    for i, q in enumerate(R):
+        if q[3] not in GV or not q[4].endswith(' mb'): continue
+        try: l = float(q[4][:-3])
+        except ValueError: continue
+        if l not in GL or (q[3], int(l)) in F: continue
+        if q[2] != f'd={run:%Y%m%d%H}': raise ValueError(f'GFS file is for {q[2]}')
+        nxt = next((int(z[1]) for z in R[i + 1:] if int(z[1]) > int(q[1])), None)
+        if nxt is None: continue                                          # last message: end unknown from the index alone (never one of ours)
+        F[(q[3], int(l))], la, lo, _ = decode(read(src, n, (int(q[1]), nxt - 1)), box)
+    miss = [(v, l) for v in GV for l in GL if (v, l) not in F]
+    if miss: raise ValueError(f'GFS start incomplete, missing {miss[:8]}')
+    return np.stack([np.stack([F[(v, l)] * (G if v == 'HGT' else 1.0) for l in GL]) for v in GV])
+
+
+def fill(f3, levs, out):
+    """f3 [T q u v z, levs, lat, lon] -> on out levels (superset): monotone cubic in ln p; T then bent (parabola between two given levels)
+    so that each layer's thickness equals the analysed geopotential difference (hypsometric: dz = Rd Tv dlnp)."""
+    from scipy.interpolate import PchipInterpolator
+    x = np.asarray(f3, np.float64); a = np.log(np.asarray(levs, float)); b = np.log(np.asarray(out, float)); k = [list(out).index(l) for l in levs]; o = PchipInterpolator(a, x, axis=1)(b); o[:, k] = x; o[1] = np.maximum(o[1], 0)
+    tv = o[0] * (1 + 0.608 * o[1])
+    for i, j in zip(k[:-1], k[1:]):
+        if j == i + 1: continue
+        s = slice(i, j + 1); d = (x[4, k.index(i)] - x[4, k.index(j)]) - RD * np.trapezoid(tv[s], b[s], axis=0); y = (b[s] - b[i]) / (b[j] - b[i]); h = 4 * y * (1 - y)
+        o[0, s] += h[:, None, None] * np.clip(d / (RD * np.trapezoid(h, b[s])), -3, 3)[None] / (1 + 0.608 * o[1, s])
+    return o
+
+
+def more_levels(npz, gfs=None, out=None):
+    """rewrite a start file with the levels ECMWF does not offer. gfs = gfs_columns() on the same grid -> its vertical detail is added (R4);
+    without it: R2 (temperature improves, wind and humidity detail stays missing)."""
+    Z = np.load(npz); levs = list(map(int, Z['levs'])); f = fill(Z['f3'][0], levs, GL)
+    if gfs is not None:
+        if gfs.shape[2:] != f.shape[2:]: raise ValueError('GFS and ECMWF grids differ')
+        g = np.asarray(gfs, np.float64); det = g - fill(g[:, [GL.index(l) for l in levs]], levs, GL); det[4] = 0; f = f + det; f[1] = np.maximum(f[1], 0)
+    np.savez_compressed(out or npz, **{k: Z[k] for k in Z.files if k not in ('f3', 'levs', 'source')}, f3=f[None].astype(np.float32), levs=np.array(GL), source=str(Z['source']) + (' + GFS vertical detail' if gfs is not None else ' + filled levels'))
+
 if __name__ == '__main__':
-    P = argparse.ArgumentParser(); P.add_argument('src'); P.add_argument('run'); P.add_argument('out'); P.add_argument('--res', default='0p25', choices=list(NAMES)); a = P.parse_args()
-    print(json.dumps(build(a.src, dt.datetime.strptime(a.run, '%Y%m%d%H'), a.out, a.res)))
+    P = argparse.ArgumentParser(); P.add_argument('src'); P.add_argument('run'); P.add_argument('out'); P.add_argument('--res', default='0p25', choices=list(NAMES)); P.add_argument('--gfs', help='folder or https base with the GFS f000 file: adds its vertical detail (0.25 deg only)'); a = P.parse_args(); r = dt.datetime.strptime(a.run, '%Y%m%d%H')
+    print(json.dumps(build(a.src, r, a.out, a.res)))
+    if a.gfs: more_levels(a.out, gfs_columns(a.gfs, r) if a.res == '0p25' else sys.exit('GFS detail needs the 0.25 deg grid'))
