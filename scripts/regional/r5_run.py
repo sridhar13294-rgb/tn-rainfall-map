@@ -30,7 +30,9 @@ def B_at(t):
     if n >= NMAX: n, a = NMAX, 0.0                                   # past the last save (final interval): hold the last save
     if a < 1e-9: return {k: jnp.array(v, copy=True) for k, v in breg(n).items()}
     b0, b1 = breg(n), breg(n + 1); return {k: (1 - a) * b0[k] + a * b1[k] for k in b0}
-VX = None
+VX = None; NOSTORM = int(LB.get('nostorm', 0)) == 1                 # 22 Dec (agent/rain): rain event without a cyclone (r5_ls R5_NOSTORM=1)
+if NOSTORM:
+    res['nostorm'] = 1; assert not os.environ.get('R5_VI'), 'R5_VI needs a best track: not possible for a no-storm event'
 if os.environ.get('R5_VI') in ('1', '2'):                                   # VI-1 (20 Dec): 9 km vortex initialisation at the IBTrACS t0 point
     _ib = {x['name'].upper(): x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json')))}
     _p = [q for q in _ib[str(LB['storm']).upper()]['pts'] if q[0] == str(LB['t0'])][0]
@@ -78,7 +80,7 @@ def diag_maps(s, cr, hk):
     if 'E' in dd: out[f'LE_{hk:03d}'] = (r4phys.LV * np.asarray(dd['E'])).astype(np.float32)
     return out
 TRKREC = None                                                       # R5_TRKREC=1 (22 Dec, verify): record the storm centre, not the domain minimum; output only
-if os.environ.get('R5_TRKREC') == '1':
+if os.environ.get('R5_TRKREC') == '1' and not NOSTORM:
     _q0 = {x['name'].upper(): x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json')))}[str(LB['storm']).upper()]['pts']
     TRKREC = next(((q[1], q[2]) for q in _q0 if q[0] == str(LB['t0'])), None)
 STEER = os.environ.get('R5_STEER') == '1'                           # TRK-1 (16 Dec): 850-200 hPa mass-weighted mean wind maps; output only
@@ -86,6 +88,16 @@ def steer_maps(c, hk):
     dp = np.asarray(c['dpl']); pc = np.asarray(c['pc']); w = dp * ((pc >= 2e4) & (pc <= 8.5e4))
     m = lambda x: (np.sum(np.asarray(x) * w, -1) / np.maximum(np.sum(w, -1), 1e-9)).astype(np.float32)
     return {f'us_{hk:03d}': m(c['u']), f'vs_{hk:03d}': m(c['v'])}
+MOIST = os.environ.get('R5_MOIST') == '1'                           # 22 Dec (agent/rain): moisture maps; output only
+def moist_maps(c, cr, hk):
+    """cwv: column vapour (kg m-2); ivtu/ivtv: vertically integrated vapour flux (kg m-1 s-1); evap: accumulated surface
+    evaporation (kg m-2; latent heat flux = LV x difference / time); rhm: 700-400 hPa mass-weighted RH over water (%, Bolton 1980)"""
+    q, dp, p, T = (np.asarray(c[k], np.float64) for k in ('q', 'dpl', 'pc', 'T')); I = lambda x: (x * dp).sum(-1) / r3d.G
+    es = 611.2 * np.exp(17.67 * (T - 273.15) / (T - 29.65)); rh = 100 * q * p / (0.622 + 0.378 * q) / es; w = dp * ((p >= 4e4) & (p <= 7e4))
+    o = dict(cwv=I(q), ivtu=I(q * np.asarray(c['u'])), ivtv=I(q * np.asarray(c['v'])), rhm=(rh * w).sum(-1) / np.maximum(w.sum(-1), 1e-9))
+    if 'evap' in cr: o['evap'] = np.asarray(cr['evap'])
+    return {f'{k}_{hk:03d}': np.asarray(v, np.float32) for k, v in o.items()}
+if MOIST: rain_maps.update(moist_maps(r4phys.columns(s, gr), cr, 0))
 if DIAG:
     c = r4phys.columns(s, gr); Tm = np.asarray(c['T'][..., 0])
     rain_maps.update(diag_maps(s, cr, 0), mslp_000=(np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2))) / 100).astype(np.float32))
@@ -104,7 +116,7 @@ for i in range(nint):
         hk = int(round(next_map / 3600)); rain_maps.update({f'rain_{hk:03d}': np.asarray(cr['rain'], np.float32), f'mslp_{hk:03d}': (pm / 100).astype(np.float32),
                                                             f'u1_{hk:03d}': u1m.astype(np.float32), f'v1_{hk:03d}': v1m.astype(np.float32), f't_{hk:03d}': np.float32(te / 3600)})
         _lp = np.log(np.asarray(c['pc']))                              # BC-1 (21 Dec): 850/200 hPa winds for the 80 km -> 9 km flow-transfer check
-        for _pt, _nm in ((85000.0, '850'), (20000.0, '200')):
+        for _pt, _nm in ((85000.0, '850'), (20000.0, '200')) + (((70000.0, '700'), (50000.0, '500')) if MOIST else ()):
             _x = np.log(_pt); _k = np.clip((_lp > _x).sum(-1) - 1, 0, _lp.shape[-1] - 2)   # k = 0 ground: pressure falls with k
             _l0 = np.take_along_axis(_lp, _k[..., None], -1)[..., 0]; _l1 = np.take_along_axis(_lp, _k[..., None] + 1, -1)[..., 0]
             _w = np.clip((_l0 - _x) / np.maximum(_l0 - _l1, 1e-9), 0, 1)
@@ -112,6 +124,7 @@ for i in range(nint):
                 _a = np.asarray(c[_vn]); _a0 = np.take_along_axis(_a, _k[..., None], -1)[..., 0]; _a1 = np.take_along_axis(_a, _k[..., None] + 1, -1)[..., 0]
                 rain_maps[f'{_vn}{_nm}_{hk:03d}'] = (_a0 + _w * (_a1 - _a0)).astype(np.float32)
         if DIAG: rain_maps.update(diag_maps(s, cr, hk))
+        if MOIST: rain_maps.update(moist_maps(c, cr, hk))
         if STEER: rain_maps.update(steer_maps(c, hk))
         np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **rain_maps)
         next_map += 6 * 3600.0

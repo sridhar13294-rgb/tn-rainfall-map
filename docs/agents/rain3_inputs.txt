@@ -1,0 +1,49 @@
+PROPOSED INPUT BUILD for the six non-cyclone rain events (agent/rain, 22 Dec 2026). Nothing here has been run.
+Named set: rainx1. Start = main day minus 3 days, 00 UTC; run 120 h.
+
+event               main day    R5_T0           lowest-pressure type (case study)
+chennai_2015_dec    2015-12-01  2015-11-28T00   no surface low
+kayalpattinam_2023  2023-12-17  2023-12-14T00   low-pressure area
+tirunelveli_2024    2024-12-12  2024-12-09T00   low-pressure area
+sirkazhi_2022       2022-11-11  2022-11-08T00   low-pressure area
+chennai_2021_nov    2021-11-06  2021-11-03T00   low-pressure area
+chennai_2015_nov    2015-11-15  2015-11-12T00   low-pressure area
+
+MISSING NOW (checked in data/cyclone/libm_cycL3_log.txt and sst_hr_sets.json): all six start fields and all six SST fields; IMD rain for all six.
+
+--- A. IMD rain: add these files under data/cases/ (each push starts case-study.yml; content "START END", IMD days START-2 .. END) ---
+rainx1_chennai_2015_dec.run    2015-12-01 2015-12-03
+rainx1_kayalpattinam_2023.run  2023-12-17 2023-12-19
+rainx1_tirunelveli_2024.run    2024-12-12 2024-12-14
+rainx1_sirkazhi_2022.run       2022-11-11 2022-11-13
+rainx1_chennai_2021_nov.run    2021-11-06 2021-11-08
+rainx1_chennai_2015_nov.run    2015-11-15 2015-11-17
+Do this FIRST and count the heavy days before spending GPU time. (From 2023 on the script also fetches ECMWF analyses; harmless.)
+
+--- B. Start fields, SST, 0.25 deg start: step for .github/workflows/cyclone-wx.yml, same form as the 'cycl3 library' step ---
+      - if: contains(github.event.head_commit.message, 'rainx1 library')
+        run: |
+          # 22 Dec: six NE-monsoon rain events without a cyclone (docs/agents/rain3.md); new files only, cycL3 / storms84 are not touched
+          mkdir -p /tmp/cyc_out; echo '[]' > /tmp/none.json
+          export RT=2015-11-28T00,2023-12-14T00,2024-12-09T00,2022-11-08T00,2021-11-03T00,2015-11-12T00
+          LIBM_LIST=/tmp/none.json LIBM_EXTRA=$RT LIBM_NAME=rainx1 python scripts/cyclone/cyc_libm.py > /tmp/libm_rainx1.out 2>&1 || true
+          tail -8 /tmp/libm_rainx1.out
+          [ -f /tmp/cyc_out/libm_rainx1_fields.npz ] && gh release upload era5-cases /tmp/cyc_out/libm_rainx1_fields.npz --clobber || true
+          python - <<'PY'
+          import json, os
+          p = 'data/cyclone/sst_hr_sets.json'; j = json.load(open(p)); j['rainx1'] = sorted(os.environ['RT'].split(',')); json.dump(j, open(p, 'w'), indent=1)
+          PY
+          SST_HR_SET=rainx1 python scripts/cyclone/cyc_sst_hr.py || true          # -> era5-cases sst_hr_rainx1.npz
+          # only needed for HR-IC runs of these events; hric_era5.py always writes hric_fields.npz, so it is renamed before upload.
+          # it also rewrites data/cyclone/hric_log.txt (the 5-storm log): restored afterwards
+          HRIC_TIMES=$RT python scripts/cyclone/hric_era5.py > /tmp/hric_rainx1.out 2>&1 || true; tail -8 /tmp/hric_rainx1.out
+          cp data/cyclone/hric_log.txt data/cyclone/hric_rainx1_log.txt || true; git checkout -- data/cyclone/hric_log.txt || true
+          [ -f /tmp/cyc_out/hric_fields.npz ] && mv /tmp/cyc_out/hric_fields.npz /tmp/cyc_out/hric_rainx1_fields.npz && gh release upload era5-cases /tmp/cyc_out/hric_rainx1_fields.npz --clobber || true
+Checks before use: libm_rainx1_log.txt shows 6 times 'ok' (land fields: WeatherBench2 before 2023-01-09, ARCO after); sst_hr_rainx1_log.json n = 6 of 6, nan_left 0.
+
+--- C. Kaggle command per event (CMB-A* settings; one variant per job) ---
+inputs: libm_rainx1_fields.npz,sst_hr_rainx1.npz,reg_oro_etopo.npz
+The global config names the pack sst_hr_storms84.npz, so the job copies the new pack to that name inside its own working folder.
+cp /kaggle/working/sst_hr_rainx1.npz /kaggle/working/sst_hr_storms84.npz; R5_NOSTORM=1 R5_T0=<R5_T0> R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_rainx1_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json <event> 120 /kaggle/working/lb_<event>.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_<event>.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 120 /kaggle/working/rx_<event>.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error|WARNING' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
+The job must also return the global rain: scoring needs lb_<event>.npz (about 340 MB) - upload it as for the storms, or keep only rain, lat, lon, dt, t0.
+Score: python scripts/regional/rain_score.py out.json <event>:lb_<event>.npz:rx_<event>_rain.npz:data/cases/rainx1_<event>/imd_rain.npz:<main day + 1> ...
