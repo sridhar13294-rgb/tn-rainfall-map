@@ -862,7 +862,7 @@ class Model:
         # 786 m vs the model's 412 m (flux_vs_era5.py).
         zcb = zlcl + jnp.where(S['bl_lcl'] > 1.5, zc[-1], 0.0)
         hbl = jnp.where((S['bl_lcl'] > 0) & (zcb < hbl), jnp.maximum(zcb, 100.0), hbl)
-        if self.S.get('bl_vh', 0):
+        if self.S.get('bl_vh', 0) in (1, 2):
             # bl_vh (22 Dec, storm over-deepening 5-why, docs/agents/deep.md): in a storm core the lowest air is nearly saturated, so the
             # cloud-base limit (bl_lcl) cuts the mixing depth to ~100-300 m although the turbulence there is driven by SHEAR and passes cloud base.
             # Shear-driven depth after Vogelezang & Holtslag (1996), as for hurricane K-profile schemes (NOAA repository 49013, eq. 16):
@@ -908,6 +908,20 @@ class Model:
             fm = 1.0 / (1.0 + 10.0 * rip / jnp.sqrt(1.0 + rip)); fh = 1.0 / (1.0 + 10.0 * rip * jnp.sqrt(1.0 + rip))
             inb = stab_c[None] & (zh < hbl[None])
             Kh = jnp.where(inb, jnp.clip(lmix ** 2 * dUdz * fh, 0.0, 500.0), Kh); Km = jnp.where(inb, jnp.clip(lmix ** 2 * dUdz * fm, 0.0, 500.0), Km)
+        if self.S.get('bl_vh', 0) >= 3:
+            # bl_vh 3 (23 Dec, docs/agents/deep.md F + review_bl.md): the cloud-base cap stays, the missing SHEAR mixing above it is added:
+            # K = l^2 (S^2 - max(N^2, 0))^(1/2), 1/l^2 = 1/(kappa z)^2 + 1/(75 m)^2 (Bryan & Rotunno 2009; Bryan et al. 2017 eqs 1-2). N^2 is the moist
+            # value in the cloudy part of the box (the model's own cloud fraction): g/T (dT/dz + Gamma_m)(1 + L qs/(R T)), dry elsewhere; the condensate
+            # loading term is left out. max(N^2, 0): buoyant mixing stays with the cumulus schemes. Not inside a stable boundary layer (sbl_ifs).
+            dzv = jnp.maximum(zc[:-1] - zc[1:], 1.0); Tb = 0.5 * (T[:-1] + T[1:]); pbv = 0.5 * (p[:-1] + p[1:]); qsv = qsat(Tb, pbv); lr = LV * qsv / (RD * Tb)
+            Gm = G / CP * (1 + lr) / (1 + LV ** 2 * qsv * 0.622 / (CP * RD * Tb ** 2))
+            N2d = G * (thv[:-1] - thv[1:]) / (0.5 * (thv[:-1] + thv[1:]) * dzv); N2m = G / Tb * ((T[:-1] - T[1:]) / dzv + Gm) * (1 + lr)
+            ac = jnp.clip(0.5 * (cr['cfa'][:-1] + cr['cfa'][1:]), 0.0, 1.0) if 'cfa' in cr else 0.0
+            K3 = jnp.sqrt(jnp.maximum(dUdz ** 2 - jnp.maximum(ac * N2m + (1 - ac) * N2d, 0.0), 0.0)) / (1.0 / (KARM * jnp.maximum(zh, 1.0)) ** 2 + 1.0 / 75.0 ** 2)
+            if self.S['bl_vh'] >= 4:                                                                # bl_vh 4: only the cloudy part of the box (clear-air mixing unchanged)
+                K3 = ac * jnp.sqrt(jnp.maximum(dUdz ** 2 - jnp.maximum(N2m, 0.0), 0.0)) / (1.0 / (KARM * jnp.maximum(zh, 1.0)) ** 2 + 1.0 / 75.0 ** 2)
+            stab3 = ((H + 0.61 * CP * th1 * E) <= 0.0)[None] & (zh < hbl[None])
+            K3 = jnp.where(stab3, 0.0, jnp.clip(K3, 0.0, 500.0)); Kh = jnp.maximum(Kh, K3); Km = jnp.maximum(Km, K3)
         if self.S.get('bl_entr', 0) > 0:
             # bl_entr (11 Nov, IFS Cy50r1 Part IV eq. 3.50): entrainment at the top of the convective boundary layer, w'thv'_top =
             # -0.2 w'thv'_surface, as a diffusion coefficient on the first interface at/above the BL top: K_e = 0.2 B_s dz / dthv.

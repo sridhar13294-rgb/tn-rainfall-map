@@ -95,3 +95,38 @@ inflow angle 16.2 / 13.4 deg. The registered minimum (30 h) was not reached -> n
 As C, but 64 x 64 (576 km), pressure drop 3500 Pa and size 120 km (instead of 1115 Pa / 282 km), 24 h, base / bl_vh 1 / bl_vh 2, one lock slot each. Reading at 12-24 h (mean of 3-hourly
 outputs): importance CONFIRMED if the fix gives (i) inflow angle nearer 22.6 deg by >= 5 deg and (ii) pressure minimum >= 5 hPa shallower at 24 h; if only (i): the inflow
 mechanism is confirmed in 3-D but its effect on depth is not. One start: no significance claim.
+
+## E. Corrections after the independent review (docs/agents/review_bl.md), 23 Dec 04:00 IST
+- "The cap is THE cause" is too narrow: the fault is the cap together with almost no mixing above it (review C2). The angle is near normal below 17 m/s of swirl and
+  grows with it (24-29 at 12-22, 32 at 22-30, 39 above 30), so this error is an AMPLIFIER of a strong storm; what starts the tight core at 12-18 h is open (section G).
+- The 34 hPa in the FMEA is NOT our expected size: Bryan (2012, abstract) finds maximum intensity not controlled by the vertical mixing length. FMEA row 1: size unknown.
+- New runs: HR-IC over-deepens Mandous too (21-29 m/s core at 24-36 h, radius 22-37 km, inflow 11-17 m/s) - same picture from the detailed start.
+
+## F. Registered 23 Dec 04:00 IST, before running: bl_vh 3 (keep the cloud-base cap, repair the shear mixing above it)
+K = l^2 (S^2 - max(N^2, 0))^(1/2) where positive, 1/l^2 = 1/(k z)^2 + 1/l_inf^2, l_inf 75 m (Bryan et al. 2017 eq 1-2, value from Bryan 2012); N^2 = a N_m^2 + (1 - a) N_d^2 with the
+model's own cloud fraction a, N_m the moist value in saturated air (Durran & Klemp 1982 leading term; condensate-loading term left out, stated). max(N^2, 0): only SHEAR mixes here, buoyant cloud
+layers stay with the cumulus schemes (selective, my choice, no number). Applied as max(existing K, this K), sea and land, not inside the stable boundary layer (sbl_ifs keeps it).
+Checks (t_tcbl.py extended; each limit fixed now):
+(a) V 40 core column (surface RH 95 %, saturated above cloud base, a = 1): angle 17-28, inflow depth 0.7-1.5 km, Km(500 m) 38-101; (a') same with 90 % (saturated above);
+(b) trades 8 m/s: mixing depth unchanged by construction; boundary-layer moistening sigma 0.82-0.95 changes by <= 0.3 g/kg/day (as before); (b') the 4 Nov gate itself is a 3-D global average (<= 1.2) - cannot be run here, listed for the 80 km test;
+(c) TN land day column (mixed layer 1500 m, 5 m/s, a dry) and night column (stable, 10 m/s jet at 300 m): Km below 2 km changes by <= 20 % (mean absolute, layer-weighted);
+(d) evaporation at V 40 changes by <= 15 % against the current code (information if exceeded: more fuel); (e) unset identical.
+
+### Result 23 Dec 04:01 IST, bl_vh 3
+| check | value | limit | |
+|---|---|---|---|
+| (a) core RH 95 %: angle / depth / Km 500 m | 22.9 deg / 1.23 km / 68 (code now 36.4 / 0.51 / 1.4) | 17-28 / 0.7-1.5 / 38-101 | met |
+| (a') core RH 90 % | 23.0 / 1.22 / 68 (now 32.1 / 0.60 / 2.6) | same | met |
+| (b) trades: moistening change | -0.15 g/kg/day | 0.3 | met |
+| (c) TN land day / night Km change | 0 % / 31 % | 20 % | night NOT met |
+| (d) evaporation at V 40 | +10 % (RH 95), +4 % (RH 90) | 15 % | met |
+NOT accepted. 5-why: at night the 10 m/s jet has Ri 0.25-1; Bryan's form still mixes there (stops at Ri 1), ours is nearly off -> a change of the CLEAR-air mixing, which was not the fault.
+The fault is the missing mixing in the CLOUDY layer above the cap (IFS: cloud base limits only the dry part). Note: without cloud (fraction 0) bl_vh 3 hardly helps (34 deg) - it works through the moist stability.
+### Registered 23 Dec 04:01 IST, before running: bl_vh 4
+As bl_vh 3 but only for the cloudy part: K = max(existing, a l^2 (S^2 - max(N_m^2, 0))^(1/2)). Clear air is then unchanged by construction. Same limits (a)-(e), plus (f) partial cloud a = 0.5: angle <= 28 deg.
+
+### Result 23 Dec 04:02 IST, bl_vh 4: ALL registered limits met -> candidate for the GPU (and the 80 km tests)
+(a) core RH 95 %: 23.4 deg / 1.23 km / Km 67; (a') RH 90 %: 24.5 / 1.07 / 65; (b) trades, (c) land day and night: unchanged (0; clear columns by construction); (d) evaporation +9 % / +2 %;
+(e) unset identical (0); (f) half cloud: 26.0 / 26.2 deg, Km 42.
+Limits of this evidence: it works only where the model's own cloud fraction is large between 100 and 1000 m in the core - never saved from a 9 km run; my trade column has cloud 0, real trades have some.
+Code comments: bl_vh 1-4 all in mm2.py; option value 4.
