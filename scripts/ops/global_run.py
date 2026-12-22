@@ -4,6 +4,7 @@ Start = consensus of the centre files in LIVE_DIR that the licence gate allows (
 SST_NPZ = sst, lat, lon at 0.25 deg or finer, gaps filled (model option sst_hr)."""
 import sys, os, json, time, datetime as dt, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.join(HERE, '..'); sys.path[:0] = [HERE, S + '/regional', S + '/cyclone/mm', S + '/cyclone']
+os.environ['R3D_X64'] = '0'   # single precision, as every r5_ls run (r3d defaults to double and breaks the radiation scan)
 import sources, consensus as CS, vitals as VT, landinit, mm2, r5_link as L
 LIVE, RUN, CFG, HOURS, OUT = sys.argv[1:6]; VIT = sys.argv[6] if len(sys.argv) > 6 and sys.argv[6] != '-' else None; SST = sys.argv[7] if len(sys.argv) > 7 else None
 g = dt.datetime.strptime(RUN, '%Y%m%d%H'); t = time.time(); C = json.load(open(CFG)); var = C['variants'][0]; oc = sources.config(); cen = {}
