@@ -60,7 +60,7 @@ scripts/regional/sc3_score.py reproduces all 11 stored score files exactly (corr
 | SA-2c tau_ifs (SA-4b) | held: Fengal false, Gaja lost | SA-4b already has the Fengal one, Gaja lands in both; track +6 within tolerance, landfall 260 vs 277 | **YES: would pass** |
 | CMB-A (TRG-3c) | held: Fengal false | same Fengal false landfall; track 203 vs 230 | no |
 | VI-1 (CMB-A*) | held | early track 118 vs 100 km (must fall); no lost or false landfall; 1 h check not measurable for Nivar | held stays, **other reason** |
-CMB-A* contains SA-4b, so the Fengal landfall of CMB-A comes with it. No 95 % t interval of any test except SA-7 landfall (3 storms: 2 SE 6 km, interval -27 to -1 km) excludes zero; with ~14 comparisons per test one such hit is expected by chance. These old tests also started three storms outside or at the edge of the box: early-track numbers rest on 3 storms, and all variants there are worse than the global model (203-243 vs 146 km). I would not reopen any of them on this evidence; re-test on X1.
+CMB-A* contains SA-4b, so the Fengal landfall of CMB-A comes with it. Over all 8 tests only two SC-3 differences have a 95 % t interval that excludes zero, both at p = 0.05: SA-7 landfall (3 storms: 2 SE 6 km, interval -27 to -1 km) and SA-4b 72 h pressure (7.0 vs 8.8 hPa). With ~13 comparisons in each of 8 tests about five such hits are expected by chance. These old tests also started three storms outside or at the edge of the box: early-track numbers rest on 3 storms, and all variants there are worse than the global model (203-243 vs 146 km). I would not reopen any of them on this evidence; re-test on X1.
 HR-IC and HR-IC+VI-1 have one storm (Nivar): no comparison possible.
 
 ### R5_TRKREC: met, safe to switch on
