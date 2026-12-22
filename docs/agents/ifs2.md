@@ -58,3 +58,25 @@ The document's equations are used; the Fortran source was not consulted (GitHub 
 so where the text is ambiguous (22: load in 6.10 or not; 27: where u_pert acts) v2 states its choice in the code.
 
 - REGISTERED 23 Dec 03:42 T7b (T7 failed, section 3; its check design mixed the QCV term with the plume's own response). On inputs NOT used so far for this question (Michaung +48 h GLOBAL columns on 75 layers with simple surface fluxes, _tmp/synth.py): (i) QCV > 0 in 100 % of deep columns with saturation <= 0.94, exactly 0 above; (ii) where the updraught profile is unchanged (closure denominator equal to 1e-6), the mass flux is non-zero and below its limit, it rises in >= 95 %. T7 itself stays NOT met.
+
+## 3. Test results so far
+Block tests: 24 x 188 columns through the storm, real inputs of the 5th physics call (_tmp/grab_run.py), production single precision.
+- T1 bit-identity MET: CMB-A 36 fields and v1 + q_adv 41 fields, max |diff| 0. ifs_phys.py itself is untouched.
+- T4 fusion identity: v2 MET (p99.9 0.0003 W m-2). v1 (information) FAILS it: false cooling of the column, 31 W m-2 mean over deep columns, up to 242 W m-2. SA-V's "V2 met" (21 Dec) for v1 did not show this because it took the scheme's own fusion number as given: that pass was circular.
+- T5 momentum MET (ratio 5e-5 at most; friction heat 0-21 W m-2). In 77 % of active columns the momentum flux is cut by the CFL-1 limit because the held-convection step is 1260 s: friction by cumulus is then weaker than in the IFS (450 s step).
+- T7 NOT met: mass flux up in 81 % (limit 95 %). 5-why: (1) 177 of 936 columns did not rise; (2) 74 have zero mass flux in both runs and 10 sit at the mass-flux limit, so they cannot rise; (3) in the other 93 the moister air changes the plume itself (higher RH, less mixing, the closure denominator up 17 %), so less base flux is needed; (4) the QCV term itself is positive in 100 % and exactly 0 above 0.94 saturation; (5) root: my limit asked for the net response, not for the term. T7b (registered before its run, other inputs): MET, 100 % and 99.0 % (n 203).
+
+## 4. Size of each deviation (v1 form put back into v2, one at a time; same block; block means)
+| v1 form put back | deep columns | base mass flux | rain mm/day | remark |
+|---|---|---|---|---|
+| none (= v2, no advection) | 3295 | 0.125 | 95 | v1 as a whole: 3754 columns, 0.046, 23 mm/day |
+| load counted twice in PCAPE | 3295 | 0.061 | 44 | median PCAPE 255 (v2) vs 40 Pa (v1): by far the largest |
+| water-only saturation | 3293 | 0.112 | 86 | heating above 300 hPa 318 vs 363 W m-2 |
+| deep parcel w reset at base | 3755 | 0.182 | 97 | triggers 14 % more columns |
+| updraught-only closure | 3295 | 0.120 | 93 | |
+| melt at once | 3295 | 0.125 | 95 | moves 165 W m-2 of cooling from 300-600 to 600-850 hPa |
+| downdraught only from the minimum | 3295 | 0.124 | 97 | downdraughts in 42 % (v1) vs 85 % (v2) of deep columns |
+| no friction heat | 3295 | 0.125 | 95 | about 5 W m-2 |
+Still missing: rain load in the updraught about 0.1 g/kg (p90 0.2; buoyancy equivalent 0.03-0.06 K, small); half-level humidity (6.63) about 450 J/kg in
+the Lv q flux, none in moist static energy; mid-level convection: at most 27 % of the block's columns (needs ascent, not checked);
+detrained condensate to the cloud scheme: not sized.
