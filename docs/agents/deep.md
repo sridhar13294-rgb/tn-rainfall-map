@@ -130,3 +130,31 @@ As bl_vh 3 but only for the cloudy part: K = max(existing, a l^2 (S^2 - max(N_m^
 (e) unset identical (0); (f) half cloud: 26.0 / 26.2 deg, Km 42.
 Limits of this evidence: it works only where the model's own cloud fraction is large between 100 and 1000 m in the core - never saved from a 9 km run; my trade column has cloud 0, real trades have some.
 Code comments: bl_vh 1-4 all in mm2.py; option value 4.
+
+## G. What triggers the tight core at 12-18 h? (23 Dec 04:03 IST)
+**G1 (observation, information; _tmp/trig.py logic = 6-h rain in single 9 km cells vs azimuthal wind inside 60 km, sea times).** In 13 storm runs (CMB-A*, HR-IC, VI-1) the first cell-scale rain
+burst (>= 100 mm in 6 h in one 9 km cell) came BEFORE or WITH the first tight core (12 m/s azimuthal mean inside 60 km) in 11 of 12 runs that formed a core (exception VI-1 Michaung: core 30 h, burst
+36 h, 96 mm at 24 h); the 13th (VI-1 Gaja) had neither. Bursts reach 120-330 mm/6 h in depressions of 25-30 kt. VI-1 delays the burst by 6-36 h and the core with it: that is how it "fixes" the depth.
+The burst is in all 8 physics variants of Nivar (12-18 h); weakest and latest with the slower closure SA-2c. Order in time is not proof of cause.
+**G2 (code).** Our deep scheme's cloud-base mass flux is capped at 0.3 x 2150 Pa / (g x 1260 s) = 0.052 kg m-2 s-1 (conv_mf, mf_cap 0.3, mf_capdp 2150, conv_every 5): about 0.052 x 0.018 = 9e-4 kg m-2 s-1,
+i.e. 3-4 mm/h of rain at most (more with entrainment). The IFS package in this repo (ifs_phys.py line 209, eq. 6.70) allows a Courant number of 3 per layer and 2 kg m-2 s-1.
+Hypothesis T1: once the depression's moisture convergence exceeds the capped scheme, the column saturates and all further rain is made by the GRID (no limit, single cells) -> burst -> heating on 1-2 cells -> tight core.
+### Registered 23 Dec 04:03 IST, before running: CAP-1 forced-column test
+Model column (sea, 75 levels, CMB-A* settings, dt 252 s, convection every 5 calls), T and q free, wind 10 m/s fixed, prescribed ascent (sine in pressure, 950-150 hPa) whose moisture convergence is F = 1, 3, 6, 12 mm/h;
+24 h, scores over 12-24 h: share of rain made by the deep scheme, column saturated fraction. T1 SUPPORTED if at F = 3 mm/h (tropical-storm mean, R-CLIPER 3 in/day) the present scheme's share is < 50 % and at 6 mm/h its rain
+no longer grows (within 20 % of its F = 3 value), while phys_ifs (cfg _cmb1_ifs) keeps >= 50 % at 6 mm/h. NOT supported if the present scheme's share stays >= 50 % at 6 mm/h.
+
+### Result 23 Dec 04:05 IST, CAP-1: T1 NOT SUPPORTED as registered (hand-over to the grid is real, but the cap is not shown to be its cause)
+Share of rain made by the deep scheme (12-24 h) at forcing F: present scheme 93 % (0.5 mm/h), 64 % (1), 39 % (2), **30 % (3)**, 20 % (6); its own rain 0.59 -> 1.30 mm/h. phys_ifs: 30, 17, 9, 9, **7 %**.
+F = 12 mm/h went non-finite in both (my fixed-ascent forcing, no wind response): not used.
+- met: < 50 % at 3 mm/h. NOT met: the scheme's rain still grows 31 % from 3 to 6 mm/h (limit 20 %), and phys_ifs, which has a 10 x looser limit, keeps 7 % instead of >= 50 %.
+- 5-why: the forced ascent cools and moistens the column faster than either scheme dries it; once saturated the grid condenses at once and without limit. Loosening the cap alone would not help (next lines).
+- Consequence (information): the queued full-IFS runs should NOT be expected to stop the cell-scale bursts; in this column the IFS package hands over even earlier.
+### Registered 23 Dec 04:05 IST, before running: CAP-2 (what moves the hand-over?)
+Same column, one change each: mf_cap 3 (cap 10 x looser), tau_deep 1200 s (faster closure), entr 0.9e-3 (half the mixing), aut_ev 1. A lever is "effective" if the scheme's share at F = 3 mm/h rises from 30 % to >= 50 %.
+
+### Result, CAP-2: NO lever is effective
+Share at F = 3 mm/h: base 30 %; mf_cap 3 30 % (identical output: the cap does NOT bind here -> G2's cap hypothesis is cleared); tau_deep 1200 s 31 %; entr halved 32 %; aut_ev 30 % (identical:
+in a saturated column all grid rain is direct condensation, so the held rain-evaporation test RF-1 cannot act on it).
+So at 9 km any depression with more than ~1.5 mm/h of moisture convergence rains through the grid scale, whatever the convection settings. What limits a single saturated grid cell is then only the dynamics,
+horizontal mixing, and the cooling/drag of falling rain - which our grid rain does not have (it reaches the ground in the same step, evaporates only below 80 % humidity, and has no weight). That is the open trigger candidate T2 (package tracer builds the prognostic rain).
