@@ -66,7 +66,7 @@ Test for the global: the 4 Nov gates (boundary-layer moistening sigma 0.82-0.95 
 A better-targeted fix is to leave the cap and repair the mixing above it (longer length, moist stability in cloud): in calm trades the wind shear is small, so it should act little there. Expected, not tested.
 
 ## Is VI-1's better intensity explained? No.
-VI-1 has the same angle at the same swirl, so the fault is still in it. It gets less deep because it seldom reaches the speeds where the fault bites (swirl >= 22 m/s in 3 of 34 sea times against 20 of 61) and its wind maximum is wide (about 90 km).
+VI-1 has the same angle at the same swirl, so the fault is still in it. It gets less deep because it seldom reaches the speeds where the fault bites (swirl >= 22 m/s in 3 of 74 sea times against 20 of 74 for CMB-A*) and its wind maximum is wide (about 90 km).
 That fits "weaker, wider start", as logged on 22 Dec, and an amplifier that needs a strong core. "No moist core" (deep's wording) is not needed and not shown.
 
 ## VERDICT: WEAKENED - the mechanism is real, the claim is too narrow, and the hPa effect is unproven
