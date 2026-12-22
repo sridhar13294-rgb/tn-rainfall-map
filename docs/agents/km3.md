@@ -57,3 +57,54 @@ I could not open the WSM6 paper itself (Hong and Lim 2006), so its formulas must
 - T2 rerun: ps 2e-5 Pa, T 7e-6 K, q 2e-7 g/kg, u/v < 1e-6 m/s -> met (exact round trip). T3 rerun: hills T 0.007 K, q 0.009, wind 0.055, sea-level pressure 0.02 hPa; coast T 0.009, q 0.010, wind 0.055, 0.006 hPa -> met.
 - T1b first attempt: new code stopped by the 1500 s limit at 3.9 h (busy machine); the 4 hourly records it made are identical to the old code's in every digit. Maps start at 6 h, so T1b is repeated.
 - T4 first run (04:01, 23 Dec): 9 km writer run and 3 km run (48 x 48, 1 h, deep scheme off) finite; boundary wiring 0.0 -> met; strongest updraught 1.2 m/s, vertical Courant 0.07 (quiet weather, says little about a storm). Mass budget 6.0e-4 (limit 1e-6) -> NOT met. 5-why: the interior mass was summed from 9 points inside (wider boundary zone, 1 + 8), while the core still counted the flux at 5 points (r3d budget_nb default): two different boxes, an accounting error of mine, not lost mass. Fixed (budget_nb follows R5_NRELAX); rerun with the same limit.
+
+## 6. Needs from the main session before any GPU job
+1. Terrain to 71 E (workflow `cyclone-wx.yml`, new step; do NOT reuse 'hiro fetch', it overwrites the current file):
+```
+      - if: contains(github.event.head_commit.message, 'hirow fetch')
+        run: |
+          pip install -q netCDF4 h5netcdf
+          HIRO_W=71 HIRO_NAME=reg_oro_etopo30s_w python scripts/regional/hiro_fetch.py || true
+          [ -f /tmp/cyc_out/reg_oro_etopo30s_w.npz ] && python scripts/regional/oro_etopo_pack.py /tmp/cyc_out/reg_oro_etopo30s_w.npz /tmp/cyc_out/reg_oro_etopo_w.npz && gh release upload era5-cases /tmp/cyc_out/reg_oro_etopo_w.npz --clobber || true
+```
+   71 E is exactly 48 blocks west of 73 E, so every old terrain block is unchanged. Check after the fetch: old and new files identical on the common blocks (limit 0). The 6-grid-length filter runs over the whole area, so terrain near the old west edge (75 E) will still change slightly.
+2. The boundary file (70-97 E, 0-25 N) and HR-IC file (65-100 E) already cover 72.5 E.
+3. Commands: docs/agents/km3_jobs.json (6 jobs; account to be filled in).
+
+## 7. PROPOSED 3 km plan (for Sridhar to approve; no limit is in force until then)
+| Step | What | Pass if |
+|---|---|---|
+| K0 | Wait for: 9 km passes the stage 5 gate; adopted storm start | - |
+| K1 | 72.5E baseline, 5 storms (tn-dev9w-*) | finite; mass budget <= 1e-6; track, landfall, rain not worse than the 75E baseline beyond 2 SE (rule 10); becomes the new baseline |
+| K2 | Smoke test tn-km3s-michaung: 6 h of 3 km | finite; budget and wiring <= 1e-6; vertical Courant <= 1.2 (D4-6 limit); GPU memory <= 12 GB; time reported |
+| K3 | Boundary check, 48 h, quiet case: 3 km vs 9 km area-mean u, v at 850/200 hPa, T, q (spec 8b) | mean wind difference <= 0.5 m/s, T <= 0.3 K, q <= 0.3 g/kg (my proposal; no source) |
+| K4 | Boundary interval 10 vs 30 min, same case | keep 30 min if TN rain and wind maps differ less than K5's variant spread |
+| K5 | Deep scheme off vs scheme with mf_gz, 3 storms | the one with better TN rain (correlation AND heavy-rain hit); on a split decision Sridhar decides |
+| K6 | Rain physics: cloud moved by wind, prognostic rain + snow, then graupel, one at a time | each as in CMB-1 rules, against the previous step |
+| K7 | Stage gate: 5 storms + 5 heavy-rain days without a storm | beats the 9 km on EVERY rain measure over TN (correlation, >= 64.5 mm hit, false alarms, amount bias) and is not worse on wind at landfall; margins vs 9 km, global, ECMWF, GFS |
+K1 costs ~5-6 GPU h, K2 ~0.6 h, each 48 h 3 km run ~1.5-2 h with its 9 km parent.
+
+FMEA (severity x likelihood x hard to see): rain made by a scheme built for grid means 9x9x5 = 405; updraughts break the vertical limit in 75 layers 9x5x3 = 135; south edge too close (below) 7x6x6 = 252; boundary spin-up eats the first hours of rain 6x7x5 = 210; cloud not passed at the start/edges 5x9x5 = 225.
+
+**Decision for Sridhar:** the 3 km area starts at 6.2 N but the 9 km area starts at 5.0 N: 1.2 deg (~14 grid cells), while item 5 of the spec asks for >= 2 deg and WRF's tutorial advises a buffer near a third of the parent. Proposal: when 9 km is extended west, also extend it south to 4.0 N (needs ~12 rows more, +6 % cost; terrain starts at 3 N, enough). dev9w as coded keeps 5.0 N.
+
+## 8. Not shown
+- No 3 km run on the real area, no GPU run, no storm at 3 km. Times and memory are scaled estimates.
+- Whether 3 km rain is any better. With the present rain scheme I expect it is not.
+- cloud water and vertical wind are not passed from 9 km to 3 km.
+- hill drag statistics at 3 km.
+
+## 9. GPU tests by expected gain per GPU hour
+1. tn-km3s-michaung (~0.6 h): tells whether the core survives at 3 km and gives real time/memory.
+2. tn-dev9w-michaung, -nivar (~0.8 h each) then the other three: needed baseline; small direct gain.
+3. K5 only after the rain physics exists.
+
+## Sources
+- WRF namelist best practices: https://www2.mmm.ucar.edu/wrf/site/_sources/namelist.input_best_practices.rst.txt
+- WRF dynamics tutorial: https://www2.mmm.ucar.edu/wrf/users/tutorial/presentation_pdfs/201807/skamarock_dynamics.pdf
+- WRF nesting tutorial: https://www2.mmm.ucar.edu/wrf/users/tutorial/presentation_pdfs/201607/nest.pdf
+- HRRR, Dowell et al. 2022: https://repository.library.noaa.gov/view/noaa/53029/noaa_53029_DS1.pdf
+- AROME, Seity et al. 2011: https://www.cnrm-game-meteo.fr/IMG/pdf/seity_2011_mwr.pdf
+- ARP-GEM2 at 2.6 km: https://arxiv.org/html/2511.00829v1
+- WSM6/WDM6 species: https://www2.mmm.ucar.edu/wrf/site_linked_files/phys_refs/micro_phys/WDM5_6.pdf
+- grey-zone factor mf_gz: scale_audit.md #3 (GFS samfdeepcnv.f)
