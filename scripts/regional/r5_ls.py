@@ -35,6 +35,7 @@ if STAGE == 'global':
             np.savez('/kaggle/working/_sst_hr.npz', sst=zz[kk], lat=zz['lat'], lon=zz['lon']); M.S['sst_hr'] = '/kaggle/working/_sst_hr.npz'
         else: print('WARNING: no 0.25 deg SST for', key, 'in', pk, '- the library SST (1.5 deg) is used', flush=True)
     if NOSTORM and pk and 'sst_hr' not in M.S: raise SystemExit(f'R5_NOSTORM: 0.25 deg SST for {key} missing ({pk}) - stopped before using GPU time')
+    if os.environ.get('R5_GANA'): M.S['ana_hr'] = os.environ['R5_GANA']   # 23 Dec (agent/rain): 80 km start from the ERA5 0.25 deg / 37-level pack (path) inside its box
     state, carry = M.init(f3, Z['levs'], Z['lats'], Z['lons'], F2k[V2.index('surface_pressure')], F2k[V2.index('geopotential_at_surface')] / 9.80616,
                           F2k[V2.index('sea_surface_temperature')], F2k[V2.index('land_sea_mask')],
                           storm=None if NOSTORM else dict(lat=st0[0], lon=st0[1], vmax_kt=st0[2] or 25.0), when=g, **landinit.land_kwargs(F2k, V2))
