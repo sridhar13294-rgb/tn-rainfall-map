@@ -57,12 +57,19 @@ CLDADV = os.environ.get('R5_CLDADV') == '1'                         # SA-5 (16 D
 if CLDADV:
     gr['xtr'] = ('Qc', 'Qa'); s = dict(s, Qc=jnp.zeros_like(s['Qv']), Qa=jnp.zeros_like(s['Qv']))
 cfg = json.load(open(CFGR))['variants'][0]['set']
+RAINP = os.environ.get('R5_RAINP') == '1'                           # 22 Dec (scale audit #6 part 2): rain and snow as tracers with a fall speed
+if RAINP:
+    cfg = dict(cfg, rain_prog=1, rain_lf=float(os.environ.get('R5_RAINLF', 0)), rain_nsub=int(os.environ.get('R5_RAINSUB', 2)))
+    gr['xtr'] = tuple(gr.get('xtr', ())) + ('Qr', 'Qs'); s = dict(s, Qr=jnp.zeros_like(s['Qv']), Qs=jnp.zeros_like(s['Qv']))
+if os.environ.get('R5_XTRBC') == '1' or RAINP: gr['xtr_open'] = True   # 22 Dec: open edges + vapour's mixing for cloud/rain tracers (RAINP always)
+res['xtr'] = [list(gr.get('xtr', ())), bool(gr.get('xtr_open'))]
 M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, rad_every=int(os.environ.get('R5_RADEV', 2)), tofd=int(os.environ.get('R5_TOFD', 0)), conv_every=int(os.environ.get('R5_CONVEV', 0))), land=gr['land'])
 cr = r4phys.make_carry(M, T_low, LI['sst'].astype(np.float32), float(LB['doy0']), float(LB['utc0']),
                        r4phys.top_first(r4phys.columns(s, gr)['T']), land_init=LI, q_start=r4phys.top_first(r4phys.columns(s, gr)['q']))
 many, phys1 = r4phys.make_runner(gr, dt, ns, nphys, M)
 phys, cr, dd0 = phys1(s, cr); s = dict(s, phys=phys, mflux=jnp.asarray(0.0))
 if CLDADV: s = dict(s, Qc=dd0['set_Qc'], Qa=dd0['set_Qa'])
+if RAINP: s = dict(s, Qr=dd0['set_Qr'], Qs=dd0['set_Qs'])
 area = gr['area']
 nint = int(np.ceil(hours * 3600 / dtp - 1e-9)); per_h = 3600 / dtp; rec = []; wiring = []; rain_maps = {}
 nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])

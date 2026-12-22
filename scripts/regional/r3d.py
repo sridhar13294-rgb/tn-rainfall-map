@@ -658,6 +658,12 @@ def smag_tend(s, gr):
     out['W'] = jnp.concatenate([z1, d['Mw'][..., 1:] * Kw * lap(w)], -1)
     if 'qv' in d:
         out['Qv'] = div_kgrad(d['qv'], Kh)
+    if gr.get('xtr_open'):                                         # R5_XTRBC: the cloud/rain tracers get the vapour's mixing, none across the wrap
+        cx = jnp.asarray(np.arange(gr['nx']) < gr['nx'] - 1)[:, None, None]; cy = jnp.asarray(np.arange(gr['ny']) < gr['ny'] - 1)[None, :, None]
+        for k in gr.get('xtr', ()):
+            if k in s:
+                f = s[k] / Mm; Fx = cx * avx(Kh) * avx(Mm) * (xp(f) - f) / dx; Fy = cy * avy(Kh) * avy(Mm) * (yp(f) - f) / dy
+                out[k] = ((Fx - xm(Fx)) / dx + (Fy - ym(Fy)) / dy) * (m3(gr) ** 2 if MF(gr) else 1.0)
     if MF(gr):                                                     # m^2 (physical divergence); U, V, W carry a further 1/m
         mm = m3(gr); out['Th'] = out['Th'] * mm ** 2; out['U'] = out['U'] * mm; out['V'] = out['V'] * m3(gr, 'm_v')
         out['W'] = out['W'] * mm
@@ -907,12 +913,34 @@ def qv_update(s_t, s_star, s_new, flx, dt_stage, gr, last, extra=0.0):
     return dict(s_new, Qv=s_t['Qv'] + dt_stage * (flux_div(Fx, Fy, Fz, gr) + src))
 
 
-def tr_update(key, s_t, s_star, s_new, flx, dt_stage, gr, last):
+def open_edges(q, Fx, Fy, Fz, Ua, Va, gr, w=3):
+    """R5_XTRBC (22 Dec): the core is periodic and the driver has no cloud or rain, so these tracers left one edge and came back
+    in at the opposite one. As WRF-ARW sec. 6.4 (flow-dependent: zero on inflow, free outflow): returns x, y fluxes that are first-order
+    upwind within w faces of an edge (no stencil across the wrap) and the wrap faces as separate one-way outflows."""
+    nx, ny = gr['nx'], gr['ny']; i, j = np.arange(nx), np.arange(ny)                             # face i lies between cells i and i+1
+    ex = jnp.asarray((i < w) | (i >= nx - 1 - w))[:, None, None]; ey = jnp.asarray((j < w) | (j >= ny - 1 - w))[None, :, None]
+    q = jnp.maximum(q, 0.0)
+    Fx = jnp.where(ex, jnp.maximum(Ua, 0) * q + jnp.minimum(Ua, 0) * xp(q), Fx); Fy = jnp.where(ey, jnp.maximum(Va, 0) * q + jnp.minimum(Va, 0) * yp(q), Fy)
+    return Fx, Fy
+
+
+def open_div(Fx, Fy, Fz, gr):
+    """flux divergence with the wrap faces one-way: the donor loses the flux, the cell across the wrap receives nothing."""
+    d = flux_div(Fx, Fy, Fz, gr); m2 = m3(gr) ** 2 if MF(gr) else jnp.ones((gr['nx'], gr['ny'], 1))
+    d = d.at[0].add(-m2[0] * jnp.maximum(Fx[-1], 0.0) / gr['dx']).at[-1].add(m2[-1] * jnp.minimum(Fx[-1], 0.0) / gr['dx'])
+    return d.at[:, 0].add(-m2[:, 0] * jnp.maximum(Fy[:, -1], 0.0) / gr['dy']).at[:, -1].add(m2[:, -1] * jnp.minimum(Fy[:, -1], 0.0) / gr['dy'])
+
+
+def tr_update(key, s_t, s_star, s_new, flx, dt_stage, gr, last, src=0.0):
     """SA-5 (16 Dec): an extra physics-owned tracer (cloud water Qc, cloud fraction Qa; coupled = M x mixing ratio)
     transported exactly like Qv (same fluxes, same positive-definite limiter); no physics source inside the step
     (the physics sets the tracer at each physics call) and no boundary relaxation (the driving model has no cloud)."""
     M_star, _, _, Mw_star = masses(s_star['mu'], gr)
     Fx, Fy, Fz = q_fluxes(s_star[key] / M_star, flx[0], flx[1], gr, Mw_star)
+    if gr.get('xtr_open'):
+        Fx, Fy = open_edges(s_star[key] / M_star, Fx, Fy, Fz, flx[0], flx[1], gr)
+        if last: Fx, Fy, Fz = pd_limit(Fx, Fy, Fz, s_t[key] + dt_stage * src, dt_stage, gr)
+        return dict(s_new, **{key: s_t[key] + dt_stage * (open_div(Fx, Fy, Fz, gr) + src)})
     if last:
         Fx, Fy, Fz = pd_limit(Fx, Fy, Fz, s_t[key], dt_stage, gr)
     return dict(s_new, **{key: s_t[key] + dt_stage * flux_div(Fx, Fy, Fz, gr)})
@@ -945,9 +973,10 @@ def make_step(gr, dt, ns):
             out = zq(qv_update(s, s2, out, f3, dt, gr, True, dq), f3, dt)
             for k_ in gr.get('xtr', ()):                           # SA-5 cloud tracers (off unless gr['xtr'] is set)
                 if k_ in s:
-                    t1 = tr_update(k_, s, s, s1, f1, dt / 3, gr, False)[k_]
-                    t2 = tr_update(k_, s, dict(s1, **{k_: t1}), s2, f2, dt / 2, gr, False)[k_]
-                    out = tr_update(k_, s, dict(s2, **{k_: t2}), out, f3, dt, gr, True)
+                    dk = pre['diff'].get(k_, 0.0) if 'diff' in pre else 0.0
+                    t1 = tr_update(k_, s, s, s1, f1, dt / 3, gr, False, dk)[k_]
+                    t2 = tr_update(k_, s, dict(s1, **{k_: t1}), s2, f2, dt / 2, gr, False, dk)[k_]
+                    out = tr_update(k_, s, dict(s2, **{k_: t2}), out, f3, dt, gr, True, dk)
         if 'tb' in out:
             out = dict(out, tb=out['tb'] + out['dtb'])             # boundary-time fraction advances one step
         if 'mflux' in s and 'Qv' in s:                             # open-domain mass budget (R5, 16 Dec): dry mass carried out of the

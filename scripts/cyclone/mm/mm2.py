@@ -1204,7 +1204,8 @@ class Model:
             # none in a near-saturated layer (the old (1 - RH) form kept cooling a moist boundary layer)
             # 21 Dec (SA-IFS fail-5why): with phys_ifs the convective rain has ALREADY fallen/evaporated inside ifs_phys (P_sfc) -
             # passing its production profile here again evaporated it twice and dropped P_ifs from the surface rain (water + energy budget breaks)
-            Psurf, ev, _lim = evapifs.fall_ifs(src, (jnp.zeros_like(Pconv_src) if self.S.get('phys_ifs', 0) else Pconv_src), qn, qs, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn), self.land, jnp.clip(af, 0.05, 0.95), dt,
+            # rain_prog (22 Dec): grid-scale rain is carried as Qr/Qs and falls in rainfall.step below; only convective rain falls here
+            Psurf, ev, _lim = evapifs.fall_ifs((jnp.zeros_like(src) if self.S.get('rain_prog', 0) else src), (jnp.zeros_like(Pconv_src) if self.S.get('phys_ifs', 0) else Pconv_src), qn, qs, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn), self.land, jnp.clip(af, 0.05, 0.95), dt,
                                               jax.lax.scan, jnp)
             if self.S.get('phys_ifs', 0): Psurf = Psurf + P_ifs
         else:
@@ -1303,7 +1304,18 @@ class Model:
                 # latent heating (the first try fed it back inside the physics step and blew up: Clausius-Clapeyron feedback ~2.5x per step).
                 cnet = jnp.where(init, jnp.clip(cnd - ev1 - ev2, -jnp.maximum(q0, 0.0) / dt, 0.5 * jnp.maximum(qc_, 0.0) / dt) - ev0, 0.0)   # cannot condense vapour that is not there; ev0 = consistency evaporation
                 cnet_aut = jnp.where(init, (jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt) * mass).sum(0), 0.0)
-                if self.S.get('aut_ev', 0) and self.S.get('evap_ifs', 0):
+                if self.S.get('rain_prog', 0) and 'qrp' in cr:
+                    # rain_prog (22 Dec, scale audit #6 part 2): grid-scale condensation rain + autoconversion become prognostic rain/snow
+                    # with a fall speed; evaporation goes through cnet (as aut_ev); surface rain + snow through caut
+                    import rainfall
+                    assert self.S.get('evap_ifs', 0), 'rain_prog needs evap_ifs'
+                    _esw = 611.21 * jnp.exp(17.502 * (Tn - 273.16) / (Tn - 32.19)); _esi = 611.21 * jnp.exp(22.587 * (Tn - 273.16) / (Tn + 0.7))
+                    _al = jnp.clip((Tn - 250.16) / 23.0, 0.0, 1.0) ** 2; _em = _al * _esw + (1.0 - _al) * _esi; _qsr = 0.622 * _em / jnp.maximum(p - 0.378 * _em, 1.0)
+                    _rs = src + jnp.where(init, jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt), 0.0) * mass
+                    qrp_n, qsp_n, _evr, _dTf, _PR, _PS = rainfall.step(cr['qrp'], cr['qsp'], _rs, Tn, qn, _qsr, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn),
+                                                                       jnp.clip(af, 0.05, 0.95), dt, nsub=int(self.S.get('rain_nsub', 2)), lf=float(self.S.get('rain_lf', 0.0)))
+                    cnet = cnet - _evr / mass; cnet_aut = _PR + _PS; dT = dT + _dTf
+                elif self.S.get('aut_ev', 0) and self.S.get('evap_ifs', 0):
                     # aut_ev (21 Dec, SA-V defect D2 / scale audit #6): the cloud scheme's autoconversion rain falls through the column and evaporates
                     # below cloud with the same IFS grid-scale rain evaporation as the other rain (evapifs.fall_ifs); the evaporation is a vapour gain
                     # and cooling, i.e. negative net condensation, so it is taken out of cnet (cloud_apply applies cnet to T and q only, not to the
@@ -1399,7 +1411,7 @@ class Model:
             dT = dTbl + (dT - rad - dTbl) * fac + rad; dq = dqbl + (dq - dqbl) * fac
         _Rr = locals().get('Rr'); _cov = _Rr['cover'] if isinstance(_Rr, dict) and 'cover' in _Rr else jnp.zeros_like(Ts)   # diagnostic only (19 Nov)
         diag = dict(**({'lf_ifs': LF_ifs} if self.S.get('phys_ifs', 0) else {}), cover=_cov, rain=Psurf + Pc * 0.0, H=H, E=E, ust=ust, tx=taux, ty=tauy, fst=fst, stab=(rib > 0).astype(jnp.float32), txn=-rho * cdn * V1 * u1, zmo=zt_d, wst=wst_d, V1=V1, sw_sfc=sw_sfc, lw_dn=lw_dn, Ts=Ts, chv=chv, beta=beta, dqsdT=qss * 17.67 * 243.5 / (Ts - 29.65) ** 2)
-        if cfa_n is not None: diag.update(cfa_n=cfa_n, cql_n=cql_n, cTp_n=cTp_new, **({'cnet': cnet, 'caut': cnet_aut} if cnet is not None else {}))
+        if cfa_n is not None: diag.update(cfa_n=cfa_n, cql_n=cql_n, cTp_n=cTp_new, **({'cnet': cnet, 'caut': cnet_aut} if cnet is not None else {}), **({'qrp_n': qrp_n, 'qsp_n': qsp_n, 'rfus': _dTf} if 'qrp' in cr else {}))
         # P1 diagnostic (3 Nov): boundary-layer top vs lifting condensation level of the lowest-level air
         # (Bolton-type estimate z_lcl ~ 125 m per K of dew-point depression)
         rib0 = G * zc * (thv - thv1) / (thv1 * Vz2)                                                  # 24 Nov: IFS 3.10.1 diagnostic BLH (no parcel excess), output only
@@ -1640,6 +1652,7 @@ class Model:
             out.update(acc_sw=cr['acc_sw'] + dt * d['sw_sfc'], acc_lw=cr['acc_lw'] + dt * (d['lw_dn'] - SB * d['Ts'] ** 4), acc_sh=cr['acc_sh'] + dt * d['H'], acc_lh=cr['acc_lh'] + dt * LV * d['E'])
         if 'cfa' in cr:
             out['cfa'] = d['cfa_n']; out['cql'] = d['cql_n']; out['cTp'] = d['cTp_n']; out['cinit'] = jnp.ones_like(cr['cinit'])   # cld_prog carry
+            if 'qrp_n' in d: out['qrp'] = d['qrp_n']; out['qsp'] = d['qsp_n']                        # rain_prog
             if 'cnet' in d: out['cnet'] = d['cnet']; out['rain'] = out['rain'] + dt * d['caut']
         if 'ondp' in cr: out['ondp'] = cr['ondp'] + dt * d['on_dp']                                   # conv_diag: time-integrated deep-active flag
         if 'onsh' in cr: out['onsh'] = cr['onsh'] + dt * d['on_sh']                                   # conv_diag: time-integrated shallow-active flag
