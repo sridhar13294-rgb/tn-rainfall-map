@@ -56,3 +56,5 @@ All met -> v2 recommended for a GPU test. Any failure -> held, 5-why here.
 
 The document's equations are used; the Fortran source was not consulted (GitHub access to other repositories is closed to this session),
 so where the text is ambiguous (22: load in 6.10 or not; 27: where u_pert acts) v2 states its choice in the code.
+
+- REGISTERED 23 Dec 03:42 T7b (T7 failed, section 3; its check design mixed the QCV term with the plume's own response). On inputs NOT used so far for this question (Michaung +48 h GLOBAL columns on 75 layers with simple surface fluxes, _tmp/synth.py): (i) QCV > 0 in 100 % of deep columns with saturation <= 0.94, exactly 0 above; (ii) where the updraught profile is unchanged (closure denominator equal to 1e-6), the mass flux is non-zero and below its limit, it rises in >= 95 %. T7 itself stays NOT met.
