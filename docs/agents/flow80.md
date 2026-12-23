@@ -67,3 +67,8 @@ Limits: ERA5 maps for 3 storms only (Mandous and Gaja only as ring values); stor
 
 By the way: data/cases/era5/imd_tn_2000_2025.npz already holds IMD rain over Tamil Nadu for 2000-2025; check it before relying on the new download.
 Files: scripts/regional/tests/t_ifs2_review.py, flow80.py, flow80_maps.py; options ifs_wdz, sh_cmt.
+
+### Corrections and additions, 23 Dec 16:02 IST
+- C-3 on the merged code (with the cloud-top fix): temperature change at most 6.9 K per interval (met); humidity still goes below zero in 0.15-0.2 % of columns (down to -0.16 g/kg) -> C-3 stays NOT met on that point, small. The caller must clip it, which makes a little water; watch the water budget of the first GPU run.
+- ifs_wdz: unset bit-identical. Set, the heating rises only 1 % (real, held back by the mass-flux limit) and 22 % (synthetic).
+- sh_cmt in the global model: an earlier size check (docs/rootcause.md, T85, 24 h, 0.22-0.29 of the tropics) shows shallow convection IS active there, unlike on the 9 km layers. At 2.8 m/s per day where active that is about 0.6-0.8 m/s per day on average, roughly a third to a half of the 925 hPa error growth (1.8 m/s in the first day). So test (C) is worth running in the global model; (A)/(B) address the rest.
