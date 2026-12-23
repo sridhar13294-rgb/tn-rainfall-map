@@ -79,6 +79,19 @@ Wrong if: bias better than -8 hPa (then starvation is not needed to explain v1, 
 3. CMB-A* on Nivar once more with the outputs on is NOT needed first: the v1 and v2 runs already give humidity and evaporation.
 The remaining tn-ifs-* (phys_ifs 1) jobs: run them only with R5_MOIST=1 R5_CORE3D=1; without them they cannot answer this.
 
+## 2b. New runs read 23 Dec 15:28 IST (information, own reading of the maps; registered verdicts are the main session's). The v2 prediction above is unchanged.
+| 48 h pressure bias hPa | base | v1 | sea rain over the domain 24-48 h, v1 / base |
+|---|---|---|---|
+| Nivar | -36 | 0 | 0.81 |
+| Mandous | -21 | -11 | 0.84 |
+| Fengal (72 h) | -17 (-32) | -8 (-22) | 0.79 |
+| Michaung | +1 | +5 | 0.75 |
+- v1 makes ALL four storms weaker, including Michaung, which was not too deep. That looks like a general brake, not a cure aimed at the fault.
+- Sea rain is 7-16 % lower in v1 in the first day and 16-25 % lower on the second. Less evaporation would do this, but the column's 85-90 % loss of sea flux cannot be the size in the runs: starvation, if real, is partial there.
+- v1 cuts the bursts but not everywhere (Mandous 166 mm at 6-12 h against 261; Fengal 179 against 117).
+- RP-1 Nivar (falling rain as tracer): 48 h 960 hPa against 958, largest cell at 12-18 h 232 mm against 320. The bursts are smaller, not gone (>= 100 mm), and the depth does not change: neither of RP-1's two readings is reached on this storm.
+  Instant fall-out of rain is therefore not shown to be the cause; my lead candidate (deep.md J3) is weaker, not refuted.
+
 ## 3. R5_CORE3D=1 (output only) - registered 23 Dec 09:48 IST: with the option on, every state and carry array after 1 h of a 40 x 36 box round Michaung is bit-identical (0) to the run without it; unset run identical to the code of branch cases;
 fields finite, column vapour from the box = the model's; heating at an active convection call not zero.
 **Result 23 Dec 15:28 IST: MET.** 28 state and carry arrays: branch cases vs new code unset 0; unset vs on 0; the standard maps identical. Fields finite; column mass closes (surface pressure minus layer sum = lid 3000 Pa); heating non-zero in all schemes that act.
