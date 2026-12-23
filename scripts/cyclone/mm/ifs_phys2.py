@@ -138,7 +138,7 @@ def implicit_transport(phi, mass, A, Mnet, Fx, S, use_imp, dt):
     return d / dt
 
 
-def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, u, v, use_pbl=True, q_adv=None, T_adv=None, a_qcv=0.8, ke_load=True, adv_in_state=True):
+def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, u, v, use_pbl=True, q_adv=None, T_adv=None, a_qcv=0.8, ke_load=True, adv_in_state=True, w_dz=False):
     """IFS convection v2, one call. u, v [L, X, Y]. q_adv, T_adv: advective (dynamics) tendencies; adv_in_state False = T, q do NOT yet contain the last
     dt of advection (held convection at 9 km: state at the start of the interval + boundary-layer forcing). dT_bl, dq_bl: non-convective tendencies (BL diffusion + radiation) for the closures.
     Returns dict(dT, dq, prc (convective precipitation production per layer, kg m-2 s-1, for the cloud scheme), P_sfc (convective
@@ -235,6 +235,8 @@ def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl
     # ---- closures
     zcb = tk(zc, kcb); ztop = jnp.max(jnp.where(incl, zc, 0.0), axis=0); Hc = jnp.maximum(ztop - zcb, 100.0)
     wbar = (jnp.sqrt(2.0 * jnp.maximum(Ku, 0.0)) * incl).sum(0) / jnp.maximum(incl.sum(0), 1)
+    if w_dz:                                       # [review 23 Dec, ifs_wdz 1] (6.26): updraught speed averaged over the cloud DEPTH, not over the number of layers (thin low layers bias it slow, tau 12-33 % too long)
+        dzl_ = mass / p * RD * Tv; wbar = (jnp.sqrt(2.0 * jnp.maximum(Ku, 0.0)) * incl * dzl_).sum(0) / jnp.maximum((incl * dzl_).sum(0), 1.0)
     tau_c = Hc / jnp.maximum(wbar, 0.5)
     ax = jnp.asarray(jnp.where(dx >= 8e3, 1.0 + 1.6 * dx / 125e3, 1.0 + jnp.log(8e3 / dx) ** 2), T.dtype)                  # (6.27)
     tau = jnp.clip(tau_c * ax, 720.0, 10800.0)
