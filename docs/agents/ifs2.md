@@ -59,14 +59,14 @@ so where the text is ambiguous (22: load in 6.10 or not; 27: where u_pert acts) 
 
 - REGISTERED 23 Dec 03:42 T7b (T7 failed, section 3; its check design mixed the QCV term with the plume's own response). On inputs NOT used so far for this question (Michaung +48 h GLOBAL columns on 75 layers with simple surface fluxes, _tmp/synth.py): (i) QCV > 0 in 100 % of deep columns with saturation <= 0.94, exactly 0 above; (ii) where the updraught profile is unchanged (closure denominator equal to 1e-6), the mass flux is non-zero and below its limit, it rises in >= 95 %. T7 itself stays NOT met.
 
-## 3. Test results so far
+## 3. Test results, first v2 code (before the cloud-top fix v2-i; final code: section 5)
 Block tests: 24 x 188 columns through the storm, real inputs of the 5th physics call (_tmp/grab_run.py), production single precision.
 - T1 bit-identity MET: CMB-A 36 fields and v1 + q_adv 41 fields, max |diff| 0. ifs_phys.py itself is untouched.
 - T4 fusion identity: v2 MET (p99.9 0.0003 W m-2). v1 (information) FAILS it: false cooling of the column, 31 W m-2 mean over deep columns, up to 242 W m-2. SA-V's "V2 met" (21 Dec) for v1 did not show this because it took the scheme's own fusion number as given: that pass was circular.
 - T5 momentum MET (ratio 5e-5 at most; friction heat 0-21 W m-2). In 77 % of active columns the momentum flux is cut by the CFL-1 limit because the held-convection step is 1260 s: friction by cumulus is then weaker than in the IFS (450 s step).
 - T7 NOT met: mass flux up in 81 % (limit 95 %). 5-why: (1) 177 of 936 columns did not rise; (2) 74 have zero mass flux in both runs and 10 sit at the mass-flux limit, so they cannot rise; (3) in the other 93 the moister air changes the plume itself (higher RH, less mixing, the closure denominator up 17 %), so less base flux is needed; (4) the QCV term itself is positive in 100 % and exactly 0 above 0.94 saturation; (5) root: my limit asked for the net response, not for the term. T7b (registered before its run, other inputs): MET, 100 % and 99.0 % (n 203).
 
-## 4. Size of each deviation (v1 form put back into v2, one at a time; same block; block means)
+## 4. Size of each deviation, before v2-i (v1 form put back into v2, one at a time; same block; block means)
 | v1 form put back | deep columns | base mass flux | rain mm/day | remark |
 |---|---|---|---|---|
 | none (= v2, no advection) | 3295 | 0.125 | 95 | v1 as a whole: 3754 columns, 0.046, 23 mm/day |
@@ -88,3 +88,42 @@ rate is weaker than 3 K/km (6.3.1, "tropospheric stability"). Fix v2-i: deep upd
 my reading of "tropospheric", so that low-level inversions do not cut the cloud).
 REGISTERED T8, before the fixed code is run: no deep column with convective cooling stronger than -200 K/day above 300 hPa (block inputs); T1-T6 are repeated on the fixed code, same limits.
 Information: strongest heating/cooling v1 vs v2.
+
+## 5. FINAL CODE (v2 with a-i): results
+| Test | Result |
+|---|---|
+| T1 bit-identity (unset; v1 + q_adv) | MET, 0 difference (done before v2-i, which touches ifs_phys2.py only) |
+| T2 budgets, full grid, 6 calls | MET: water 2.4e-7 / 7.0e-6; energy 0.044 / 0.109 W m-2; KE -0.036 W m-2 |
+| T3 sanity | MET: finite, max rain 13.1 mm/h, core columns heated above 300 hPa 100 % (CMB-A 100 %) |
+| T4 fusion identity | MET: p99.9 0.0003 W m-2 (v1: 31 mean, up to 242) |
+| T5 momentum | MET: 8.5e-5; friction heat >= 0 |
+| T6 bookkeeping with the cloud's net condensation | MET: 3.8e-12 kg/kg/s, 6.1e-8 K/s |
+| T7 net response >= 95 % | NOT met: 81 % first code, 54 % final code (38 % of the columns sit at the mass-flux limit; 83 % among the others) |
+| T7b the QCV term itself | MET: 100 % / 99.4 % (n 168) |
+| T8 no cooling < -200 K/day aloft | NOT met: 4 of 3020 columns (v1: 774 of 2324). All 4 are on one edge row where the lapse rate is -3.0 to -3.1 K/km, exactly at the document's limit |
+Two registered limits are not met, so v2 is HELD by its own rule; the GPU test needs the main session's decision. Both causes are explained above and neither is a budget error.
+The carry keeps its structure and types (needed by the GPU loop); r5_run itself has not been run with v2.
+
+Same +48 h state, one convection call, full grid:
+| | CMB-A | IFS v1 | v2 |
+|---|---|---|---|
+| deep columns (of 38,728) | 7,851 | 6,216 | 13,792 |
+| convective heating, column mean W m-2 | 193 | 170 | 1,171 |
+| mean rain mm/day (that call) | 8.9 | 8.3 | 42 |
+| heating peak at 250-650 hPa, share of deep columns | 57 % | 6 % | 25 % |
+**Warning: v2 heats 6 times more than CMB-A here.** The state was made by another convection scheme and is far from v2's balance, and nothing adjusts in
+this test, so the size in a real run is unknown; it can also deepen storms further. The heating maximum sits at the cloud top (about 150 hPa, median
+212 K/day) in most columns, in v1 as well; SA-V's V4 asks for >= 80 % at 250-650 hPa, which none of the three schemes meets in this state.
+With v2-i put in, the double load in PCAPE matters less (rain 106 vs 130 mm/day in the block): part of its earlier size was the overshoot.
+
+## 6. Consequence for tn-ifs-* (v1) results
+v1 has a false column cooling, a starved closure, overshooting tops and too few downdraughts. Its storm scores judge that code, not the IFS scheme.
+
+## 7. Not shown
+Any forecast effect. T7/T8 aside: mid-level convection, detrained condensate to the cloud scheme, rain load, organised downdraught entrainment, half-level (6.63) values are still missing.
+
+## 8. Recommended GPU tests (jobs ready in docs/agents/ifs2_jobs.json; account to be set)
+1. tn-ifs2-nivar and tn-ifs2-fengal first (the two worst over-deepeners; about 1-1.4 h each): stop if a run is not finite or 48/72 h MSLP bias is deeper than CMB-A*'s.
+2. The other three storms, then the CMB-1 rules (1)-(4) against CMB-A*.
+3. Later, separate: detrained condensate into the prognostic cloud (cld_det + an ice sink).
+Change against the tn-ifs-* command: config cand2_d10_sshr_cmb1_ifs2.json and output ifs2_<storm>.json, nothing else. Memory: +3 arrays of 75 x 206 x 188 (about 35 MB).
