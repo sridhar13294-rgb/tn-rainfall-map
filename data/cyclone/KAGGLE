@@ -1,6 +1,6 @@
-tn-vi2b-fengal
-libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz
-R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 144 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_VI=2 R5_VI_LBC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 144 /kaggle/working/vi2b_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
+tn-gana-nivar
+libm_cycL2_fields.npz,sst_hr_storms84.npz,hric_fields.npz
+R3D_X64=0 R5_GANA=/kaggle/working/hric_fields.npz timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 48 /kaggle/working/gana_nivar_lb.npz > /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
 NvidiaTeslaT4
-5
-#VI2B fengal (registered 23 Dec): boundary carries the moved storm 2026-12-23T11:45Z
+4
+#INF80-1 Nivar global-only 48 h, ana_hr (registered 23 Dec) 2026-12-23T12:07Z
