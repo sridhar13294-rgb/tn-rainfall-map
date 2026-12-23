@@ -138,7 +138,7 @@ def implicit_transport(phi, mass, A, Mnet, Fx, S, use_imp, dt):
     return d / dt
 
 
-def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, u, v, use_pbl=True, q_adv=None, T_adv=None, a_qcv=0.8, ke_load=True, adv_in_state=True, w_dz=False):
+def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, u, v, use_pbl=True, q_adv=None, T_adv=None, a_qcv=0.8, ke_load=True, adv_in_state=True, w_dz=False, wst620=False):
     """IFS convection v2, one call. u, v [L, X, Y]. q_adv, T_adv: advective (dynamics) tendencies; adv_in_state False = T, q do NOT yet contain the last
     dt of advection (held convection at 9 km: state at the start of the interval + boundary-layer forcing). dT_bl, dq_bl: non-convective tendencies (BL diffusion + radiation) for the closures.
     Returns dict(dT, dq, prc (convective precipitation production per layer, kg m-2 s-1, for the cloud scheme), P_sfc (convective
@@ -151,6 +151,7 @@ def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl
     # ---- shallow test parcel from the lowest layer (6.18-6.20)
     bflux = G / Tv[-1] * (H / (rho * CP) + 0.61 * T[-1] * E / rho)
     wst = jnp.maximum(jnp.cbrt(1.2 * jnp.maximum(ust, 0.1) ** 3 + 1.5 * 0.4 * zc[-1] * jnp.maximum(bflux, 0.0)), 0.1)
+    if wst620: wst = jnp.maximum(1.2 * jnp.cbrt(jnp.maximum(ust, 0.1) ** 3 + 1.5 * 0.4 * zc[-1] * jnp.maximum(bflux, 0.0)), 0.1)   # ifs_wst (23 Dec): (6.20) has 1.2 OUTSIDE the root
     dTx = jnp.clip(1.5 * H / (rho * CP * wst), 0.2, 1.0); dqx = jnp.clip(1.5 * E / (rho * wst), 1e-4, 5e-4)
     h_s0 = h[-1] + CP * dTx + LV * dqx; qt_s0 = q[-1] + dqx
     a_s, hu_s, qtu_s, Tu_s, lu_s, b_s, K_s, _, _, _, _, sat_s = plume(env, kL, h_s0, qt_s0, 0.5 * wst ** 2, 0, qs[-1], land, ke_load=ke_load)
