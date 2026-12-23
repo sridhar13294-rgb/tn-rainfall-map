@@ -17,6 +17,7 @@ def districts(lon, lat, F):
 def acc(Z, h, method='interp'):
     hs = sorted(int(k[5:]) for k in Z.files if k.startswith('rain_')); g = lambda k: Z[f'rain_{k:03d}'].astype(float) if k > 0 else np.zeros(Z['lat'].shape)
     if h > hs[-1] or h < 0: raise ValueError(f'hour {h} outside the run')
+    if method == 'interp' and f'rainx_{int(h):03d}' in Z.files and h == int(h): return Z[f'rainx_{int(h):03d}'].astype(float)      # exact 03 UTC map (R5_RAIN03=1)
     if method == 'nearest': k = min(max(int(round(h / 6)) * 6, 0), hs[-1]); return g(k)
     a = int(h // 6) * 6; w = (h - a) / 6.0; return g(a) if w == 0 else (1 - w) * g(a) + w * g(a + 6)
 
