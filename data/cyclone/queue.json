@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-f80-blv2sh",
-  "inputs": "libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz",
-  "account": "4",
-  "note": "FLOW80 (D) bl_vh 2 + sh_cmt 1 (registered 23 Dec)",
-  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_blv2sh.json Nivar 48 /kaggle/working/f80_blv2sh_nivar_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_blv2sh.json Michaung 48 /kaggle/working/f80_blv2sh_michaung_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_blv2sh.json Fengal 48 /kaggle/working/f80_blv2sh_fengal_lb.npz >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log"
- },
- {
   "slug": "tn-ifsbl2-nivar",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
   "account": "4",
