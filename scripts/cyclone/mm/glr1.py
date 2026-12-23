@@ -4,6 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + 
 import mm2, ourens as O, landinit, r5_link as L, vi1, vi2, datetime as D
 ROOT = HERE + '/../../..'; C = json.load(open(ROOT + '/data/cyclone/kaggle_cfg/lib84_cand2_sshr.json')); S = dict(C['variants'][0]['set'])
 Z = np.load(sys.argv[1]); V3, V2, TT = ([str(x) for x in Z[k]] for k in ('v3', 'v2', 'times')); F3, F2 = Z['f3'], Z['f2']; os.makedirs(sys.argv[2], exist_ok=True)
+if os.environ.get("R5_GANA"): S["ana_hr"] = os.environ["R5_GANA"]
 M = mm2.Model('T170', 32, 20.0, S)
 for nm, t0 in (('Nivar', '2020-11-22T06'), ('Michaung', '2023-12-01T00'), ('Mandous', '2022-12-06T00'), ('Fengal', '2024-11-26T00'), ('Gaja', '2018-11-10T12')):
     k = TT.index(t0); g = D.datetime.strptime(t0, '%Y-%m-%dT%H'); s = [s for s in O.LIBL if s['name'] == nm][0]; p = next((p[1], p[2], p[3]) for p in O.path_of(s) if p[0] >= g)

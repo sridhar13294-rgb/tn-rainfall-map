@@ -74,3 +74,27 @@ Sources: [1] WRF user guide, lateral boundaries https://www2.mmm.ucar.edu/wrf/us
 Max wind mismatch start minus boundary in cells 0-4, now → (A): Fengal 4.49 → 2.13, Gaja 7.79 → 4.01, Nivar 2.71 → 0.12, but Mandous 0.81 → 3.00 and Michaung 1.49 → 2.88 m/s (worse). [reg: LBC-1 | inputs: _tmp/lbc.log | fail-5why: below]
 - 5-why: (1) the boundary storm was moved by another offset than the start (Gaja 1.0 instead of 1.6 deg); (2) LbcMove searched the global centre from the shifted target, vi2 from the best-track point; (3) the ring-wind maximum is flat in broad depressions, so two search origins end up to 0.7 deg apart; (4) root: centre computed twice. Fix: the first centre uses the identical search as the start.
 - Side finding: the ring-wind centre itself is uncertain by ~30-70 km for these storms.
+
+### Results logged 23 Dec 15:28 IST
+**RLX-1: width 9 meets its limits, width 14 does not.** [reg: RLX-1 | inputs: _tmp/rlx_reg.log | fail-5why: below]
+| Relaxation cells | T1 wind RMS error (m/s) | T1 theta RMS (K) | T2 RMS w just inside the zone (m/s) |
+|---|---|---|---|
+| 4 (now) | 0.0444 | 0.01624 | 0.00176 |
+| 9 | 0.0465 (x 1.047, limit 1.05) | 0.01663 (x 1.024) | 0.00105 (x 0.60, limit 0.7) |
+| 14 | 0.0484 (x 1.09) | 0.01731 (x 1.07) | 0.00060 (x 0.34) |
+14 fails T1: with a coarse but otherwise right driver, a wider zone imposes more of the smoothed field. Dry, flat test; the T1 cost at 9 is just inside the limit. Agent km3 made the same option independently (R5_NRELAX); its code is the one kept.
+
+**GLR-1: NOT met → reloc_vo 3 stays HELD (default off).** [reg: GLR-1 | inputs: _tmp/glr.log, libm_cycL3 | fail-5why: below]
+| Distance to best track (km), T170 hour 0 | Nivar | Michaung | Mandous | Fengal | Gaja | mean |
+|---|---|---|---|---|---|---|
+| wind centre, now | 102 | 40 | 25 | 78 | 179 | 85 |
+| wind centre, reloc_vo 2 | 16 | 130 | 25 | 25 | 60 | 51 |
+| wind centre, reloc_vo 3 | 16 | 71 | 57 | 31 | 43 | **44** (limit 45 → met) |
+| pressure low, all three modes | 64 | 106 | 74 | 21 | 146 | 82 |
+Every storm <= 78 km for the wind centre and ring wind 94-101 % of now (met); pressure low > 78 km for Michaung and Gaja (NOT met). Unset and mode 2 bit-identical to the old code (0.0, T42 start).
+5-why: (1) the low is not on the point although its anomaly was moved there; (2) its position does not depend on the mode at all; (3) in Michaung and Gaja it is 1.0 and 0.6 hPa deep in a sloping trough, so the lowest point is set by the slope, not by the storm; (4) root: my check used a quantity that cannot locate these storms. The wind part of the check, the reason for the option, is met. I do not re-word the limit; whether the pressure clause applies to lows under ~1.5 hPa is the main session's / Sridhar's call.
+
+**LBC-1, corrected version: NOT met → R5_VI_LBC HELD; correction registered below.** Max wind mismatch start minus boundary in cells 0-4 (RMS), now → (A): Fengal 4.49 (0.58) → 1.98 (0.04), -56 %; Gaja 7.79 (1.24) → 3.79 (0.21), -51 %; Nivar 2.71 → 0.00; Mandous 0.81 → 0.00; Michaung 1.49 → 0.00 m/s. MSLP Fengal 1.11 → 0.04, Gaja 1.29 → 0.19 hPa. Limit 60 % missed on Fengal and Gaja. LBC-2 met: hourly change ratio 0.99 / 1.00, finite. [reg: LBC-1, LBC-2 | inputs: _tmp/lbc.log | fail-5why: below]
+5-why: (1) what is left is only on the two storms within 200 km of the edge; (2) it is the inner-core sharpening, which VI-2 adds in the start only; (3) the boundary cannot carry a 50 km core; (4) root: the start must equal the boundary inside the zone, so the sharpening has to fade out before it.
+- REGISTERED LBC-1b (before the run): with R5_VI_LBC=1 the sharpening is scaled from 1 at 135 km to 0 at 54 km from the edge. Same limits as LBC-1, plus: VI-2's own check stays met for Fengal and Gaja (max wind within 25 % of best track inside 200 km, pressure low <= 18 km). Unset: bit-identical VI-2 start.
+- REGISTERED GLR-2 (before the run): reloc_vo 3 + ana_hr, same table and limits as GLR-1; and start-boundary mismatch of VI-2 made from that global start.
