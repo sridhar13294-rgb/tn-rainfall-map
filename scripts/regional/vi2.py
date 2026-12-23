@@ -30,9 +30,9 @@ def centre(C, lat0, lon0, rmax=300.0):
     return best
 
 
-def relocate(C, lat0, lon0, off=(0.0, 0.0)):
+def relocate(C, lat0, lon0, off=(0.0, 0.0), cen=None):
     """-> new columns dict with the storm moved to (lat0, lon0) + off (deg), info. off = second pass that puts the pressure low on the point"""
-    C = dict(C); vt, la, lo = centre(C, lat0, lon0)
+    C = dict(C); vt, la, lo = centre(C, lat0, lon0) if cen is None else (float('nan'),) + tuple(cen)
     LA, LO = np.meshgrid(C['lat'], C['lon']); d = vi1.dist_km(LA, LO, la, lo)
     t = np.clip((R2 - d) / (R2 - R1), 0.0, 1.0)
     dx, dy = C['lon'][1] - C['lon'][0], C['lat'][1] - C['lat'][0]; sx, sy = (lon0 + off[1] - lo) / dx, (lat0 + off[0] - la) / dy
@@ -67,11 +67,19 @@ def core(LAT, LON, H, pc, lat0, lon0, vmax_ms, rmw_km, B=1.5):
         dV[k] = np.maximum(w * vi1.holland(rr, vm, rmw_km, B) - np.maximum(old, 0.0), 0.0) * tap
         o = np.maximum(old, 0.0); g = ((o + dV[k]) ** 2 - o ** 2) / r_m + f0 * dV[k]
         seg = 0.5 * (g[1:] + g[:-1]) * np.diff(rr) * 1e3; dphi[k] = -np.r_[np.cumsum(seg[::-1])[::-1], 0.0]
-    return dict(d=d, rr=rr, dV=dV, dphi=dphi, pk=pk, lat0=lat0, lon0=lon0, ue=ue, vm=vm)
+    return dict(d=d, rr=rr, dV=dV, dphi=dphi, pk=pk, lat0=lat0, lon0=lon0, ue=ue, vm=vm, LAT=LAT, LON=LON)
+
+
+def edge_w(cx, la, lo, e0=54.0, e1=135.0):
+    """1 inside, 0 within e0 km of the area's edge (the relaxation zone, 5 cells + 1): there the start must equal the boundary data"""
+    if cx.get('box') is None: return 1.0
+    x0, x1, y0, y1 = cx['box']; c = np.cos(np.radians(la))
+    e = np.minimum(np.minimum(lo - x0, x1 - lo) * c, np.minimum(la - y0, y1 - la)) * 111.2
+    return np.clip((e - e0) / (e1 - e0), 0.0, 1.0)
 
 
 def core_mass(cx, T, q, ps, pc):
-    d = cx['d']; phi = np.stack([np.interp(d, cx['rr'], p, right=0.0) for p in cx['dphi']])
+    d = cx['d']; phi = np.stack([np.interp(d, cx['rr'], p, right=0.0) for p in cx['dphi']]) * edge_w(cx, cx['LAT'], cx['LON'])
     dT = -np.gradient(phi, axis=0) / np.gradient(np.log(np.maximum(pc, 1.0)), axis=0) / RD
     return T + dT, ps * np.exp(phi[-1] / (RD * T[-1] * (1 + 0.608 * q[-1])))
 
@@ -82,6 +90,7 @@ def core_wind(cx, val, la, lo, pf, comp):
     lk = np.log(cx['pk']); prof = np.stack([np.interp(d[I], cx['rr'], p) for p in cx['dV']])
     xk = (lo.ravel()[I] - cx['lon0']) * math.cos(math.radians(cx['lat0'])); yk = la.ravel()[I] - cx['lat0']; r = np.maximum(np.hypot(xk, yk), 1e-6)
     un = -yk / r if comp == 'u' else xk / r
+    if cx.get('box') is not None: un = un * edge_w(cx, la.ravel()[I], lo.ravel()[I])
     for m, i in enumerate(I): out[:, i] += un[m] * np.interp(np.log(pf[:, i]), lk, prof[:, m])
     return out
 
@@ -92,3 +101,31 @@ def low_offset(H, LAT, LON, lat0, lon0, R=150.0):
     p = (H['ps'] * np.exp(G * H['zs'] / (RD * H['T'][-1])))[m]; w = np.maximum(np.percentile(p, 5) - p, 0.0) + 1e-9 * (p == p.min())
     o = np.array([lat0 - (LAT[m] * w).sum() / w.sum(), lon0 - (LON[m] * w).sum() / w.sum()]); k = np.hypot(*o) * 111.2
     return tuple(o * min(1.0, 40.0 / max(k, 1e-6)))
+
+
+class LbcMove:
+    """R5_VI_LBC (22-23 Dec, docs/agents/bc.md part 2): the boundary columns carry the same storm move as the VI-2 start.
+    path = the global run's own storm centre, hourly (ring-wind centre followed from the start), linear between; the storm is
+    moved by the start's offset (target - global centre at t = 0), constant to t1 h and faded to zero at t2 h. Applied only
+    while the storm part can touch the relaxation zone; otherwise the columns pass through untouched."""
+    def __init__(self, cols, dt_s, nsave, lat0, lon0, off, box, t1=48.0, t2=96.0, reach=100.0):
+        self.dt, self.t1, self.t2, self.box, self.reach = dt_s, t1, t2, box, reach
+        step = max(1, int(round(3600.0 / dt_s))); self.h, self.p = [], []; la, lo = lat0, lon0; R = 300.0   # first centre: the same search as relocate()
+        for n in range(0, nsave, step):
+            t = n * dt_s / 3600.0
+            if t > t2: break
+            C = cols(n)
+            if not (C['lat'][0] + 3 < la < C['lat'][-1] - 3 and C['lon'][0] + 3 < lo < C['lon'][-1] - 3): break   # storm leaves the saved box
+            _, la, lo = centre(C, la, lo, R); R = 80.0; self.h.append(t); self.p.append((la, lo))
+        P = np.array(self.p); self.d = (lat0 + off[0] - P[0, 0], lon0 + off[1] - P[0, 1])
+        if len(P) >= 5: P[2:-2] = np.mean([P[i:len(P) - 4 + i] for i in range(5)], 0)      # 5 h mean: centre search is on 0.1 deg steps
+        self.p = P
+
+    def __call__(self, C, n):
+        t = n * self.dt / 3600.0; w = float(np.clip((self.t2 - t) / (self.t2 - self.t1), 0.0, 1.0))
+        if w <= 0 or t > self.h[-1]: return C
+        la, lo = (float(np.interp(t, self.h, self.p[:, i])) for i in (0, 1)); a, o = la + w * self.d[0], lo + w * self.d[1]
+        x0, x1, y0, y1 = self.box; c = 111.2 * math.cos(math.radians(la))
+        e = min(min(la, a) - y0, y1 - max(la, a)) * 111.2, min(min(lo, o) - x0, x1 - max(lo, o)) * c
+        if min(e) > R2 + self.reach: return C
+        return relocate(C, a, o, cen=(la, lo))[0]

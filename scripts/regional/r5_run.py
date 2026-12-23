@@ -21,11 +21,11 @@ gr, mp, LON, LAT, info = L.domain(ORO, **DOM); L.covers(LB['lat'], LB['lon'], LA
 dx = float(gr['dx']); dt = float(os.environ.get('R5_DT', 4.0 * dx / 1000.0)); ns = int(os.environ.get('R5_NS', 4))   # dt 36 s at 9 km, 12 s at 3 km
 nphys = int(os.environ.get('R5_NPHYS', 7));   # TRG-2 (16 Dec): R5_NPHYS=33 -> physics every 1188 s (the global step)
 dtp = dt * nphys; sdt = float(LB['dt']) * USE      # boundary save interval used (s)
-cache = {}
+cache = {}; LMV = None                                                   # LMV: boundary storm move (R5_VI_LBC), set after the start is made
 def breg(n):
     """9 km state of global save n (every USE-th save), cached; drops saves no longer needed."""
     if n not in cache:
-        st, _ = L.to_regional(L.lbc_columns(LB, n * USE), gr, LAT, LON, latv=mp['latv'])
+        st, _ = L.to_regional(LMV(L.lbc_columns(LB, n * USE), n) if LMV else L.lbc_columns(LB, n * USE), gr, LAT, LON, latv=mp['latv'])
         cache[n] = {k: jnp.asarray(st[k]) for k in L.PROG}
         for k in [k for k in cache if k < n - 1]: del cache[k]
     return cache[n]
@@ -45,11 +45,17 @@ if os.environ.get('R5_VI') in ('1', '2'):                                   # VI
     else: _p = [q for q in _ib[str(LB['storm']).upper()]['pts'] if q[0] == str(LB['t0'])][0]
     VX = dict(lat0=_p[1], lon0=_p[2], vmax_ms=_p[3] * 0.5144, rmw_km=float(os.environ.get('R5_VI_RMW', 50.0))); res['vi1'] = VX
     if os.environ['R5_VI'] == '2': VX = dict(VX, kind=2); res['vi1'] = VX   # VI-2 (22 Dec): keep and move the analysed storm
+    if os.environ['R5_VI'] == '2' and os.environ.get('R5_VI_LBC') == '1': VX['edge'] = 1   # core sharpening fades out toward the relaxation zone
 C0 = L.lbc_columns(LB, 0)
 if os.environ.get('R5_HRIC'):                                    # HR-IC (21 Dec): start state from ERA5 0.25 deg / 37 levels (path in R5_HRIC); boundaries stay global
     C0 = L.hric_columns(os.environ['R5_HRIC'], str(LB['t0'])); res['hric'] = os.environ['R5_HRIC']
 s, aux = L.to_regional(C0, gr, LAT, LON, latv=mp['latv'], vortex=VX)
 if 'vi2' in aux: res['vi2'] = aux['vi2']
+if os.environ.get('R5_VI_LBC') == '1':                               # 23 Dec: the boundary carries the same storm move as the VI-2 start
+    import vi2
+    _o = aux['vi2']['off_deg']; LMV = vi2.LbcMove(lambda n: L.lbc_columns(LB, n * USE), sdt, NMAX + 1, VX['lat0'], VX['lon0'], _o,
+                                                  (float(LON.min()), float(LON.max()), float(LAT.min()), float(LAT.max())))
+    res['vi_lbc'] = dict(d=[float(x) for x in LMV.d], path=np.round(LMV.p[::6], 2).tolist())
 d0 = r3d.diag(s, gr); T_low = np.asarray(d0['th'][..., 0] * (d0['p'][..., 0] / r3d.P0) ** r3d.KAP)
 G = dict(lat=LB['lat'], lon=LB['lon'], land=LB['land'], tl=LB['tl'][0], sst=LB['sst'][0], w=LB.get('w0'), ts=LB.get('ts0'))
 LI = L.land_from_global(G, gr, LAT, LON, T_low, float(LB['bucket']))
