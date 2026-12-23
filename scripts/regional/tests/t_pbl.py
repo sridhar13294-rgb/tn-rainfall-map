@@ -31,7 +31,7 @@ def run(case, opt, n=75, hours=6):
             du = t['u'] + f * v; dv = t['v'] - f * (u - ug)
             T2 = T + dtp * (t['T'] - d['rad_app'] + LV / CP * cn + pi * (-w * dz(T / pi) + Qr)); q2 = jnp.maximum(q + dtp * (t['q'] - cn - w * dz(q) + dqa), 0)
             Fu = -jnp.cumsum(d['u_bl'] * m, 0); Fc = -jnp.cumsum((t['u'] - d['u_bl']) * m, 0)                                 # downward... stress through each layer's bottom, kg m-1 s-2
-            Fq = jnp.cumsum(d['q_bl'] * m, 0); Mb = M._sh2_diag['Mb'] if getattr(M, '_sh2_diag', None) is not None and not M.S.get('phys_ifs', 0) else 0 * ps2
+            Fq = jnp.cumsum(d['q_bl'] * m, 0); Mb = M._sh2_diag['Mb'] if getattr(M, '_sh2_diag', None) is not None and not M.S.get('phys_ifs', 0) else (M._cmt_M.max(0) if M.S.get('phys_ifs', 0) else 0 * ps2)
             o = dict(hbl=d['hbl'], sh=d['on_sh'], dp=d['on_dp'], Mb=Mb, Fub=Fu, Fuc=Fc, Km=d['km_bl'], qsh=d['q_shal'], T=T2, q=q2, u=u, rain=d['rain'], zl=d['zlcl'])
             return (T2, q2, u + dtp * du, v + dtp * dv, cr2), o
         return jax.lax.scan(st, (T0, q0, u0, u0 * 0, cr), None, length=int(hours * 3600 / dtp))[1]
