@@ -61,6 +61,8 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None, q_start=None)
     if S.get('cld_prog', 0):
         cr.update(cfa=z3, cql=z3, cTp=z3, cinit=z2)
         if S['cld_prog'] >= 2: cr['cnet'] = z3
+        if S.get('rain_prog', 0):                                  # 22 Dec: prognostic rain/snow (rainfall.py)
+            assert S['cld_prog'] >= 2; cr.update(qrp=z3, qsp=z3)
     if S.get('skin_ifs', 0): cr['ts'] = jnp.stack([jnp.asarray(T_low, jnp.float32)] * 4)
     if land_init is not None:                                      # R5 5.6 (16 Dec): land start from the global model's carry
         for k in ('tl', 'w'):
@@ -180,6 +182,10 @@ def physics(M, s, cr, gr, full_diag=False):
     if cadv:
         Mm_ = c['d']['M']
         cr = dict(cr, cql=top_first(jnp.maximum(s['Qc'] / Mm_, 0.0) / (1.0 + c['qv'])), cfa=top_first(jnp.clip(s['Qa'] / Mm_, 0.0, 1.0)))
+    radv = 'Qr' in s and 'qrp' in cr                               # rain_prog (22 Dec): rain and snow carried by the dynamics
+    if radv:
+        Mr_ = c['d']['M']
+        cr = dict(cr, **{k: top_first(jnp.maximum(s[K] / Mr_, 0.0) / (1.0 + c['qv'])) for K, k in (('Qr', 'qrp'), ('Qs', 'qsp'))})
     tnd, cr2, dd = run_columns(M, T, q, u, v, c['ps'], pp, cr, getattr(M, 'nblock', 1), DD_KEEP if full_diag else DD_MIN)
     dT, dq = tnd['T'], tnd['q']
     if 'cnet' in dd:                                               # the global model's cloud_apply split step, applied as a held tendency
@@ -195,6 +201,8 @@ def physics(M, s, cr, gr, full_diag=False):
     if cadv:                                                       # the physics' new cloud goes back into the dynamics state
         fq = jnp.maximum(cr2['cql'], 0.0); fa = jnp.where(fq < 1e-8, 0.0, jnp.clip(cr2['cfa'], 0.0, 1.0))
         dd = dict(dd, set_Qc=Mm * ground_first(fq) * (1.0 + c['qv']), set_Qa=Mm * ground_first(fa))
+    if radv:
+        dd = dict(dd, **{'set_' + K: Mm * ground_first(cr2[k]) * (1.0 + c['qv']) for K, k in (('Qr', 'qrp'), ('Qs', 'qsp'))})
     return phys, cr2, dd
 
 
@@ -247,6 +255,8 @@ def make_runner(gr, dt, ns, nphys, M):
         phys, cr, dd = physics(M, s, cr, g)
         if 'set_Qc' in dd:
             s = dict(s, Qc=dd['set_Qc'], Qa=dd['set_Qa'])
+        if 'set_Qr' in dd:
+            s = dict(s, Qr=dd['set_Qr'], Qs=dd['set_Qs'])
         return (dict(s, phys=phys), cr)
     # donate the (state, carry) argument: the outputs reuse its buffers (R4b attempt 4; callers rebind s, cr)
     _many = jax.jit(lambda sc, Gd, k: jax.lax.fori_loop(0, k, lambda _, x: interval(x, Gd), sc), static_argnums=2, donate_argnums=0)
