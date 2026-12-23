@@ -80,3 +80,11 @@ Block tests: 24 x 188 columns through the storm, real inputs of the 5th physics 
 Still missing: rain load in the updraught about 0.1 g/kg (p90 0.2; buoyancy equivalent 0.03-0.06 K, small); half-level humidity (6.63) about 450 J/kg in
 the Lv q flux, none in moist static energy; mid-level convection: at most 27 % of the block's columns (needs ascent, not checked);
 detrained condensate to the cloud scheme: not sized.
+
+### Finding 23 Dec 10:07 after the full-grid run (T2, T3, T6 met there): cloud tops overshoot into the stratosphere
+Storm column: updraught reaches 83 hPa and dumps all its remaining mass flux in that one layer: -669 K/day (cooling -10 K in one 1260-s step), +300 K/day at 140 hPa.
+v1 has the same top. Cause: review item 10, which I had wrongly rated harmless: the document also ends the updraught where the environment's lapse
+rate is weaker than 3 K/km (6.3.1, "tropospheric stability"). Fix v2-i: deep updraught stops above 300 hPa where dT/dz > -3e-3 K/m (the 300 hPa bound is
+my reading of "tropospheric", so that low-level inversions do not cut the cloud).
+REGISTERED T8, before the fixed code is run: no deep column with convective cooling stronger than -200 K/day above 300 hPa (block inputs); T1-T6 are repeated on the fixed code, same limits.
+Information: strongest heating/cooling v1 vs v2.
