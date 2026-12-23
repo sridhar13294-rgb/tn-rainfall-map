@@ -1,6 +1,6 @@
-tn-rainp-nivar
-libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz
-R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_RAINP=1 R5_MOIST=1 R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 120 /kaggle/working/rainp_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
+tn-ifs-gaja
+libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz
+R5_T0=2018-11-10T12 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 156 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs.json 156 /kaggle/working/ifs_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
 NvidiaTeslaT4
-5
-#RP-1 nivar: rain/snow tracers (registered 23 Dec) 2026-12-23T04:13Z
+4
+#ifs gaja 156 h start 2018-11-10T12 (registered 20 Dec 23:5x IST) SA-IFS (registered 21 Dec 01:39, screening met) [moved to account 5 spare hours, 22 Dec 17:5x] 2026-12-23T05:17Z

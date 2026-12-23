@@ -119,6 +119,8 @@ if DIAG:
     c = r4phys.columns(s, gr); Tm = np.asarray(c['T'][..., 0])
     rain_maps.update(diag_maps(s, cr, 0), mslp_000=(np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2))) / 100).astype(np.float32))
 NW = N.Writer(os.environ['R5_NEST_OUT'], gr, mp, LB, hours) if os.environ.get('R5_NEST_OUT') else None   # 9 km columns for the 3 km run
+RAIN03 = os.environ.get('R5_RAIN03') == '1'                         # ops2 (23 Dec): accumulated rain at exactly 03 UTC (IMD rain day), names rainx_HHH; output only, off by default
+_n03 = (3 - int(str(LB['t0'])[11:13])) % 24 * 3600.0; _n03 = _n03 or 86400.0      # first 03 UTC after the start (s)
 for i in range(nint):
     t = i * dtp; nw = NW is not None and NW.want(t, t + dtp)
     if nw: ca = NW.cols(s)
@@ -127,9 +129,12 @@ for i in range(nint):
         ref = breg(int(round(t / sdt)))
         rel = max(float(jnp.max(jnp.abs(s['B0'][k] - ref[k])) / (jnp.max(jnp.abs(ref[k])) + 1e-30)) for k in L.PROG)
         wiring.append(dict(t_h=t / 3600, rel=rel))
+    _r0 = np.asarray(cr['rain'], np.float64).copy() if RAIN03 and t < _n03 <= t + dtp + 1e-6 else None      # before the step: many() gives its input buffers away
     s, cr = many((s, cr), 1)
     te = (i + 1) * dtp
     if nw: NW.put(t, te, ca, NW.cols(s), cr); del ca
+    if _r0 is not None:                                              # linear between the two physics-step ends around 03 UTC (252 s apart)
+        rain_maps[f'rainx_{int(round(_n03 / 3600)):03d}'] = (_r0 + (_n03 - t) / dtp * (np.asarray(cr['rain'], np.float64) - _r0)).astype(np.float32); _n03 += 86400.0
     if te >= next_map - 1e-6:                                        # maps at the first interval end at/after each 6 h (< 252 s late)
         c = r4phys.columns(s, gr); u1m = np.asarray(c['u'][..., 0]); v1m = np.asarray(c['v'][..., 0]); Tm = np.asarray(c['T'][..., 0])
         pm = np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2)))

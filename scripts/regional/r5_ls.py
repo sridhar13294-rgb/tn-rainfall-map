@@ -26,6 +26,7 @@ if STAGE == 'global':
     if os.environ.get('R5_T0'): import datetime as _dt; g = _dt.datetime.strptime(os.environ['R5_T0'], '%Y-%m-%dT%H')   # 20 Dec: later start inside the 9 km box
     key = g.strftime('%Y-%m-%dT%H'); k = TT.index(key)
     P0 = [] if NOSTORM else O.path_of(s_); st0 = next(((p[1], p[2], p[3]) for p in P0 if p[0] >= g), None)
+    if os.environ.get('R5_STORM') and not NOSTORM: st0 = tuple(float(q) for q in os.environ['R5_STORM'].split(','))   # ops2 (23 Dec): 'lat,lon,vmax_kt' as a live advisory gives it, instead of the best track
     f3 = {v: Z['f3'][k, V3.index(v)] for v in V3}; F2k = Z['f2'][k]
     M = mm2.Model(var.get('grid', C_.get('grid', 'T170')), var.get('layers', 32), C_.get('dt_min', 20.0), var.get('set'))
     pk = C_.get('sst_hr_pack')
