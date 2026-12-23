@@ -98,3 +98,28 @@ Every storm <= 78 km for the wind centre and ring wind 94-101 % of now (met); pr
 5-why: (1) what is left is only on the two storms within 200 km of the edge; (2) it is the inner-core sharpening, which VI-2 adds in the start only; (3) the boundary cannot carry a 50 km core; (4) root: the start must equal the boundary inside the zone, so the sharpening has to fade out before it.
 - REGISTERED LBC-1b (before the run): with R5_VI_LBC=1 the sharpening is scaled from 1 at 135 km to 0 at 54 km from the edge. Same limits as LBC-1, plus: VI-2's own check stays met for Fengal and Gaja (max wind within 25 % of best track inside 200 km, pressure low <= 18 km). Unset: bit-identical VI-2 start.
 - REGISTERED GLR-2 (before the run): reloc_vo 3 + ana_hr, same table and limits as GLR-1; and start-boundary mismatch of VI-2 made from that global start.
+
+### 23 Dec 15:34 IST — B5 REDO registered (before the run): the first B5 used the scorer's 9 km pressure centres, which agent verify has since shown to leave the storm. Same limits (r2 >= 50 % = main cause, <= 20 % = not the cause), centre for BOTH models = largest 850 hPa ring wind (75-300 km), followed every 6 h; runs CMB-A* (3 with upper winds), VI-1, HR-IC, VI-2 (5 each).
+
+### Results logged 23 Dec 15:35 IST
+**B5 redo: steering is still NOT the cause.** 216 six-hour steps: r2 u850 8 %, v850 0.1 %, u200 0.1 %, v200 0 %; 54 twenty-four-hour steps: 8 / 0.2 / 0.7 / 0.1 % (limit 20 %). Mid-level (700-300 hPa) steering is still not testable (not saved). [reg: B5 redo | inputs: cmba2, vi1g, hric, vi2 maps | fail-5why: n/a]
+
+**LBC-1b: met → R5_VI_LBC is ready for a GPU test.** Max wind and pressure mismatch start minus boundary in cells 0-4 is 0.00 for Fengal, Gaja, Nivar (was 4.49 / 7.79 / 2.71 m/s; 1.11 / 1.29 / 0.60 hPa). Mandous and Michaung were already 0.00 without the fade (storms > 200 km from the edge, not rerun). VI-2's check stays met: max wind 0.96 / 0.92 / 0.95 of best track, pressure low 15.7 / 11.3 / 14.0 km. Unset: VI-2 start bit-identical to 45eb387cb (0.0, Fengal). Disclosed: zero is by construction once both sides carry the same storm; it proves consistency, not forecast skill. [reg: LBC-1b | inputs: docs/diag/bc_lbc1b.py | fail-5why: n/a]
+
+**GLR-2 (reloc_vo 3 + ana_hr): NOT met, same clause.** Wind centre 25 / 71 / 25 / 60 / 31 km, mean 42 (met); ring wind +21 / +7 / +14 / +5 / +13 % vs now (met); pressure low 46 / 106 / 23 / 21 / 109 km (Michaung, Gaja NOT met; lows 1.1 and 0.8 hPa deep). [reg: GLR-2 | inputs: _tmp/glr_hr.log | fail-5why: as GLR-1]
+- A corrected global start alone does not make start and boundary equal, because VI-2 still moves the storm by the leftover 25-71 km: max mismatch Fengal 3.0, Gaja 2.2, Nivar 0.7, Mandous 1.2, Michaung 2.0 m/s (Mandous and Michaung slightly worse than now). So option (B) does not replace (A). They combine: (B) puts the global storm right, (A) carries the small rest.
+
+**What this does not show:** any forecast effect. VI-2 (5 storms) already ran with the wrong boundary; whether that hurt it is what the first GPU test measures. In the 80 km model the moved storm changes the whole storm path, so its own track must be re-scored, and the global comparison line changes with it: report against BOTH the old and the new global run.
+
+## Recommended GPU tests (ranked by expected gain per GPU hour)
+Base commands = the queued tn-vi2-<storm> job. All new pieces are in branch agent/bc; the files must be in cases first.
+1. **Global start, Gaja, 48 h, no 9 km run (3 jobs, each well under 1 h; registered with its reading in gaja.md).** Uses HELD options as a cause test, not adoption. Inputs: libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz
+   Common: `R5_T0=2018-11-10T12 R3D_X64=0 <X> timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/<CFG>.json Gaja 48 /kaggle/working/<slug>_lb.npz`
+   - tn-glr-gaja: X empty, CFG lib84_cand2_sshr_rv3
+   - tn-glrh-gaja: X = R5_GANA=/kaggle/working/hric_fields.npz, CFG lib84_cand2_sshr_rv3
+   - tn-gana-gaja: X = R5_GANA=/kaggle/working/hric_fields.npz, CFG lib84_cand2_sshr
+   The reading needs the lb file (~110 MB); check that the workflow uploads it.
+2. **VI-2 + R5_VI_LBC, Gaja and Fengal (2 jobs, ~1.4 h each), paired with tn-vi2-*.** The tn-vi2-<storm> command with `R5_VI=2` → `R5_VI=2 R5_VI_LBC=1` and output vi2b_<storm>.json. Suggested reading, to be registered by the main session: helps if the 6-24 h track error (SC-3) falls on both storms and no false landfall is added; no effect if both change by < 20 km → the boundary storm is not what holds VI-2 back.
+3. If 1 is good: the full chain on 5 storms (rv3 config [+ R5_GANA], R5_VI=2 R5_VI_LBC=1).
+4. **R5_NRELAX=9** on one storm (Gaja), any base: low expected gain (edge noise only; no effect on track or rain shown). Better switched in together with the next baseline change (72.5E area).
+Not recommended: spectral nudging (above; with the redo the environment explains <= 8 % of the motion difference).
