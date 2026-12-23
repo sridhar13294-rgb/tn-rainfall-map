@@ -126,4 +126,4 @@ Any forecast effect. T7/T8 aside: mid-level convection, detrained condensate to 
 1. tn-ifs2-nivar and tn-ifs2-fengal first (the two worst over-deepeners; about 1-1.4 h each): stop if a run is not finite or 48/72 h MSLP bias is deeper than CMB-A*'s.
 2. The other three storms, then the CMB-1 rules (1)-(4) against CMB-A*.
 3. Later, separate: detrained condensate into the prognostic cloud (cld_det + an ice sink).
-Change against the tn-ifs-* command: config cand2_d10_sshr_cmb1_ifs2.json and output ifs2_<storm>.json, nothing else. Memory: +3 arrays of 75 x 206 x 188 (about 35 MB).
+Change against the tn-ifs-* command: config cand2_d10_sshr_cmb1_ifs2.json and output ifs2_<storm>.json, nothing else. Memory: +6 arrays of 75 x 206 x 188 (about 70 MB) compared with v1.
