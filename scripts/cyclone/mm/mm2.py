@@ -228,6 +228,7 @@ class Model:
         levs = np.asarray(levs, float); N = lambda x: self.to_nodes(x, lats, lons)
         T3, Q3, U3, V3 = [N(f3[k]) for k in ('temperature', 'specific_humidity', 'u_component_of_wind', 'v_component_of_wind')]
         ps = N(ps_pa); zs = np.maximum(N(zs_m), 0.0); land = N(lsm) > 0.5
+        if self.S.get('ana_hr'): T3, Q3, U3, V3, ps, levs = self.ana_hr(T3, Q3, U3, V3, ps, zs, levs, when)
         if self.S.get('sst_fill', 0):
             # sst_fill (25 Nov, P5b 5-why INPUT defect): the old line filled SST NaNs over land with 0 K BEFORE interpolating to the model grid,
             # so coastal sea nodes were blended with 0 K (Bay sea nodes 2.7 K too cold on average, some ~278 K; nodes < 260 K became land).
@@ -314,6 +315,30 @@ class Model:
             carry['rad'] = dict(heating=jnp.zeros((len(self.sig),) + zs.shape, jnp.float32), sw_net_sfc=z2, lw_dn_sfc=z2, olr=z2, cover=z2)
             if self.S.get('ent_top', 0): carry['rad'].update(lw_cld=jnp.zeros((len(self.sig),) + zs.shape, jnp.float32), cloud=jnp.zeros((len(self.sig),) + zs.shape, jnp.float32))
         return st, carry
+    def ana_hr(self, T3, Q3, U3, V3, ps, zs, levs, when, ramp=4.0):
+        """ana_hr=<path of hric_fields.npz> (23 Dec, docs/agents/gaja.md; default off): the start analysis inside the pack's box from ERA5 0.25 deg
+        on its own levels (>= 50 hPa) instead of the 1.5 deg / 13-level library. Pack fields are averaged 3 x 3 (0.75 deg, one T170 cell) before
+        interpolation; weight 1 inside, 0 over the outer `ramp` degrees to the box edge; surface pressure blended as sea-level pressure on the
+        library's terrain. Outside the box the library fields are kept (linear in ln p on the finer level list). Before the storm relocation."""
+        Z = np.load(self.S['ana_hr']); key = when.strftime('%Y-%m-%dT%H'); tt = [str(t) for t in Z['times']]
+        if key not in tt: raise SystemExit(f'ana_hr: {key} not in {self.S["ana_hr"]}')
+        i = tt.index(key); v3 = [str(x) for x in Z['v3']]; v2 = [str(x) for x in Z['v2']]; pl = np.asarray(Z['levs'], float); kp = np.where(pl >= max(50.0, float(np.min(levs))))[0]
+        la = np.asarray(Z['lats'], float); lo = np.asarray(Z['lons'], float); fl = la[0] > la[-1]; la = la[::-1] if fl else la; f3 = Z['f3'][i]; f2 = Z['f2'][i]
+        inb = (self.LA >= la[0]) & (self.LA <= la[-1]) & (self.LO >= lo[0]) & (self.LO <= lo[-1]); pts = np.stack([self.LA[inb], self.LO[inb]], -1)
+        w = np.clip(np.minimum(np.minimum(pts[:, 0] - la[0], la[-1] - pts[:, 0]), np.minimum(pts[:, 1] - lo[0], lo[-1] - pts[:, 1])) / ramp, 0.0, 1.0)
+        def hr(a):
+            a = np.asarray(a, float); a = a[::-1] if fl else a; return RGI((la, lo), ndi.uniform_filter(a, 3, mode='nearest'))(pts)
+        lib = np.asarray(levs, float); new = np.unique(np.r_[lib, pl[kp]]); ll = np.log(lib); out = []
+        def relev(X, src):                                                                          # [k, ...] on levels src -> new levels, linear in ln p, constant beyond the ends
+            ls = np.log(src); q = np.clip(np.log(new), ls[0], ls[-1]); j = np.clip(np.searchsorted(ls, q, 'right') - 1, 0, len(ls) - 2); f = ((q - ls[j]) / (ls[j + 1] - ls[j])).reshape((-1,) + (1,) * (X.ndim - 1)); return (1 - f) * X[j] + f * X[j + 1]
+        for X, nm in ((T3, 'temperature'), (Q3, 'specific_humidity'), (U3, 'u_component_of_wind'), (V3, 'v_component_of_wind')):
+            Y = relev(np.asarray(X, float), lib); H = relev(np.stack([hr(f3[v3.index(nm), k]) for k in kp]), pl[kp]); Y[:, inb] = (1 - w) * Y[:, inb] + w * H; out.append(Y)
+        zh = np.maximum(hr(f2[v2.index('geopotential_at_surface')]) / 9.80616, 0.0); slp_h = hr(np.asarray(f2[v2.index('mean_sea_level_pressure')], float))
+        kl = np.clip((lib[:, None] * 100.0 < ps[inb][None]).sum(0) - 1, 0, len(lib) - 1); Tl = np.take_along_axis(np.asarray(T3, float)[:, inb], kl[None], 0)[0]; fac = np.exp(G * zs[inb] / (RD * (Tl + 0.0065 * zs[inb] / 2)))
+        slp_l = ps[inb] * fac; hill = np.clip(1.0 - np.maximum(zs[inb], zh) / 500.0, 0.0, 1.0)      # sea-level pressure means little over high ground: library kept there
+        ps = np.array(ps, float); ps[inb] = (slp_l + w * hill * (slp_h - slp_l)) / fac
+        print('ana_hr: ERA5 0.25 deg start in', la[0], la[-1], lo[0], lo[-1], 'levels', len(new), 'weight-1 nodes', int((w >= 1).sum()), flush=True)
+        return out[0], np.maximum(out[1], 0.0), out[2], out[3], ps, new
     def bogus(self, T3, Q3, U3, V3, ps, levs, lat, lon, vmax_kt, rmw_km=None, R_out=None, B=1.4, t_hours=None):
         """Replace the analysis vortex by a balanced Holland vortex: lowest-level max wind vmax_kt/0.85 at radius rmw_km,
         decaying upward (weak above 400 hPa), in gradient balance; warm core from hydrostatic balance; moist core."""
