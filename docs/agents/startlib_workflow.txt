@@ -1,0 +1,23 @@
+PROPOSED STEPS for .github/workflows/cyclone-wx.yml (package rain, 24 Dec 2026). Nothing here has been run on GitHub.
+Each file is uploaded as soon as it is ready; starting the step again skips starts that are complete.
+
+STEP 1 - FIRST: 0.25 deg / 37-level box for the 12 X1 storms (what tn-cgh-* needs)
+      - if: contains(github.event.head_commit.message, 'startlib x1 box')
+        run: |
+          START_SET=x1 START_KINDS=r START_PAR=3 START_UPLOAD=1 python scripts/cyclone/cyc_start.py || true
+          cat data/cyclone/startlib_log.json | tail -30
+STEP 2 - LATER: no-storm events (box, 0.5 deg global, SST), then the global files for the storms
+      - if: contains(github.event.head_commit.message, 'startlib all')
+        run: |
+          START_SET=rainx1 START_PAR=3 START_UPLOAD=1 python scripts/cyclone/cyc_start.py || true
+          cp data/cyclone/startlib_log.json data/cyclone/startlib_rainx1_log.json || true
+          START_SET=dev5+x1 START_KINDS=r,g,s START_PAR=3 START_UPLOAD=1 python scripts/cyclone/cyc_start.py || true
+The workflow's last step must commit data/cyclone/startlib*_log.json (it commits data/cyclone today - check). Same python packages as now (numpy scipy xarray zarr gcsfs).
+CHECK BEFORE USE: every start "ok": true and "missing": [].
+
+JOB CHANGE for an X1 storm in a tn-cgh-* command (start 2020-11-29T18 as example):
+  inputs:   replace hric_fields.npz by startr_2020112918.npz
+  command:  R5_HRIC=/kaggle/working/startr_2020112918.npz and R5_GANA=/kaggle/working/startr_2020112918.npz
+  R5_T0 must be the t0 of data/cyclone/testset_x1.json (the file holds exactly that hour, a different hour stops with an error)
+FILES: 20081112T00 20091210T12 20111225T12 20121027T12 20131118T00 20131205T06 20181008T00 20181213T00 20201129T18 20231021T06 20251025T00 20251126T18
+  -> startr_2008111200 2009121012 2011122512 2012102712 2013111800 2013120506 2018100800 2018121300 2020112918 2023102106 2025102500 2025112618
