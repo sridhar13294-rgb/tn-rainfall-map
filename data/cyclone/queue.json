@@ -1,9 +1,1 @@
-[
- {
-  "slug": "tn-ifs3-fengal",
-  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
-  "cmd": "R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 144 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs3.json 144 /kaggle/working/ifs3_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "IFS3 fengal (registered 23 Dec)",
-  "account": "5"
- }
-]
+[]
