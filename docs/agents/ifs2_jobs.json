@@ -1,0 +1,32 @@
+[
+ {
+  "slug": "tn-ifs2-nivar",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/ifs2_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "ifs2 nivar: phys_ifs 2 + q_adv (docs/agents/ifs2.md)"
+ },
+ {
+  "slug": "tn-ifs2-fengal",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "cmd": "R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 144 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 144 /kaggle/working/ifs2_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "ifs2 fengal: phys_ifs 2 + q_adv (docs/agents/ifs2.md)"
+ },
+ {
+  "slug": "tn-ifs2-mandous",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "cmd": "R5_T0=2022-12-06T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 120 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/ifs2_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "ifs2 mandous: phys_ifs 2 + q_adv (docs/agents/ifs2.md)"
+ },
+ {
+  "slug": "tn-ifs2-michaung",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_michaung.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 126 /kaggle/working/ifs2_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "ifs2 michaung: phys_ifs 2 + q_adv (docs/agents/ifs2.md)"
+ },
+ {
+  "slug": "tn-ifs2-gaja",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 156 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 156 /kaggle/working/ifs2_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "ifs2 gaja: phys_ifs 2 + q_adv (docs/agents/ifs2.md)"
+ }
+]

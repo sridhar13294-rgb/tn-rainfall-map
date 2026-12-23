@@ -57,6 +57,7 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None, q_start=None)
     if S.get('q_adv', 0):                                            # (21 Dec) IFS trigger / QCV moisture-advection term: q_last must be the START humidity
         assert q_start is not None, 'q_adv needs q_start (top-first [L, X, Y])'
         cr.update(q_adv=z3, q_last=jnp.asarray(q_start, jnp.float32), dqp=z3)
+        if S.get('phys_ifs', 0) >= 2: cr.update(t_adv=z3, t_last=jnp.asarray(T_start, jnp.float32), dtp=z3)   # 22 Dec: IFS v2 also needs dT/dt|adv (6.31, 6.33, 6.35)
     if S.get('sfc_mo', 0): cr['q0v'] = z2
     if S.get('cld_prog', 0):
         cr.update(cfa=z3, cql=z3, cTp=z3, cinit=z2)
