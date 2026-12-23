@@ -125,7 +125,7 @@ The fault is the missing mixing in the CLOUDY layer above the cap (IFS: cloud ba
 ### Registered 23 Dec 04:01 IST, before running: bl_vh 4
 As bl_vh 3 but only for the cloudy part: K = max(existing, a l^2 (S^2 - max(N_m^2, 0))^(1/2)). Clear air is then unchanged by construction. Same limits (a)-(e), plus (f) partial cloud a = 0.5: angle <= 28 deg.
 
-### Result 23 Dec 04:02 IST, bl_vh 4: ALL registered limits met -> candidate for the GPU (and the 80 km tests)
+### Result 23 Dec 04:02 IST, bl_vh 4: ALL registered limits met (LATER WITHDRAWN, see section I: it does not reach the 3-D storm)
 (a) core RH 95 %: 23.4 deg / 1.23 km / Km 67; (a') RH 90 %: 24.5 / 1.07 / 65; (b) trades, (c) land day and night: unchanged (0; clear columns by construction); (d) evaporation +9 % / +2 %;
 (e) unset identical (0); (f) half cloud: 26.0 / 26.2 deg, Km 42.
 Limits of this evidence: it works only where the model's own cloud fraction is large between 100 and 1000 m in the core - never saved from a 9 km run; my trade column has cloud 0, real trades have some.
@@ -158,3 +158,44 @@ Share at F = 3 mm/h: base 30 %; mf_cap 3 30 % (identical output: the cap does NO
 in a saturated column all grid rain is direct condensation, so the held rain-evaporation test RF-1 cannot act on it).
 So at 9 km any depression with more than ~1.5 mm/h of moisture convergence rains through the grid scale, whatever the convection settings. What limits a single saturated grid cell is then only the dynamics,
 horizontal mixing, and the cooling/drag of falling rain - which our grid rain does not have (it reaches the ground in the same step, evaporates only below 80 % humidity, and has no weight). That is the open trigger candidate T2 (package tracer builds the prognostic rain).
+
+## H. GPU cause test BLV-1, Mandous (23 Dec 09:30 IST; reading as registered in rootcause.md 23 Dec 03:55): **SYMPTOM ONLY** (Nivar still to come)
+| CMB-A* vs + bl_vh 1, sea times with Vt >= 17 (13 each) | base | bl_vh 1 |
+|---|---|---|
+| inflow angle 1-3 radii | 29.6 | **22.8** (observed 22.6) |
+| pressure at 48 h (observed 995) | 974 | 973 |
+| depth against surroundings 36 / 48 / 60 h | 25 / 27 / 23 | 26 / 28 / 23 |
+| core rain inside 100 km, 30-48 h, mm/6 h | 52 73 77 59 | 63 86 92 77 |
+The option reaches the storm and repairs the inflow completely (-6.8 deg, limit 5), but the depth does not change (limit 5 hPa). **My root-cause claim (boundary-layer mixing -> over-deepening) is refuted for Mandous.**
+What stands: a real defect with a repair (bl_vh 4) for wind structure; it is not the cause of the depth. The core rain is HIGHER with the repair, so the depth follows the heating, not the inflow angle.
+
+## I. Next: what limits the heating? Registered 23 Dec 09:30 IST, before running
+**CAP-3** (information on package ifs2's corrected scheme, its branch as of a1f62fcae, column of CAP-1): share of rain made by the scheme at F = 3 mm/h with phys_ifs 2 (its config). "Takes the core rain back from the grid" if >= 50 %.
+**CAP-3 result: 48 % (limit 50) -> just NOT met**, but far better than the present scheme: share 92 / 84 / 75 / 48 / 32 % at 0.5 / 1 / 2 / 3 / 6 mm/h (present 93 / 64 / 39 / 30 / 20; phys_ifs 1: 30 / 17 / 9 / 9 / 7);
+saturated part of the column at 2 mm/h 17 % instead of 57 %. WARNING for package ifs2: at F = 6 mm/h the column cooled 38 K at 500 hPa in 24 h (present scheme -1 K). My forcing cannot respond
+(fixed ascent) and my harness counts the cloud scheme's condensation in q_adv, so this may be my artefact - to be checked before a GPU run.
+
+**C2 result: stopped, NOT DECIDED.** GPU test BLV-1 answers the depth question on a real storm. State when stopped (12 / 15 h): base 990.2 / 993.6 hPa, 30.1 / 30.2 deg; bl_vh 4 989.2 / 990.2 hPa, 30.7 / 26.3 deg.
+**bl_vh 4 does not reach the 3-D storm (information, from the saved states).** Below 60 km radius the model's cloud fraction is 0.10 at 100-600 m and 0.60 at 600-1500 m although humidity is 91-94 % and 100 %;
+at 60-150 km it is 0-0.12. The missing mixing sits at 100-600 m, where the option is multiplied by ~0.1. My column check assumed cloud 1 (and 0.5): the assumption was wrong. -> bl_vh 4 WITHDRAWN as candidate.
+bl_vh 2 does not need cloud: 24-25 deg at RH 85-95 %, trades +2 % depth, +0.02 g/kg/day; it misses only Km(500 m) at RH 95 % (26, limit 38). It remains HELD; Sridhar's / the main session's choice.
+
+## J. Where this leaves the root cause
+1. REFUTED as cause of the depth: boundary-layer mixing (BLV-1 Mandous). Cleared in the column: the convection cap, closure time, entrainment, rain evaporation aut_ev. Cleared by runs: terrain, hill drag, start winds.
+2. SHOWN: a burst of single-cell grid-scale rain precedes or accompanies every tight core but one; the present deep scheme hands over to the grid at ~1.5 mm/h, about half of an average tropical storm's core rain.
+3. LEAD CANDIDATE, not proven: grid-scale rain takes over the core, with 100-400 mm/6 h in single cells and no fall time, weight or cooling. Falsified if a run that moves core rain back to the scheme, or spreads it (rain as tracer),
+   removes the bursts and the 48 h depth does not change by >= 5 hPa.
+4. Unknown: actual cold wake of these storms; core humidity/temperature of the 9 km runs (never saved in 3-D).
+
+## K. GPU tests, ranked by expected gain per GPU hour (each: CMB-A* command + the change; same start and length as its CMB-A* run; Nivar and Mandous first, ~2 h per test)
+1. Rain as a moving tracer (package tracer): add `R5_RAINP=1`. 2. Corrected IFS convection (package ifs2): config `cand2_d10_sshr_cmb1_ifs2.json`, after the 38 K check.
+   Suggested reading for both (fix before the run): SUPPORTED if the largest 6-h cell rain at 6-30 h falls below 100 mm AND 48 h depth is >= 10 hPa shallower; heating cause refuted if the bursts vanish and the depth changes < 5 hPa.
+   The queued phys_ifs 1 runs (tn-ifs-*) are expected NOT to help: the scheme's share is 7-30 %.
+3. tn-rf1-* (aut_ev, 5 held jobs): drop; the option changes nothing in a saturated column and R5_RAINP replaces it.
+4. bl_vh 2 (inflow repair, wind structure): only after the depth is fixed, with the 4 Nov gates in the 80 km model. 5. cd_cap10 and dissipative heating: last; both deepen the storm.
+Save in every run: 3-D T, q and cloud inside 200 km at 24 and 48 h, or the next 5-why is blind again.
+
+## Sources (read through a summary tool, not page by page)
+Zhang & Uhlhorn 2012 abstract: https://scholarship.miami.edu/esploro/outputs/journalArticle/Hurricane-Sea-Surface-Inflow-Angle-and/991031648013602976 ; Bryan et al. 2017: https://repository.library.noaa.gov/view/noaa/16163/noaa_16163_DS1.pdf ;
+Bryan & Rotunno 2009: https://www2.mmm.ucar.edu/people/rotunno/Papers/Bryan-Rotunno2009b.pdf ; Gopalakrishnan et al. 2013: https://www.aoml.noaa.gov/wp-content/uploads/2019/09/Paper2_jas-d-11-0340.1.pdf ;
+PBL depth formula: https://repository.library.noaa.gov/view/noaa/49013/noaa_49013_DS1.pdf ; R-CLIPER: https://www.nhc.noaa.gov/jht/final_rep/R-CLIPER_final.pdf . Emanuel-type scaling and Durran & Klemp 1982 not opened (the latter via review_bl).
