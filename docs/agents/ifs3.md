@@ -30,3 +30,10 @@ Coded as bl_ifs 1 (scripts/cyclone/mm/bl_ifs.py): 3.42-3.47, 3.50, 3.55-3.58, pa
 - P4 trade column: boundary-layer moistening change <= 0.3 g/kg/day.
 - P5 unset: bit-identical (0).
 Same runs with TRG + phys_ifs 2 as the combined IFS set (its G1 is judged with the boundary layer as now AND with bl_ifs; both reported).
+
+### Result 23 Dec 16:25 IST: TRG does NOT meet G1 (HELD)
+75 layers: deep 95 % / shallow 0 %; with bl_ifs 100 / 0; 32 layers: deep 11 / shallow 0; with bl_lcl 0 shallow 78 / deep 0 (32), deep 100 (75). Before (ke_noload 1): deep 100 / 89 %.
+5-why: (1) no shallow on 75 layers; (2) the start profile now IS shallow in the full scheme, both layer sets, but the state drifts: with the cloud-base cut the layer below cloud base turns stable (+1.1 K, 300-600 m) and the shallow parcel dies in it, moisture piles up;
+(3) then the deep test parcel passes 200 hPa by a little (204 hPa even at the start from 92 m) and takes priority, with ZERO mass flux and no rain: "deep" that does nothing; (4) the real updraught of the same column is only 134 hPa deep;
+(5) root: the 200 hPa rule is applied to the weakly mixing test parcel only. The document calls that a FIRST GUESS (6.4.2, 6.14) but writes down no second check.
+### Registered (same time), before running: TRG2 = TRG + ifs_type 1 (the 200 hPa rule also on the real ascent). Our reading, NOT a published equation. Limits G1-G3 unchanged.

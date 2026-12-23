@@ -138,7 +138,7 @@ def implicit_transport(phi, mass, A, Mnet, Fx, S, use_imp, dt):
     return d / dt
 
 
-def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, u, v, use_pbl=True, q_adv=None, T_adv=None, a_qcv=0.8, ke_load=True, adv_in_state=True, w_dz=False, wst620=False):
+def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, u, v, use_pbl=True, q_adv=None, T_adv=None, a_qcv=0.8, ke_load=True, adv_in_state=True, w_dz=False, wst620=False, recheck=False):
     """IFS convection v2, one call. u, v [L, X, Y]. q_adv, T_adv: advective (dynamics) tendencies; adv_in_state False = T, q do NOT yet contain the last
     dt of advection (held convection at 9 km: state at the start of the interval + boundary-layer forcing). dT_bl, dq_bl: non-convective tendencies (BL diffusion + radiation) for the closures.
     Returns dict(dT, dq, prc (convective precipitation production per layer, kg m-2 s-1, for the cloud scheme), P_sfc (convective
@@ -186,12 +186,22 @@ def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl
     pick = lambda A: jnp.take_along_axis(A, first_ok[None], 0)[0]
     kcb_d, hcb_d, qtcb_d, Kcb_d, kdep_d, inml_d = (pick(r) for r in res[1:])
     is_deep = any_deep
+    if recheck:
+        # ifs_type (23 Dec): the 200 hPa rule applied to the REAL ascent too. The document calls the test parcel's type a first guess (6.4.2, CUBASEN in 6.14)
+        # but does not write a second check down: this step is our reading. A 'deep' column whose full updraught is thinner than 200 hPa becomes shallow.
+        tk0 = lambda X, k_: jnp.take_along_axis(X, k_[None], 0)[0]
+        a_1 = plume(env, kcb_d, hcb_d, qtcb_d, jnp.maximum(Kcb_d, 0.5), 2, tk0(qs, kcb_d), land, f_eps=1.0, micro=True, deep=is_deep, ke_load=ke_load)[0] & is_deep[None]
+        thin = is_deep & (tk0(p, kcb_d) - jnp.min(jnp.where(a_1, p, 1e7), 0) < 20000.0)
+        is_deep = is_deep & ~thin
+        own = is_sh & thin; gd = thin & ~is_sh                                                 # own shallow parcel if it reached cloud base, else the deep parcel's cloud base
+        is_sh = is_sh | thin; kcb_s = jnp.where(gd, kcb_d, kcb_s)
     is_sh = is_sh & ~is_deep
     active = is_deep | is_sh
     # ---- full updraught from cloud base, initialised with the test-parcel values there
     kcb = jnp.where(is_deep, kcb_d, jnp.maximum(kcb_s, 0))
     tk = lambda X, k_: jnp.take_along_axis(X, k_[None], 0)[0]
     h_cb = jnp.where(is_deep, hcb_d, tk(hu_s, kcb)); qt_cb = jnp.where(is_deep, qtcb_d, tk(qtu_s, kcb))
+    if recheck: h_cb = jnp.where(gd, hcb_d, h_cb); qt_cb = jnp.where(gd, qtcb_d, qt_cb)
     K_cb = jnp.maximum(jnp.where(is_deep, Kcb_d, tk(K_s, kcb)), 0.5)                               # w at cloud base >= 1 m/s (6.10 text)
     qs_cb = tk(qs, kcb)
     a_u, hu, qtu, Tu, lu, bu, Ku, eta, prc, li, entu, _ = plume(env, kcb, h_cb, qt_cb, K_cb, 2, qs_cb, land, f_eps=jnp.where(is_deep, 1.0, 2.0),

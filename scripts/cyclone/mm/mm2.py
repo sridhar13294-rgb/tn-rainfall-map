@@ -1186,7 +1186,7 @@ class Model:
                 adv_ = bool(self.S.get('q_adv', 0)) and 't_adv' in cr
                 Cv = ifs_phys2.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
                                           dTbl + radh, dqbl, V1, u, v, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, q_adv=(cr['q_adv'] if adv_ else None), T_adv=(cr['t_adv'] if adv_ else None),
-                                          a_qcv=float(self.S.get('a_qcv', 0.0)), ke_load=not self.S.get('ke_noload', 0), adv_in_state=not csplit, w_dz=bool(self.S.get('ifs_wdz', 0)), wst620=bool(self.S.get('ifs_wst', 0)))
+                                          a_qcv=float(self.S.get('a_qcv', 0.0)), ke_load=not self.S.get('ke_noload', 0), adv_in_state=not csplit, w_dz=bool(self.S.get('ifs_wdz', 0)), wst620=bool(self.S.get('ifs_wst', 0)), recheck=bool(self.S.get('ifs_type', 0)))
             else:
                 Cv = ifs_phys.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
                                          dTbl + radh, dqbl, V1, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, det_prec=float(self.S.get('det_prec', 0.0)),
