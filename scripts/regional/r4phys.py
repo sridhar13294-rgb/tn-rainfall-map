@@ -58,6 +58,7 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None, q_start=None)
         assert q_start is not None, 'q_adv needs q_start (top-first [L, X, Y])'
         cr.update(q_adv=z3, q_last=jnp.asarray(q_start, jnp.float32), dqp=z3)
     if S.get('sfc_mo', 0): cr['q0v'] = z2
+    if S.get('cld_src', 0): cr['om_dyn'] = z3                       # 23 Dec: omega of the core for the cloud source (cloudsrc.py)
     if S.get('cld_prog', 0):
         cr.update(cfa=z3, cql=z3, cTp=z3, cinit=z2)
         if S['cld_prog'] >= 2: cr['cnet'] = z3
@@ -76,6 +77,7 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None, q_start=None)
         if S.get('ent_top', 0): cr['rad'].update(lw_cld=z3, cloud=z3)
     if int(S.get('conv_every', 0)) > 1:                            # TRG-3 (16 Dec): held convection + accumulated boundary-layer forcing
         cr['conv'] = dict(dTc=z3, dqc=z3, dTs=z3, dqs=z3, du=z3, dv=z3, Pmf=z3, cm=z3, on_dp=z2, on_sh=z2, Mcu=z3, accT=z3, accq=z3, T0c=z3, q0c=z3)
+        if S.get('cld_src', 0) and S.get('cld_det', 0): cr['conv'].update(Dd=z3, Dl=z3)   # 23 Dec: detrained air and condensate held with the convection
         if S.get('phys_ifs', 0): cr['conv']['Pifs'] = z2; cr['conv']['LFifs'] = z2   # 21 Dec: held IFS surface rain + fusion heat
     assert not S.get('cld_fix', 0) and not S.get('ocean3d'), 'options not wired for the regional model yet'   # q_adv wired 21 Dec (make_carry q_start)
     return cr
@@ -108,7 +110,7 @@ def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO, keep_dd=DD_KEEP, gw=None):
     M.land, M.LA, M.LO = land, LA, LO; M.gw = gw if gw is not None else M.gw;   # SA-7: sub-grid orography cut to the block like land
     M.fcor = 2 * 7.292e-5 * jnp.sin(jnp.radians(LA)); M._pp = pp
     try:
-        tnd, dd = M.column(T, q, u, v, ps, cr, rad_fresh=True)
+        tnd, dd = M.column(T, q, u, v, ps, cr, rad_fresh=True, om=cr.get('om_dyn'))
         cr2 = M.surface_cols(T, q, u, v, ps, cr, tnd, dd)
     finally:
         M.land, M.LA, M.LO, M.fcor, M.gw = keep
@@ -173,6 +175,16 @@ def run_columns(M, T, q, u, v, ps, pp, cr, nblock, keep_dd=DD_KEEP):
     return jax.tree_util.tree_map(lambda a: merge(a) if (a.ndim >= 3 and a.shape[-1] == w and a.shape[-2] == nx) else a[0], out)
 
 
+def omega_dyn(s, gr, c):
+    """dp/dt following the air (Pa/s, [nx, ny, nz]) from the core's own mass fluxes: p_dry = B mu + ..., so
+    omega = B (dmu/dt + V.grad mu) + Omega at the layer, x (1 + qv) for the vapour's weight."""
+    Om, dmu = r3d.omega(s['U'], s['V'], gr); mu = r3d.mufull(s['mu'], gr); d = c['d']
+    fx = d['u'] * ((r3d.xp(mu) - mu) / gr['dx'])[..., None]; fy = d['v'] * ((r3d.yp(mu) - mu) / gr['dy'])[..., None]
+    adv = 0.5 * (fx + r3d.xm(fx)) + 0.5 * (fy + r3d.ym(fy))
+    if r3d.MF(gr): adv = adv * r3d.m3(gr)
+    return (r3d.J(gr, 'Bm') * (dmu[..., None] + adv) + 0.5 * (Om[..., :-1] + Om[..., 1:])) * (1.0 + c['qv'])
+
+
 def physics(M, s, cr, gr, full_diag=False):
     """one physics call: returns the held tendencies (coupled: per unit eta, as the core's R) and the new carry."""
     c = columns(s, gr)
@@ -182,6 +194,7 @@ def physics(M, s, cr, gr, full_diag=False):
     if cadv:
         Mm_ = c['d']['M']
         cr = dict(cr, cql=top_first(jnp.maximum(s['Qc'] / Mm_, 0.0) / (1.0 + c['qv'])), cfa=top_first(jnp.clip(s['Qa'] / Mm_, 0.0, 1.0)))
+    if 'om_dyn' in cr: cr = dict(cr, om_dyn=top_first(omega_dyn(s, gr, c)).astype(jnp.float32))
     radv = 'Qr' in s and 'qrp' in cr                               # rain_prog (22 Dec): rain and snow carried by the dynamics
     if radv:
         Mr_ = c['d']['M']

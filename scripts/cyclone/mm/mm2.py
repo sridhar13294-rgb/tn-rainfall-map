@@ -27,6 +27,7 @@ except Exception:                                                               
     ocur = orgo = None
 import radcloud
 import cloudtop                                   # D2 cloud-top entrainment (numpy / jax)
+import cloudsrc                                   # cloud source following the air (cld_src, 23 Dec)
 import evapifs                                    # rain re-evaporation, IFS form (numpy / jax)
 import ifs_phys                                   # IFS Cy50r1 convection package (phys_ifs, 11 Nov; docs/ifs_package.md)
 import landinit                                   # starting land state from analysed soil fields (numpy; test_land_init.py)
@@ -1136,7 +1137,10 @@ class Model:
             dTc, dqc, Pmf = Cv['dT'], Cv['dq'], Cv['prc']; reg = Cv['mask']; okmf = Cv['deep'] | Cv['shallow']; ok = okmf
             dTs = jnp.zeros_like(dTc); dqs = jnp.zeros_like(dqc)
             on_dp = Cv['deep'].astype(jnp.float32); on_sh = Cv['shallow'].astype(jnp.float32)
-            self._cmt_M = Cv['M']; P_ifs = Cv['P_sfc']; LF_ifs = Cv['lf_col']   # 21 Dec: column fusion-heat source of IFS convection (W m-2), for the energy budget
+            self._cmt_M = Cv['M']; P_ifs = Cv['P_sfc']; LF_ifs = Cv['lf_col']
+            if self.S.get('cld_det', 0) and self.S.get('cld_src', 0):              # 23 Dec: detrained condensate feeds the cloud instead of evaporating in place
+                self._det = cloudsrc.ifs_detrain(Cv); dqc = dqc - self._det['Lw'] / mass; dTc = dTc + LV / CP * self._det['Lw'] / mass
+            # 21 Dec: column fusion-heat source of IFS convection (W m-2), for the energy budget
         elif S['conv'] == 'mf':                                                                       # mass-flux scheme replaces the adjustment
             dTc, dqc, Pmf, regmf, okmf = self.conv_mf(Tn, qn, p, mass, zc, sig, dsig, ps, ksrc, S, dt, div=div, E=E, Hs=H)
             if self.S.get('dp_off', 0):                                                            # dp_off (22 Dec, 3 km): no parameterised DEEP convection (resolved by the grid); shallow plume kept
@@ -1202,10 +1206,12 @@ class Model:
                        on_dp=on_dp, on_sh=on_sh, Mcu=Mcu_ * jnp.ones_like(dTc))
             if self.S.get('phys_ifs', 0) and 'Pifs' in CV: new['Pifs'] = P_ifs * jnp.ones_like(on_dp)   # 21 Dec: IFS surface rain held with its tendencies (water budget)
             if self.S.get('phys_ifs', 0) and 'LFifs' in CV: new['LFifs'] = LF_ifs * jnp.ones_like(on_dp)
+            if 'Dd' in CV: new.update(Dd=self._det['D'] if self._det is not None else jnp.zeros_like(dTc), Dl=self._det['Lw'] if self._det is not None else jnp.zeros_like(dTc))   # cld_src + cld_det: held with its tendencies
             sel = {k: jnp.where(fr_c, new[k], CV[k]).astype(jnp.float32) for k in new}
             dTc, dqc, dTs, dqs, du_cmt, dv_cmt, Pmf = (sel[k] for k in ('dTc', 'dqc', 'dTs', 'dqs', 'du', 'dv', 'Pmf'))
             cm = sel['cm'] > 0.5; reg = cm; ok = jnp.any(cm, axis=0); okmf = ok; on_dp, on_sh = sel['on_dp'], sel['on_sh']
             if getattr(self, '_cmt_M', None) is not None: self._cmt_M = sel['Mcu']
+            if 'Dd' in sel: self._det = dict(D=sel['Dd'], Lw=sel['Dl'], Mtop=sel['Mcu'])
             if 'Pifs' in sel: P_ifs = sel['Pifs']
             if 'LFifs' in sel: LF_ifs = sel['LFifs']
             dT = dTbl + dTc + dTs; dq = dqbl + dqc + dqs; du = du_pre + du_cmt; dv = dv_pre + dv_cmt
@@ -1246,6 +1252,7 @@ class Model:
             csub = jnp.minimum(csub, 0.5 * qn / dt)
             cond = cond + csub
         src = cond * mass + jnp.where(reg & ok, -dqc * mass, 0.0) * 0.0                              # large-scale rain source per layer
+        if self.S.get('cld_src', 0): src = jnp.zeros_like(src)                                       # cld_src: this water goes into the cloud, rain only by autoconversion
         rh = jnp.clip(qn / qs, 0, 1)
         af = jnp.where(S['ev_frac'] > 0, S['ev_frac'], 1.0)
         def fall(P, x):
@@ -1325,6 +1332,12 @@ class Model:
             if self.S.get('cld_det', 0) >= 2 and getattr(self, '_det_sh', None) is not None:
                 a2 = jnp.clip(a2 + dt * self._det_sh['D'] / mass, 0.0, 1.0); q1 = q1 + dt * self._det_sh['Lw'] / mass      # shallow detrainment (7.22-7.23)
                 if _ct is not None: _ct['sh'] = q1
+            if self.S.get('cld_src', 0):
+                assert om is not None and self.S.get('evap_ifs', 0) and self.S.get('cld_prog', 0) >= 2, 'cld_src needs omega, evap_ifs, cld_prog 2'
+                _rad = cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else 0.0
+                a2, q1, x_src, aut_src, _cs = cloudsrc.source(Tn, qn, p * jnp.ones_like(Tn), ps, mass, sgm, self.land, dt, a0r, q0r, om, (self._cmt_M if getattr(self, '_cmt_M', None) is not None else 0.0),
+                                                              dTbl + _rad, cond, on_sh, det=(getattr(self, '_det', None) if self.S.get('cld_det', 0) else None))
+                if self.S.get('cld_dbg', 0): self._csd = dict(_cs, cond=cond, x=x_src, aut=aut_src, ql=q1)
             if self.S.get('cld_sub', 0) and self.S.get('cld_det', 0):
                 # cld_sub (26 Nov, high-cloud 5-why): the compensating-SUBSIDENCE terms of IFS eqs. 7.22-7.23 (M_c/rho d a/dz, M_c/rho d l/dz):
                 # the environment around the updraughts sinks with the updraught mass flux, carrying cloud down into warmer air where it
@@ -1361,6 +1374,8 @@ class Model:
                 # latent heating (the first try fed it back inside the physics step and blew up: Clausius-Clapeyron feedback ~2.5x per step).
                 cnet = jnp.where(init, jnp.clip(cnd - ev1 - ev2, -jnp.maximum(q0, 0.0) / dt, 0.5 * jnp.maximum(qc_, 0.0) / dt) - ev0, 0.0)   # cannot condense vapour that is not there; ev0 = consistency evaporation
                 cnet_aut = jnp.where(init, (jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt) * mass).sum(0), 0.0)
+                aut_k = jnp.where(init, jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt), 0.0) * mass            # autoconversion rain per layer (kg m-2 s-1)
+                if self.S.get('cld_src', 0): cnet = x_src; aut_k = aut_src * mass; cnet_aut = aut_k.sum(0)
                 if self.S.get('rain_prog', 0) and 'qrp' in cr:
                     # rain_prog (22 Dec, scale audit #6 part 2): grid-scale condensation rain + autoconversion become prognostic rain/snow
                     # with a fall speed; evaporation goes through cnet (as aut_ev); surface rain + snow through caut
@@ -1368,16 +1383,16 @@ class Model:
                     assert self.S.get('evap_ifs', 0), 'rain_prog needs evap_ifs'
                     _esw = 611.21 * jnp.exp(17.502 * (Tn - 273.16) / (Tn - 32.19)); _esi = 611.21 * jnp.exp(22.587 * (Tn - 273.16) / (Tn + 0.7))
                     _al = jnp.clip((Tn - 250.16) / 23.0, 0.0, 1.0) ** 2; _em = _al * _esw + (1.0 - _al) * _esi; _qsr = 0.622 * _em / jnp.maximum(p - 0.378 * _em, 1.0)
-                    _rs = src + jnp.where(init, jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt), 0.0) * mass
+                    _rs = src + aut_k
                     qrp_n, qsp_n, _evr, _dTf, _PR, _PS = rainfall.step(cr['qrp'], cr['qsp'], _rs, Tn, qn, _qsr, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn),
                                                                        jnp.clip(af, 0.05, 0.95), dt, nsub=int(self.S.get('rain_nsub', 2)), lf=float(self.S.get('rain_lf', 0.0)))
                     cnet = cnet - _evr / mass; cnet_aut = _PR + _PS; dT = dT + _dTf
-                elif self.S.get('aut_ev', 0) and self.S.get('evap_ifs', 0):
+                elif (self.S.get('aut_ev', 0) or self.S.get('cld_src', 0)) and self.S.get('evap_ifs', 0):
                     # aut_ev (21 Dec, SA-V defect D2 / scale audit #6): the cloud scheme's autoconversion rain falls through the column and evaporates
                     # below cloud with the same IFS grid-scale rain evaporation as the other rain (evapifs.fall_ifs); the evaporation is a vapour gain
                     # and cooling, i.e. negative net condensation, so it is taken out of cnet (cloud_apply applies cnet to T and q only, not to the
                     # cloud water). Before: it reached the ground in the same step with no evaporation. Default 0 = unchanged.
-                    _asrc = jnp.where(init, jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt), 0.0) * mass
+                    _asrc = aut_k
                     _Pa, _eva, _ = evapifs.fall_ifs(_asrc, jnp.zeros_like(_asrc), qn, qs, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn), self.land,
                                                     jnp.clip(af, 0.05, 0.95), dt, jax.lax.scan, jnp)
                     cnet = cnet - _eva / mass; cnet_aut = _Pa
@@ -1560,7 +1575,7 @@ class Model:
                 T = (aux.temperature_variation + M.ref_t[:, None, None]) / M.K; q = state.tracers['specific_humidity']
                 u = aux.cos_lat_u[0] / cl / M.MPS; v = aux.cos_lat_u[1] / cl / M.MPS
                 ps = jnp.exp(hor.to_nodal(state.log_surface_pressure))[0] / M.PA
-                tend, _ = M.column(T, q, u, v, ps, M._carry, div=hor.to_nodal(state.divergence) * M.SEC, om=M.omega_nodal(state) if (M.S.get('midlev', 0) or M.S.get('lsc_sub', 0)) else None)
+                tend, _ = M.column(T, q, u, v, ps, M._carry, div=hor.to_nodal(state.divergence) * M.SEC, om=M.omega_nodal(state) if (M.S.get('midlev', 0) or M.S.get('lsc_sub', 0) or M.S.get('cld_src', 0)) else None)
                 if M.S.get('phys_off'): tend = jax.tree_util.tree_map(jnp.zeros_like, tend)        # dynamics only (energy checks)
                 vt = hor.to_modal(jax.tree_util.tree_map(lambda x: x * M.MPS / M.SEC / cl, (tend['u'], tend['v'])))
                 return primitive_equations.State(vorticity=hor.curl_cos_lat(vt), divergence=hor.div_cos_lat(vt),
@@ -1643,7 +1658,7 @@ class Model:
         aux = primitive_equations.compute_diagnostic_state_sigma(state.replace(tracers={}), self.coords)
         T = (aux.temperature_variation + self.ref_t[:, None, None]) / self.K; q = state.tracers['specific_humidity']
         u = aux.cos_lat_u[0] / cl / self.MPS; v = aux.cos_lat_u[1] / cl / self.MPS; ps = jnp.exp(hor.to_nodal(state.log_surface_pressure))[0] / self.PA
-        tnd, d = self.column(T, q, u, v, ps, cr, rad_fresh=True, div=hor.to_nodal(state.divergence) * self.SEC, om=self.omega_nodal(state) if (self.S.get('midlev', 0) or self.S.get('lsc_sub', 0)) else None)
+        tnd, d = self.column(T, q, u, v, ps, cr, rad_fresh=True, div=hor.to_nodal(state.divergence) * self.SEC, om=self.omega_nodal(state) if (self.S.get('midlev', 0) or self.S.get('lsc_sub', 0) or self.S.get('cld_src', 0)) else None)
         return self.surface_cols(T, q, u, v, ps, cr, tnd, d)
     def surface_cols(self, T, q, u, v, ps, cr, tnd, d):
         """(13 Dec, MEGAM-R step 4) the grid-independent part of surface(): ocean, land, rain total and the carry, from the

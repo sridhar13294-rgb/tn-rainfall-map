@@ -68,6 +68,7 @@ CLDADV = os.environ.get('R5_CLDADV') == '1'                         # SA-5 (16 D
 if CLDADV:
     gr['xtr'] = ('Qc', 'Qa'); s = dict(s, Qc=jnp.zeros_like(s['Qv']), Qa=jnp.zeros_like(s['Qv']))
 cfg = json.load(open(CFGR))['variants'][0]['set']
+if os.environ.get('R5_CLDSRC') == '1': cfg = dict(cfg, cld_src=1, cld_det=int(os.environ.get('R5_CLDDET', 1)))   # 23 Dec: cloud source following the air (docs/agents/cloudsrc.md)
 RAINP = os.environ.get('R5_RAINP') == '1'                           # 22 Dec (scale audit #6 part 2): rain and snow as tracers with a fall speed
 if RAINP:
     cfg = dict(cfg, rain_prog=1, rain_lf=float(os.environ.get('R5_RAINLF', 0)), rain_nsub=int(os.environ.get('R5_RAINSUB', 2)))
