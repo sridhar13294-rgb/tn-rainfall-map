@@ -38,3 +38,18 @@ Is #5 the cause of the lost/false landfalls? Not supported: rain in the 10 cells
 - Column checks (rerun after the Newton fix, float64; float32 F1 6.7e-7 / 1.3e-6): F1 8.6e-15 met; F2 surface -1.2e-6, layer flux 1.0e-6 met; F3 +16 to +52 s against limits 260-292 s met (nsub 1, 2, 4 the same); F4 surface 2.57239 vs 2.57238 mm/h, evaporation 7.42761 vs 7.42762 met; F5 ratio 1.11 met (information: 0.65 at 1e-4, 1.63 at 5e-3 kg m-3: the IFS law is slower in drizzle, faster in heavy rain); F6 met.
 - W1: present code - 100 % of the cloud that left the west edge came back in at the east edge (DEFECT confirmed). Open edges: 6.6e-10; uniform cloud loses exactly U t / Lx (0.16667). W2 7.9e-8 met.
 - D1: rain from 3 km / 8 km at 5 m/s fall, 20 m/s wind lands 1.22 / 3.37 cells downwind, exact 1.36 / 3.54 (limit 1 cell) met; water closure 2e-7.
+- U1 met: with the options unset, and with the old cloud transport alone, 3 physics intervals + dynamics are bit-identical to the previous code (mu, U, V, W, Th, phi, Qv, rain, cloud).
+- P1 (60 x 48 box round Michaung +48 h, not the full 9 km area; 12 calls): finite; V2 0.065 / 0.125 W m-2 met; V1 p99 9.9e-6 met; **V1 mean 1.61e-6 at call 2, limit 1e-6 -> NOT met.**
+  5-why: (1) the excess is only in call 2; calls 3-12 are 6.6e-8 to 1.9e-7; (2) the same run without rain tracers (aut_ev) has 1.59e-6 at call 2; (3) call 1 has 1.6e-3 in both = the known one-time cloud creation at the first call (SA-V D3); (4) call 2 still carries the end of that start, which weighs more in a small storm-centred box than over the full area (SA-V: 2.3e-7); (5) so the residual is the old cloud start, not the rain tracers (they add 2e-8). I do not change the limit: P1 stays NOT met as registered.
+- P1 information: grid-scale rain now reaches the ground over calls 2-12 instead of all in call 1 (222 mm/day in one call before). Freezing/melting heat (rain_lf): column budget closes, surface rain -0.2 %.
+- C1 coupled run, same box, 2 h, fixed boundaries (information): all finite, no negative rain. Mean rain 8.7 mm (present) vs 6.1 mm + 2.1 mm still in the air (0.77 rain, 1.36 snow); largest cell 63 -> 31 mm. In a 5-day run the delay is ~1-2 h at the start; the spreading of the peaks stays. This can LOWER the heavy-rain hit rate - to watch.
+
+## Not shown
+No storm score yet: none of this shows a better forecast. Fall-speed law integration is mine (checked only against Kessler). Fixed 0.3 rain-area fraction. The cloud source gap (review #7) is open and limits what any cloud transport can gain.
+
+## GPU tests, ranked (one variant per job; same command as the current baseline job of that storm, adding only the variables)
+1. tn-rp-<storm>: `R5_RAINP=1` before `R5_TOFD=1 ...` in the r5_run command, output name rp_<storm>.json. Expected gain: rain placement on the coast and hills, no instant rain. ~6-7 GPU h for 5 storms (extra cost to be read from the first job). To save time run Nivar and Mandous first (landfall in Tamil Nadu).
+2. tn-cb-<storm>: `R5_CLDADV=1 R5_XTRBC=1` = SA-5b re-judged with the edge defect fixed; rain correlation doubled before. Never run R5_CLDADV without R5_XTRBC again.
+3. tn-rpc-<storm>: `R5_CLDADV=1 R5_RAINP=1`, only if 1 and 2 each pass.
+4. `R5_RAINP=1 R5_RAINLF=1`, last.
+R5_RAINP replaces aut_ev (tn-rf1, held): if test 1 goes first, the 5 rf1 jobs are not needed. The base must be the baseline adopted after VI-2 / HR-IC. Suggested rule: CMB-1 (1)-(4), lost/false landfall against it.
