@@ -39,3 +39,29 @@ RMS against the 37-level columns, 5-start mean (worst storm). Limits, worst stor
 | R3 + mean detail | 0.19 (0.21) | same | 0.27 | 1.10 | 1.09, 1.13 |
 R2 halves the temperature error between levels (the analysed heights hold that information) but wind and humidity detail is simply not in 14 levels. All NOT met.
 **R4, registered here:** detail from the GFS analysis (0.25 deg, 25-50 hPa steps in the troposphere: [inventory of the 0.5 deg file](https://www.nco.ncep.noaa.gov/pmb/products/gfs/gfs.t00z.pgrb2.0p50.f003.shtml); the 0.25 deg list is checked by the reader). filled = ECMWF by R2/R1 + (GFS - the same filling of GFS from the 14 levels). Checks: (a) if GFS = ECMWF + any field linear in ln p, the filled levels are exact to 0.02 K / 0.02 m/s / 0.02 g/kg; (b) the 14 ECMWF levels stay untouched; (c) PROXY only, because no real GFS file with these levels is on this machine: 'GFS' = ERA5 smoothed to 1.5 deg; report the error, no pass claim.
+
+## 5. Results (23 Dec 09:52 IST)
+- **P-1, P-2, P-4: 15 of 15 checks PASS** (ecCodes files made on disk; real GFS start of 16 Nov 2026 for the last fallback). First run 9 of 10: the sea-temperature average was 0.015 K off (limit 0.01) because 0.05 deg cells lying exactly on a box edge went to one side; now shared half and half: 0.003 K. The full column test for the 0.1 deg set used a 0.5 deg grid to save memory; the real 0.1 deg grid was decoded for one field.
+- **P-3: NOT met**, P-3b R1-R3: NOT met (sections 2, 4). **R4:** (a) and (b) PASS (exact, given levels untouched). The first version failed (a): it bent both models with cubics and heights, which is not additive; replaced by straight lines on both sides plus the difference.
+- **R4 proxy (information; 'GFS' = ERA5 smoothed to 1.5 deg, so too kind):** 850 hPa T 0.15 K, wind 0.21 m/s (was 0.24 and 0.40); 800 hPa T 0.22 K, humidity 0.48 g/kg, wind 0.43 m/s (was 0.59, 1.15, 1.15). Worst storm 850 hPa: T 0.19 K (limit 0.10: NOT met), wind 0.26 (limit 0.3: met). T over all layers 0.33 K is worse than R2's 0.24: GFS has no 125, 175 and 225 hPa. Real GFS errors will add to this.
+- **P-5 PASS:** real r5_run.py on a 40 x 36 domain, 6 h, twice: all other outputs identical; the 03 UTC rain equals the exact interpolation to 2e-7 mm; no 'rain_' name added. products.py uses the exact map when present. r5b_score.py and sc3_score.py do NOT read it yet (their owner's decision).
+- **P-6: 8 of 8 PASS.** First version of the crossing test was trivial (answer 100 %); replaced by a 70.6 % case: 71.2 %.
+
+## 6. How to use
+| Step | Command |
+|---|---|
+| ECMWF start | `python scripts/ops/ec_start.py SRC 2027020112 hric_live.npz [--res 0p1] [--gfs GFS_SRC]` then `R5_HRIC=hric_live.npz` (and R5_HRLAND) |
+| Sea temperature | `python scripts/ops/sst.py 2027020112 sst.npz --ostia F.nc --oisst F.nc --gfs live_GFSM_...npz`, then last argument of global_run.py |
+| Exact rain day | `R5_RAIN03=1` before r5_run.py: recommended for EVERY 9 km job from now on (no cost, output only) |
+| Public texts | `public.write(x, maps.npz, out.json, track, calib)` |
+Example text (VI-1 Nivar): "Cuddalore: heavy rain, about 95 mm averaged over the district. Model points within 50 km range from 75 to 130 mm." No landfall percentage appears until 20 storms have been checked (now 5).
+
+## 7. Recommendation, by gain per GPU hour
+1. `R5_RAIN03=1` on every job: 0 h.
+2. OPS-A (VI-2 from an ordinary live position), 5 storms, ~3.9 h - only if VI-2 is adopted.
+3. HR-IC-14: not worth it now; HR-IC itself shows no clear gain.
+4. Before HR-IC goes live: compare ec_start + GFS detail with ERA5 on ONE real day (no GPU, needs a GitHub job that can reach the data sites).
+
+## 8. Not shown
+No live ECMWF, GFS or OSTIA file was read: names and index layout follow published descriptions and need one real-day check (the 0.1 deg name and the soil fields first). GFS levels were read from the 0.5 deg inventory. OSTIA needs a free Copernicus Marine account (I did not find this stated; to check); no downloader for it is written, and run_cycle.py still has only the dry backend. The live-position errors are for all systems, not for depressions at the start time. The track errors in track_calib.json come from 5 storms. Texts are in English only.
+Files for Sridhar: docs/ops/licences.md, docs/ops/letter_imd.md, docs/ops/letter_tnsdma.md (drafts, NOT sent).
