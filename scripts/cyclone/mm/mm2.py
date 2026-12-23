@@ -136,7 +136,7 @@ DEFAULTS = dict(rh_deep=0.8, tau_deep=2400.0, tau_shallow=3600.0, tau_cmt=6 * 36
                 z0_land=0.1, cap_land=2e5, bucket=0.15, alb_sea=0.07, alb_land=0.2, k_wv=0.1, k_dry=2.2e-4, k_cld=0.08, k_sw=0.012,
                 h_ml=40.0, ent=0.6, tau_strat=15 * 86400.0, sponge=86400.0, sst_off=0.0, sppt=0.0, sppt_seed=0, gust=1.0, sppt_on=None,
                 conv='mf', entr=1.5e-4, mf_cap=0.3, mf_closure='cape', rad='radcloud', rad_every=2,
-                mf_kick_t=0.5, mf_kick_q=0.0005, mf_org=0.0, mf_wup=0.0, mf_dd=0.5, shallow='mse', sh_top=0.0, bmj_dt=0.5, rad_prm=None, bmj_ice=0.0, ck_z=0.5, sh_taper=0.0, pbl_tm=0.0, sh_trig=0.0, sh_clos=0.0, ev_frac=0.3, mf_wke=0.0, rad_top=0.12, mf_capdp=0.0, sp_quad=0.0, sp_top=0.05, src_dp=0.0, mf_dmin=25000.0, sh_dtop=0.0, sh_cap=0.0, sh_mflux=0.0, cmt_mf=0.0, cmt_cu=0.7, cld_pdf=0.0, ent_top=0.0, evap_ifs=0.0, sfc_imp=0.0, bl_lcl=0.0, sfc_sal=0.0, drag_imp=0.0, soil_fr=0.0, soil_mu=1400.0, land_rs=0.0, sh_depth=0.0, sh_eps=0.0, sh_det=0.0, sh_dmax=30000.0, edmf=0.0, sh_ifs2=0.0, sh_wtest=0.0, sbl_ifs=0.0, bl_exc_ws=0.0, tofd=0.0, sfc_mo_h=0.0, dp_ifs=0.0, dp_ifs_exc=0.0, sfc_mo_land=0.0, cld_prog=0.0, cld_det=0.0, mf_ice_ifs=0.0, sst_fill=0.0, tau_ifs=0.0, ifs_n=0, cld_sed=0.0, cld_adv=0.0, cld_sub=0.0, cld_iaut=0.0, reloc_sub=0.0, phys_ifs=0.0, bl_entr=0.0, ifs_pbl=1.0, mf_mix_exact=0.0, skin_ifs=0.0, skin_lam=10.0, emis_land=1.0, dd_ifs=0.0, lsc_mix=0.0, midlev=0.0, lsc_sub=0.0, sh_off=0.0, phys_off=False, mono=True, mf_ice=0.0, ocean3d=None, ocean_ana=None)
+                mf_kick_t=0.5, mf_kick_q=0.0005, mf_org=0.0, mf_wup=0.0, mf_dd=0.5, shallow='mse', sh_top=0.0, bmj_dt=0.5, rad_prm=None, bmj_ice=0.0, ck_z=0.5, sh_taper=0.0, pbl_tm=0.0, sh_trig=0.0, sh_clos=0.0, ev_frac=0.3, mf_wke=0.0, rad_top=0.12, mf_capdp=0.0, sp_quad=0.0, sp_top=0.05, src_dp=0.0, mf_dmin=25000.0, sh_dtop=0.0, sh_cap=0.0, sh_mflux=0.0, cmt_mf=0.0, cmt_cu=0.7, cld_pdf=0.0, ent_top=0.0, evap_ifs=0.0, sfc_imp=0.0, bl_lcl=0.0, sfc_sal=0.0, drag_imp=0.0, soil_fr=0.0, soil_mu=1400.0, land_rs=0.0, sh_depth=0.0, sh_eps=0.0, sh_det=0.0, sh_dmax=30000.0, edmf=0.0, sh_ifs2=0.0, sh_wtest=0.0, sbl_ifs=0.0, bl_exc_ws=0.0, tofd=0.0, sfc_mo_h=0.0, dp_ifs=0.0, dp_ifs_exc=0.0, sfc_mo_land=0.0, cld_prog=0.0, cld_det=0.0, mf_ice_ifs=0.0, sst_fill=0.0, tau_ifs=0.0, ifs_n=0, dp_off=0.0, cld_sed=0.0, cld_adv=0.0, cld_sub=0.0, cld_iaut=0.0, reloc_sub=0.0, phys_ifs=0.0, bl_entr=0.0, ifs_pbl=1.0, mf_mix_exact=0.0, skin_ifs=0.0, skin_lam=10.0, emis_land=1.0, dd_ifs=0.0, lsc_mix=0.0, midlev=0.0, lsc_sub=0.0, sh_off=0.0, phys_off=False, mono=True, mf_ice=0.0, ocean3d=None, ocean_ana=None)
 RADKEYS = ('heating', 'sw_net_sfc', 'lw_dn_sfc', 'olr', 'cover')       # kept in the carry between radiation calls (rad_every > 1)
 # settings an ensemble member may change without recompiling: carried as numbers inside the run (carry['prm'])
 DT_MAX = {'T42': 60.0, 'T63': 40.0, 'T85': 30.0, 'T106': 20.0, 'T119': 20.0, 'T170': 20.0, 'T213': 15.0, 'T255': 12.0}
@@ -246,6 +246,7 @@ class Model:
         levs = np.asarray(levs, float); N = lambda x: self.to_nodes(x, lats, lons)
         T3, Q3, U3, V3 = [N(f3[k]) for k in ('temperature', 'specific_humidity', 'u_component_of_wind', 'v_component_of_wind')]
         ps = N(ps_pa); zs = np.maximum(N(zs_m), 0.0); land = N(lsm) > 0.5
+        if self.S.get('ana_hr'): T3, Q3, U3, V3, ps, levs = self.ana_hr(T3, Q3, U3, V3, ps, zs, levs, when)
         if self.S.get('sst_fill', 0):
             # sst_fill (25 Nov, P5b 5-why INPUT defect): the old line filled SST NaNs over land with 0 K BEFORE interpolating to the model grid,
             # so coastal sea nodes were blended with 0 K (Bay sea nodes 2.7 K too cold on average, some ~278 K; nodes < 260 K became land).
@@ -332,6 +333,30 @@ class Model:
             carry['rad'] = dict(heating=jnp.zeros((len(self.sig),) + zs.shape, jnp.float32), sw_net_sfc=z2, lw_dn_sfc=z2, olr=z2, cover=z2)
             if self.S.get('ent_top', 0): carry['rad'].update(lw_cld=jnp.zeros((len(self.sig),) + zs.shape, jnp.float32), cloud=jnp.zeros((len(self.sig),) + zs.shape, jnp.float32))
         return st, carry
+    def ana_hr(self, T3, Q3, U3, V3, ps, zs, levs, when, ramp=4.0):
+        """ana_hr=<path of hric_fields.npz> (23 Dec, docs/agents/gaja.md; default off): the start analysis inside the pack's box from ERA5 0.25 deg
+        on its own levels (>= 50 hPa) instead of the 1.5 deg / 13-level library. Pack fields are averaged 3 x 3 (0.75 deg, one T170 cell) before
+        interpolation; weight 1 inside, 0 over the outer `ramp` degrees to the box edge; surface pressure blended as sea-level pressure on the
+        library's terrain. Outside the box the library fields are kept (linear in ln p on the finer level list). Before the storm relocation."""
+        Z = np.load(self.S['ana_hr']); key = when.strftime('%Y-%m-%dT%H'); tt = [str(t) for t in Z['times']]
+        if key not in tt: raise SystemExit(f'ana_hr: {key} not in {self.S["ana_hr"]}')
+        i = tt.index(key); v3 = [str(x) for x in Z['v3']]; v2 = [str(x) for x in Z['v2']]; pl = np.asarray(Z['levs'], float); kp = np.where(pl >= max(50.0, float(np.min(levs))))[0]
+        la = np.asarray(Z['lats'], float); lo = np.asarray(Z['lons'], float); fl = la[0] > la[-1]; la = la[::-1] if fl else la; f3 = Z['f3'][i]; f2 = Z['f2'][i]
+        inb = (self.LA >= la[0]) & (self.LA <= la[-1]) & (self.LO >= lo[0]) & (self.LO <= lo[-1]); pts = np.stack([self.LA[inb], self.LO[inb]], -1)
+        w = np.clip(np.minimum(np.minimum(pts[:, 0] - la[0], la[-1] - pts[:, 0]), np.minimum(pts[:, 1] - lo[0], lo[-1] - pts[:, 1])) / ramp, 0.0, 1.0)
+        def hr(a):
+            a = np.asarray(a, float); a = a[::-1] if fl else a; return RGI((la, lo), ndi.uniform_filter(a, 3, mode='nearest'))(pts)
+        lib = np.asarray(levs, float); new = np.unique(np.r_[lib, pl[kp]]); ll = np.log(lib); out = []
+        def relev(X, src):                                                                          # [k, ...] on levels src -> new levels, linear in ln p, constant beyond the ends
+            ls = np.log(src); q = np.clip(np.log(new), ls[0], ls[-1]); j = np.clip(np.searchsorted(ls, q, 'right') - 1, 0, len(ls) - 2); f = ((q - ls[j]) / (ls[j + 1] - ls[j])).reshape((-1,) + (1,) * (X.ndim - 1)); return (1 - f) * X[j] + f * X[j + 1]
+        for X, nm in ((T3, 'temperature'), (Q3, 'specific_humidity'), (U3, 'u_component_of_wind'), (V3, 'v_component_of_wind')):
+            Y = relev(np.asarray(X, float), lib); H = relev(np.stack([hr(f3[v3.index(nm), k]) for k in kp]), pl[kp]); Y[:, inb] = (1 - w) * Y[:, inb] + w * H; out.append(Y)
+        zh = np.maximum(hr(f2[v2.index('geopotential_at_surface')]) / 9.80616, 0.0); slp_h = hr(np.asarray(f2[v2.index('mean_sea_level_pressure')], float))
+        kl = np.clip((lib[:, None] * 100.0 < ps[inb][None]).sum(0) - 1, 0, len(lib) - 1); Tl = np.take_along_axis(np.asarray(T3, float)[:, inb], kl[None], 0)[0]; fac = np.exp(G * zs[inb] / (RD * (Tl + 0.0065 * zs[inb] / 2)))
+        slp_l = ps[inb] * fac; hill = np.clip(1.0 - np.maximum(zs[inb], zh) / 500.0, 0.0, 1.0)      # sea-level pressure means little over high ground: library kept there
+        ps = np.array(ps, float); ps[inb] = (slp_l + w * hill * (slp_h - slp_l)) / fac
+        print('ana_hr: ERA5 0.25 deg start in', la[0], la[-1], lo[0], lo[-1], 'levels', len(new), 'weight-1 nodes', int((w >= 1).sum()), flush=True)
+        return out[0], np.maximum(out[1], 0.0), out[2], out[3], ps, new
     def bogus(self, T3, Q3, U3, V3, ps, levs, lat, lon, vmax_kt, rmw_km=None, R_out=None, B=1.4, t_hours=None):
         """Replace the analysis vortex by a balanced Holland vortex: lowest-level max wind vmax_kt/0.85 at radius rmw_km,
         decaying upward (weak above 400 hPa), in gradient balance; warm core from hydrostatic balance; moist core."""
@@ -889,6 +914,21 @@ class Model:
         # 786 m vs the model's 412 m (flux_vs_era5.py).
         zcb = zlcl + jnp.where(S['bl_lcl'] > 1.5, zc[-1], 0.0)
         hbl = jnp.where((S['bl_lcl'] > 0) & (zcb < hbl), jnp.maximum(zcb, 100.0), hbl)
+        if self.S.get('bl_vh', 0) in (1, 2):
+            # bl_vh (22 Dec, storm over-deepening 5-why, docs/agents/deep.md): in a storm core the lowest air is nearly saturated, so the
+            # cloud-base limit (bl_lcl) cuts the mixing depth to ~100-300 m although the turbulence there is driven by SHEAR and passes cloud base.
+            # Shear-driven depth after Vogelezang & Holtslag (1996), as for hurricane K-profile schemes (NOAA repository 49013, eq. 16):
+            # Ri(z) = g/thv1 (thv - thv1)(z - z1) / ((u-u1)^2 + (v-v1)^2 + 100 u*^2) reaches 0.25, linear between levels. Sea only.
+            riv = G / thv1 * (thv - thv1) * (zc - zc[-1:]) / ((u - u1) ** 2 + (v - v1) ** 2 + 100.0 * ust ** 2 + 1e-3)
+            _n = zc.shape[0]; kv = jnp.max(jnp.where(riv > 0.25, jnp.arange(_n)[:, None, None], -1), axis=0); kv_ = jnp.clip(kv, 0, _n - 2)
+            _ta = lambda X, k: jnp.take_along_axis(X * jnp.ones_like(T), k[None], 0)[0]
+            _w = jnp.clip((0.25 - _ta(riv, kv_ + 1)) / jnp.maximum(_ta(riv, kv_) - _ta(riv, kv_ + 1), 1e-6), 0.0, 1.0)
+            hvh = jnp.clip(_ta(zc, kv_ + 1) + _w * (_ta(zc, kv_) - _ta(zc, kv_ + 1)), 0.0, 3000.0)
+            # bl_vh 2: weighted by the mechanical share u*^3 / (u*^3 + 7 eps kappa w*^3) of the Troen-Mahrt mixing velocity (w*^3 = B h): in a buoyant
+            # trade-wind layer cloud base stays the limit (P1 fix, 4 Nov), in a storm the shear depth applies
+            _B = jnp.maximum(G / thv1 * (H / (rho * CP) + 0.61 * th1 * E / rho), 0)
+            _m = ust ** 3 / jnp.maximum(ust ** 3 + 7.0 * 0.1 * KARM * _B * hvh, 1e-9) if self.S['bl_vh'] >= 2 else 1.0
+            hbl = jnp.where(sea, hbl + _m * jnp.maximum(hvh - hbl, 0.0), hbl)
         # pbl_tm = 1: Troen & Mahrt (1986) / Hong & Pan (1996) as in NCEP and ECMWF-type K-profiles: w* from the actual
         # boundary-layer height, ws = (u*^3 + 7 eps kappa w*^3)^(1/3) with eps = 0.1 (the old line had 0.6 x 0.1 x kappa:
         # ~12x too small, so daytime mixing was ~2.3x too weak), and a counter-gradient heat/moisture flux (below)
@@ -920,6 +960,20 @@ class Model:
             fm = 1.0 / (1.0 + 10.0 * rip / jnp.sqrt(1.0 + rip)); fh = 1.0 / (1.0 + 10.0 * rip * jnp.sqrt(1.0 + rip))
             inb = stab_c[None] & (zh < hbl[None])
             Kh = jnp.where(inb, jnp.clip(lmix ** 2 * dUdz * fh, 0.0, 500.0), Kh); Km = jnp.where(inb, jnp.clip(lmix ** 2 * dUdz * fm, 0.0, 500.0), Km)
+        if self.S.get('bl_vh', 0) >= 3:
+            # bl_vh 3 (23 Dec, docs/agents/deep.md F + review_bl.md): the cloud-base cap stays, the missing SHEAR mixing above it is added:
+            # K = l^2 (S^2 - max(N^2, 0))^(1/2), 1/l^2 = 1/(kappa z)^2 + 1/(75 m)^2 (Bryan & Rotunno 2009; Bryan et al. 2017 eqs 1-2). N^2 is the moist
+            # value in the cloudy part of the box (the model's own cloud fraction): g/T (dT/dz + Gamma_m)(1 + L qs/(R T)), dry elsewhere; the condensate
+            # loading term is left out. max(N^2, 0): buoyant mixing stays with the cumulus schemes. Not inside a stable boundary layer (sbl_ifs).
+            dzv = jnp.maximum(zc[:-1] - zc[1:], 1.0); Tb = 0.5 * (T[:-1] + T[1:]); pbv = 0.5 * (p[:-1] + p[1:]); qsv = qsat(Tb, pbv); lr = LV * qsv / (RD * Tb)
+            Gm = G / CP * (1 + lr) / (1 + LV ** 2 * qsv * 0.622 / (CP * RD * Tb ** 2))
+            N2d = G * (thv[:-1] - thv[1:]) / (0.5 * (thv[:-1] + thv[1:]) * dzv); N2m = G / Tb * ((T[:-1] - T[1:]) / dzv + Gm) * (1 + lr)
+            ac = jnp.clip(0.5 * (cr['cfa'][:-1] + cr['cfa'][1:]), 0.0, 1.0) if 'cfa' in cr else 0.0
+            K3 = jnp.sqrt(jnp.maximum(dUdz ** 2 - jnp.maximum(ac * N2m + (1 - ac) * N2d, 0.0), 0.0)) / (1.0 / (KARM * jnp.maximum(zh, 1.0)) ** 2 + 1.0 / 75.0 ** 2)
+            if self.S['bl_vh'] >= 4:                                                                # bl_vh 4: only the cloudy part of the box (clear-air mixing unchanged)
+                K3 = ac * jnp.sqrt(jnp.maximum(dUdz ** 2 - jnp.maximum(N2m, 0.0), 0.0)) / (1.0 / (KARM * jnp.maximum(zh, 1.0)) ** 2 + 1.0 / 75.0 ** 2)
+            stab3 = ((H + 0.61 * CP * th1 * E) <= 0.0)[None] & (zh < hbl[None])
+            K3 = jnp.where(stab3, 0.0, jnp.clip(K3, 0.0, 500.0)); Kh = jnp.maximum(Kh, K3); Km = jnp.maximum(Km, K3)
         if self.S.get('bl_entr', 0) > 0:
             # bl_entr (11 Nov, IFS Cy50r1 Part IV eq. 3.50): entrainment at the top of the convective boundary layer, w'thv'_top =
             # -0.2 w'thv'_surface, as a diffusion coefficient on the first interface at/above the BL top: K_e = 0.2 B_s dz / dthv.
@@ -1112,6 +1166,9 @@ class Model:
             self._cmt_M = Cv['M']; P_ifs = Cv['P_sfc']; LF_ifs = Cv['lf_col']   # 21 Dec: column fusion-heat source of IFS convection (W m-2), for the energy budget
         elif S['conv'] == 'mf':                                                                       # mass-flux scheme replaces the adjustment
             dTc, dqc, Pmf, regmf, okmf = self.conv_mf(Tn, qn, p, mass, zc, sig, dsig, ps, ksrc, S, dt, div=div, E=E, Hs=H)
+            if self.S.get('dp_off', 0):                                                            # dp_off (22 Dec, 3 km): no parameterised DEEP convection (resolved by the grid); shallow plume kept
+                dTc, dqc, Pmf = jnp.zeros_like(dTc), jnp.zeros_like(dqc), jnp.zeros_like(Pmf); regmf, okmf = jnp.zeros_like(regmf), jnp.zeros_like(okmf)
+                self._cmt_M = jnp.zeros_like(dTc); self._det = None
             reg, ok = regmf, okmf
             on_dp = okmf.astype(jnp.float32); on_sh = jnp.zeros_like(on_dp)
             if S['shallow'] == 'mf':                                                                 # shallow cumulus as a non-raining mass-flux plume
@@ -1231,7 +1288,8 @@ class Model:
             # none in a near-saturated layer (the old (1 - RH) form kept cooling a moist boundary layer)
             # 21 Dec (SA-IFS fail-5why): with phys_ifs the convective rain has ALREADY fallen/evaporated inside ifs_phys (P_sfc) -
             # passing its production profile here again evaporated it twice and dropped P_ifs from the surface rain (water + energy budget breaks)
-            Psurf, ev, _lim = evapifs.fall_ifs(src, (jnp.zeros_like(Pconv_src) if self.S.get('phys_ifs', 0) else Pconv_src), qn, qs, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn), self.land, jnp.clip(af, 0.05, 0.95), dt,
+            # rain_prog (22 Dec): grid-scale rain is carried as Qr/Qs and falls in rainfall.step below; only convective rain falls here
+            Psurf, ev, _lim = evapifs.fall_ifs((jnp.zeros_like(src) if self.S.get('rain_prog', 0) else src), (jnp.zeros_like(Pconv_src) if self.S.get('phys_ifs', 0) else Pconv_src), qn, qs, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn), self.land, jnp.clip(af, 0.05, 0.95), dt,
                                               jax.lax.scan, jnp)
             if self.S.get('phys_ifs', 0): Psurf = Psurf + P_ifs
         else:
@@ -1330,7 +1388,18 @@ class Model:
                 # latent heating (the first try fed it back inside the physics step and blew up: Clausius-Clapeyron feedback ~2.5x per step).
                 cnet = jnp.where(init, jnp.clip(cnd - ev1 - ev2, -jnp.maximum(q0, 0.0) / dt, 0.5 * jnp.maximum(qc_, 0.0) / dt) - ev0, 0.0)   # cannot condense vapour that is not there; ev0 = consistency evaporation
                 cnet_aut = jnp.where(init, (jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt) * mass).sum(0), 0.0)
-                if self.S.get('aut_ev', 0) and self.S.get('evap_ifs', 0):
+                if self.S.get('rain_prog', 0) and 'qrp' in cr:
+                    # rain_prog (22 Dec, scale audit #6 part 2): grid-scale condensation rain + autoconversion become prognostic rain/snow
+                    # with a fall speed; evaporation goes through cnet (as aut_ev); surface rain + snow through caut
+                    import rainfall
+                    assert self.S.get('evap_ifs', 0), 'rain_prog needs evap_ifs'
+                    _esw = 611.21 * jnp.exp(17.502 * (Tn - 273.16) / (Tn - 32.19)); _esi = 611.21 * jnp.exp(22.587 * (Tn - 273.16) / (Tn + 0.7))
+                    _al = jnp.clip((Tn - 250.16) / 23.0, 0.0, 1.0) ** 2; _em = _al * _esw + (1.0 - _al) * _esi; _qsr = 0.622 * _em / jnp.maximum(p - 0.378 * _em, 1.0)
+                    _rs = src + jnp.where(init, jnp.minimum(aut, jnp.maximum(q0, 0.0) / dt), 0.0) * mass
+                    qrp_n, qsp_n, _evr, _dTf, _PR, _PS = rainfall.step(cr['qrp'], cr['qsp'], _rs, Tn, qn, _qsr, p * jnp.ones_like(qn), ps, mass, sig * jnp.ones_like(qn),
+                                                                       jnp.clip(af, 0.05, 0.95), dt, nsub=int(self.S.get('rain_nsub', 2)), lf=float(self.S.get('rain_lf', 0.0)))
+                    cnet = cnet - _evr / mass; cnet_aut = _PR + _PS; dT = dT + _dTf
+                elif self.S.get('aut_ev', 0) and self.S.get('evap_ifs', 0):
                     # aut_ev (21 Dec, SA-V defect D2 / scale audit #6): the cloud scheme's autoconversion rain falls through the column and evaporates
                     # below cloud with the same IFS grid-scale rain evaporation as the other rain (evapifs.fall_ifs); the evaporation is a vapour gain
                     # and cooling, i.e. negative net condensation, so it is taken out of cnet (cloud_apply applies cnet to T and q only, not to the
@@ -1426,7 +1495,7 @@ class Model:
             dT = dTbl + (dT - rad - dTbl) * fac + rad; dq = dqbl + (dq - dqbl) * fac
         _Rr = locals().get('Rr'); _cov = _Rr['cover'] if isinstance(_Rr, dict) and 'cover' in _Rr else jnp.zeros_like(Ts)   # diagnostic only (19 Nov)
         diag = dict(**({'lf_ifs': LF_ifs} if self.S.get('phys_ifs', 0) else {}), cover=_cov, rain=Psurf + Pc * 0.0, H=H, E=E, ust=ust, tx=taux, ty=tauy, fst=fst, stab=(rib > 0).astype(jnp.float32), txn=-rho * cdn * V1 * u1, zmo=zt_d, wst=wst_d, V1=V1, sw_sfc=sw_sfc, lw_dn=lw_dn, Ts=Ts, chv=chv, beta=beta, dqsdT=qss * 17.67 * 243.5 / (Ts - 29.65) ** 2)
-        if cfa_n is not None: diag.update(cfa_n=cfa_n, cql_n=cql_n, cTp_n=cTp_new, **({'cnet': cnet, 'caut': cnet_aut} if cnet is not None else {}))
+        if cfa_n is not None: diag.update(cfa_n=cfa_n, cql_n=cql_n, cTp_n=cTp_new, **({'cnet': cnet, 'caut': cnet_aut} if cnet is not None else {}), **({'qrp_n': qrp_n, 'qsp_n': qsp_n, 'rfus': _dTf} if 'qrp' in cr else {}))
         # P1 diagnostic (3 Nov): boundary-layer top vs lifting condensation level of the lowest-level air
         # (Bolton-type estimate z_lcl ~ 125 m per K of dew-point depression)
         rib0 = G * zc * (thv - thv1) / (thv1 * Vz2)                                                  # 24 Nov: IFS 3.10.1 diagnostic BLH (no parcel excess), output only
@@ -1447,7 +1516,7 @@ class Model:
         q_hi = jnp.take_along_axis(rib0, k2_[None], 0)[0]; q_lo = jnp.take_along_axis(rib0, (k2_ + 1)[None], 0)[0]
         y_hi = jnp.take_along_axis(zc, k2_[None], 0)[0]; y_lo = jnp.take_along_axis(zc, (k2_ + 1)[None], 0)[0]
         hbl_ifsi = jnp.where((k2 >= 0) & (k2 <= Lv - 2), y_lo + jnp.clip((0.25 - q_lo) / jnp.maximum(q_hi - q_lo, 1e-6), 0.0, 1.0) * (y_hi - y_lo), hbl_ifs)
-        diag.update(hbl=hbl, zlcl=zlcl, hbl_ifs=hbl_ifs, hbl_tm=hbl_tm, excess=excess, hbl10=hbl10, hbl10i=hbl10i, hbl_ifsi=hbl_ifsi)
+        diag.update(km_bl=Km, hbl=hbl, zlcl=zlcl, hbl_ifs=hbl_ifs, hbl_tm=hbl_tm, excess=excess, hbl10=hbl10, hbl10i=hbl10i, hbl_ifsi=hbl_ifsi)
         diag.update(rain_csrc=jnp.sum(Pconv_src, 0), rain_lsrc=jnp.sum(src, 0), ev_prof=ev)   # diagnostic only (20 Nov): rain produced by convection / grid-scale, evaporation per layer
         if self.S.get('conv_diag', 0) and getattr(self, '_shd', None) is not None: diag.update(**self._shd)
         if S['conv'] == 'mf': diag.update(on_dp=on_dp, on_sh=on_sh, on_bmjsh=(shallow & ~okmf).astype(jnp.float32))
@@ -1667,6 +1736,7 @@ class Model:
             out.update(acc_sw=cr['acc_sw'] + dt * d['sw_sfc'], acc_lw=cr['acc_lw'] + dt * (d['lw_dn'] - SB * d['Ts'] ** 4), acc_sh=cr['acc_sh'] + dt * d['H'], acc_lh=cr['acc_lh'] + dt * LV * d['E'])
         if 'cfa' in cr:
             out['cfa'] = d['cfa_n']; out['cql'] = d['cql_n']; out['cTp'] = d['cTp_n']; out['cinit'] = jnp.ones_like(cr['cinit'])   # cld_prog carry
+            if 'qrp_n' in d: out['qrp'] = d['qrp_n']; out['qsp'] = d['qsp_n']                        # rain_prog
             if 'cnet' in d: out['cnet'] = d['cnet']; out['rain'] = out['rain'] + dt * d['caut']
         if 'ondp' in cr: out['ondp'] = cr['ondp'] + dt * d['on_dp']                                   # conv_diag: time-integrated deep-active flag
         if 'onsh' in cr: out['onsh'] = cr['onsh'] + dt * d['on_sh']                                   # conv_diag: time-integrated shallow-active flag

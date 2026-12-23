@@ -19,10 +19,14 @@ if STAGE == 'global':
     import mm2, ourens as O, landinit, r5_link as L
     C_ = json.load(open(CFG)); var = C_['variants'][0]
     Z = dict(np.load(LIB)); TT = [str(t) for t in Z['times']]; V3 = [str(v) for v in Z['v3']]; V2 = [str(v) for v in Z['v2']]
-    s_ = [s for s in O.LIBL if s['name'] == STORM][0]; g = O.gen_time(s_)
+    SID = os.environ.get('R5_SID')                                  # 22 Dec (verify): pick the storm by best-track id (unnamed storms); unset = by name as before
+    NOSTORM = os.environ.get('R5_NOSTORM') == '1'                    # 22 Dec (agent/rain): rain event without a cyclone - STORM is only a label, start = R5_T0, no bogus / relocation, no best track
+    if NOSTORM: assert os.environ.get('R5_T0'), 'R5_NOSTORM=1 needs R5_T0=YYYY-MM-DDTHH'; g = None
+    else: s_ = [s for s in O.LIBL if (s['sid'] == SID if SID else s['name'] == STORM)][0]; g = O.gen_time(s_)
     if os.environ.get('R5_T0'): import datetime as _dt; g = _dt.datetime.strptime(os.environ['R5_T0'], '%Y-%m-%dT%H')   # 20 Dec: later start inside the 9 km box
     key = g.strftime('%Y-%m-%dT%H'); k = TT.index(key)
-    P0 = O.path_of(s_); st0 = next(((p[1], p[2], p[3]) for p in P0 if p[0] >= g), None)
+    P0 = [] if NOSTORM else O.path_of(s_); st0 = next(((p[1], p[2], p[3]) for p in P0 if p[0] >= g), None)
+    if os.environ.get('R5_STORM') and not NOSTORM: st0 = tuple(float(q) for q in os.environ['R5_STORM'].split(','))   # ops2 (23 Dec): 'lat,lon,vmax_kt' as a live advisory gives it, instead of the best track
     f3 = {v: Z['f3'][k, V3.index(v)] for v in V3}; F2k = Z['f2'][k]
     M = mm2.Model(var.get('grid', C_.get('grid', 'T170')), var.get('layers', 32), C_.get('dt_min', 20.0), var.get('set'))
     pk = C_.get('sst_hr_pack')
@@ -30,19 +34,22 @@ if STAGE == 'global':
         zz = np.load(pk); kk = 's' + g.strftime('%Y%m%d%H')
         if kk in zz.files:
             np.savez('/kaggle/working/_sst_hr.npz', sst=zz[kk], lat=zz['lat'], lon=zz['lon']); M.S['sst_hr'] = '/kaggle/working/_sst_hr.npz'
+        else: print('WARNING: no 0.25 deg SST for', key, 'in', pk, '- the library SST (1.5 deg) is used', flush=True)
+    if NOSTORM and pk and 'sst_hr' not in M.S: raise SystemExit(f'R5_NOSTORM: 0.25 deg SST for {key} missing ({pk}) - stopped before using GPU time')
+    if os.environ.get('R5_GANA'): M.S['ana_hr'] = os.environ['R5_GANA']   # 23 Dec (agent/rain): 80 km start from the ERA5 0.25 deg / 37-level pack (path) inside its box
     state, carry = M.init(f3, Z['levs'], Z['lats'], Z['lons'], F2k[V2.index('surface_pressure')], F2k[V2.index('geopotential_at_surface')] / 9.80616,
                           F2k[V2.index('sea_surface_temperature')], F2k[V2.index('land_sea_mask')],
-                          storm=dict(lat=st0[0], lon=st0[1], vmax_kt=st0[2] or 25.0), when=g, **landinit.land_kwargs(F2k, V2))
+                          storm=None if NOSTORM else dict(lat=st0[0], lon=st0[1], vmax_kt=st0[2] or 25.0), when=g, **landinit.land_kwargs(F2k, V2))
     M.build(g); state = M.dfi(state)
     LB = L.global_lbc(M, state, carry, float(HOURS))
-    np.savez(LBF, **LB, storm=STORM, t0=key, doy0=float(M.doy0), utc0=float(M.utc0), bucket=float(M.S['bucket']))
+    np.savez(LBF, **LB, **(dict(sid=SID) if SID else {}), **({'nostorm': 1} if NOSTORM else {}), storm=STORM, t0=key, doy0=float(M.doy0), utc0=float(M.utc0), bucket=float(M.S['bucket']))
     print('global boundary data saved', {k: np.asarray(v).shape for k, v in LB.items() if np.ndim(v) > 1}, round(time.time() - t0), flush=True)
     sys.exit(0)
 
 LBF, ORO, CFGR, HOURS, OUT = sys.argv[2:7]
 import r3d, r4phys, r5_link as L
 LB = dict(np.load(LBF)); hours = float(HOURS); res = dict(storm=str(LB['storm']), t0=str(LB['t0']))
-gr, mp, LON, LAT, info = L.domain(ORO); nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
+gr, mp, LON, LAT, info = L.domain(ORO, **L.dom_env()); nx, ny, nz = gr['nx'], gr['ny'], gr['nz']
 s, aux = L.to_regional(L.lbc_columns(LB, 0), gr, LAT, LON, latv=mp['latv'])
 d0 = r3d.diag(s, gr); T_low = np.asarray(d0['th'][..., 0] * (d0['p'][..., 0] / r3d.P0) ** r3d.KAP)
 G = dict(lat=LB['lat'], lon=LB['lon'], land=LB['land'], tl=LB['tl'][0], sst=LB['sst'][0], w=LB.get('w0'), ts=LB.get('ts0'))
@@ -60,7 +67,7 @@ ls1['PASS'] = bool(sum(miss.values()) == 0 and ls1['n_land'] == ls1['n_land_grid
                    and (ls1['w_9km'] is None or (ls1['w_glob'][0] - 1e-3 <= ls1['w_9km'][0] and ls1['w_9km'][1] <= ls1['w_glob'][1] + 1e-3)))
 res['LS1'] = ls1; print('LS-1', json.dumps(ls1), flush=True); json.dump(res, open(OUT, 'w'), indent=1)
 # ---- LS-2 run
-dt, ns, nphys = 36.0, 4, 7
+dt, ns, nphys = 4.0 * gr['dx'] / 1000.0, 4, int(os.environ.get('R5_NPHYS', 7))
 gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
 gr = r3d.set_lbc(gr, dt)
 B = {k: jnp.asarray(s[k]) for k in L.PROG}

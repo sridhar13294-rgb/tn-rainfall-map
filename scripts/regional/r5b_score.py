@@ -53,11 +53,12 @@ for arg in sys.argv[2:]:
         T, ps, zs = LB['T'][n], LB['ps'][n], LB['zs']; return ps * np.exp(G_ * zs / (RD * (T[-1] + 0.0065 * zs / 2))) / 100.0
     gF = [gm(int(round(h * 3600 / dts))) for h in hs]
     rlat, rlon = Z['lat'].astype(float), Z['lon'].astype(float); rF = [Z[f'mslp_{h:03d}'].astype(float) for h in hs]
-    EDGE = np.ones(rlat.shape, bool); EDGE[10:-10, 10:-10] = False   # SC-1 (16 Dec 15:40): never track inside the boundary zone
+    ne = int(round(90000.0 / (float(Z['dx']) if 'dx' in Z.files else 9000.0)))   # 90 km = 10 points at 9 km, 30 at 3 km
+    EDGE = np.ones(rlat.shape, bool); EDGE[ne:-ne, ne:-ne] = False   # SC-1 (16 Dec 15:40): never track inside the boundary zone
     rF = [np.where(EDGE, np.inf, f) for f in rF]
     trg = track(gF, GLA, GLO, start)
     # 9 km tracker starts when the best track is >= 90 km inside the 9 km domain (16 Dec 08:01: Mandous starts outside)
-    inside = lambda la, lo: (rlat[0, 10] <= la <= rlat[0, -11]) and (rlon[10, 0] <= lo <= rlon[-11, 0])
+    inside = lambda la, lo: (rlat[0, ne] <= la <= rlat[0, -ne - 1]) and (rlon[ne, 0] <= lo <= rlon[-ne - 1, 0])
     k_in = next((k for k, t in enumerate(times) if t in ibd and inside(ibd[t][1], ibd[t][2])), None)
     trr = [(np.nan, np.nan, np.nan)] * len(times)
     if k_in is not None:
@@ -109,6 +110,8 @@ for arg in sys.argv[2:]:
             def acc_glob(h):
                 n = min(int(round(h * 3600 / dts)), len(LB['rain']) - 1); return LB['rain'][max(n, 0)]
             def acc_reg(h):
+                if os.environ.get('R5S_RAINW') == '1' and h % 6 and 6 < h < hmax:      # agent/rain 22 Dec, default off: exact IMD day edge (linear between the 6 h maps; the rounding below is 3 h off)
+                    a = int(h // 6) * 6; w = (h - a) / 6; return (1 - w) * Z[f'rain_{a:03d}'].astype(float) + w * Z[f'rain_{a + 6:03d}'].astype(float)
                 k = min(max(int(round(h / 6)) * 6, 6), hmax); return Z[f'rain_{k:03d}'].astype(float)
             if hs_ >= 0 and he <= hmax:
                 gr_ = districts(glon, glat, (acc_glob(he) - acc_glob(hs_)).astype(float))
@@ -118,6 +121,14 @@ for arg in sys.argv[2:]:
                 st['rain_day'] = str(D); st['rain_corr_glob'] = float(np.corrcoef(obs[ok], gr_[ok])[0, 1]); st['rain_corr_reg'] = float(np.corrcoef(obs[ok], rr_[ok])[0, 1])
                 st['heavy_obs_n'] = int(np.sum((obs >= 64.5) & ok)); st['hit_glob'] = hit(gr_); st['hit_reg'] = hit(rr_)
                 st['rain_mean_obs_glob_reg'] = [float(np.nanmean(obs[ok])), float(np.nanmean(gr_[ok])), float(np.nanmean(rr_[ok]))]
+                if os.environ.get('R5S_RAINALL') == '1':                               # agent/rain 22 Dec, default off, information only: every IMD day (TN mean >= 1 mm) after hour 21
+                    st['rain_all'] = []
+                    for iD, dd in enumerate(days):
+                        ob_ = districts(I['lon'].astype(float), I['lat'].astype(float), I['rain'][iD].T.astype(float)); e2 = dt.datetime.strptime(dd + 'T03', '%Y-%m-%dT%H')
+                        h2 = (e2 - t0).total_seconds() / 3600; h1 = h2 - 24
+                        if h1 < 21 or h2 > hmax + 3 or np.nanmean(ob_) < 1.0: continue
+                        g2 = districts(glon, glat, (acc_glob(h2) - acc_glob(h1)).astype(float)); r2 = districts(rlon[:, 0], rlat[0], acc_reg(h2) - acc_reg(h1)); o2 = np.isfinite(ob_) & np.isfinite(g2) & np.isfinite(r2)
+                        st['rain_all'].append(dict(day=dd, corr_glob=float(np.corrcoef(ob_[o2], g2[o2])[0, 1]), corr_reg=float(np.corrcoef(ob_[o2], r2[o2])[0, 1]), mean=[float(np.mean(v[o2])) for v in (ob_, g2, r2)]))
     st['rows'] = [dict(h=r['h'], ib=r['ib'], glob=[None if not np.isfinite(x) else round(float(x), 2) for x in r['glob']],
                        reg=[None if not np.isfinite(x) else round(float(x), 2) for x in r['reg']],
                        **{k: round(float(r[k]), 1) for k in ('err_glob', 'err_reg', 'w_glob', 'w_reg') if k in r and np.isfinite(r[k])}) for r in rows]

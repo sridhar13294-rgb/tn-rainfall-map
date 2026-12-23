@@ -45,13 +45,35 @@ def lowpass(h, ncut):
     return np.fft.irfft2(np.fft.rfft2(H) * w, s=H.shape)[:nx, :ny]
 
 
-def domain(oro_npz, lon0=75.0, lat0=5.0, nx=206, ny=188, dx=9000.0, nz=75, ptop=3000.0, zd=7000.0, ncut=6):
+# areas (km3, 22 Dec). dev9 = the development area (domain() defaults). dev9w = the same grid points + 30 columns to the west
+# (72.51 E; every dev9 point is a dev9w point). tn3 = 3 km Tamil Nadu + 200 km (74.4-82.2 E, 6.2-15.4 N; 288 x 344).
+DOMS = dict(dev9={}, dev9w=dict(lon0=75.0 - 30 * 0.08295527058182017, nx=236), tn3=dict(lon0=74.4, lat0=6.2, nx=288, ny=344, dx=3000.0))
+
+
+def dom_env():
+    """domain() arguments from R5_DOM (preset) and R5_DOM_ARGS (JSON overrides); unset = the development area"""
+    import json
+    a = dict(DOMS[os.environ.get('R5_DOM') or 'dev9']); a.update(json.loads(os.environ.get('R5_DOM_ARGS') or '{}')); return a
+
+
+def covers(lat_s, lon_s, LAT, LON, what):
+    """bilinear() holds the edge value outside its source: refuse instead of running on a wrong input"""
+    ok = min(lon_s) <= LON.min() and max(lon_s) >= LON.max() and min(lat_s) <= LAT.min() and max(lat_s) >= LAT.max()
+    if not ok: raise ValueError(f'{what} covers {min(lon_s):.2f}-{max(lon_s):.2f}E {min(lat_s):.2f}-{max(lat_s):.2f}N, domain needs {LON.min():.2f}-{LON.max():.2f}E {LAT.min():.2f}-{LAT.max():.2f}N')
+
+
+def domain(oro_npz, lon0=75.0, lat0=5.0, nx=206, ny=188, dx=9000.0, nz=75, ptop=3000.0, zd=7000.0, ncut=6, parent=None, nblend=(5, 5)):
     """the development domain. Returns gr (with map factors, f, land) and the map dict (lon, lat, ...)."""
     mp = r3d.mercator(lon0, lat0, nx, ny, dx)
     O = np.load(oro_npz)
     LON, LAT = np.meshgrid(mp['lon'], mp['lat'], indexing='ij')
+    covers(O['lat'], O['lon'], LAT, LON, 'terrain file')
     hs_raw = bilinear(O['lat'], O['lon'], O['zs'], LAT, LON)
     hs = np.maximum(lowpass(np.maximum(hs_raw, 0.0), ncut), 0.0)   # sea level at 0 (ERA5 has small negatives offshore)
+    if parent is not None:                                          # nest: outer nblend[0] rows on the driving model's terrain, linear to our own over the next nblend[1]
+        hp = np.maximum(bilinear(parent['lat'], parent['lon'], np.swapaxes(np.asarray(parent['zs'], float), -1, -2), LAT, LON), 0.0)
+        nd = np.minimum(np.minimum(np.arange(nx), nx - 1 - np.arange(nx))[:, None], np.minimum(np.arange(ny), ny - 1 - np.arange(ny))[None, :])
+        wb = np.clip((nd - nblend[0] + 1) / (nblend[1] + 1.0), 0.0, 1.0); hs = wb * hs + (1 - wb) * hp
     lsm = bilinear(O['lat'], O['lon'], O['lsm'], LAT, LON)
     zf = np.linspace(0.0, 40000.0, 4001); pf = r3d.profile_p(zf, T=np.where(zf < 16000, 300 - 0.0065 * zf, 196.0))
     gr = r3d.make_grid(nx, ny, nz, dx, dx, hs, zf, pf, None, levels=r3d.tp_eta(nz, ptop=ptop))
@@ -122,16 +144,19 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     nx, ny, nz = gr['nx'], gr['ny'], gr['nz']; pt = gr['pt']
     L = C['T'].shape[0]
     # interface pressures of the global levels: pb = A + B ps, recovered from two columns of the box (exact for hybrid or sigma)
-    Ak, Bk = np.asarray(C['Ak'], float), np.asarray(C['Bk'], float)          # interfaces pb = A + B ps (top first)
+    nest = 'pb3' in C                                               # 3 km from 9 km (r5_nest): true interface pressures per column, winds at faces
+    if nest: assert vortex is None, 'vortex initialisation is a 9 km option'
+    else: Ak, Bk = np.asarray(C['Ak'], float), np.asarray(C['Bk'], float)    # interfaces pb = A + B ps (top first)
     v2x = None
     if vortex is not None and vortex.get('kind') == 2:               # VI-2 (22 Dec): keep the analysed storm, move it, sharpen its core only
         import vi2
+        _box = (float(np.min(LON)), float(np.max(LON)), float(np.min(LAT)), float(np.max(LAT))) if vortex.get('edge') else None
         _v = {k: vortex[k] for k in ('lat0', 'lon0', 'vmax_ms', 'rmw_km')}; vortex = None
         C0_ = C
         for _it in range(2):                                         # pass 2: shift by the pressure-low offset found in pass 1
             C, v2info = vi2.relocate(C0_, _v['lat0'], _v['lon0'], _off if _it else (0.0, 0.0))
             H = _hinterp(C, LAT, LON); _pb = Ak[:, None, None] + Bk[:, None, None] * H['ps'][None]; _pc = 0.5 * (_pb[:-1] + _pb[1:])
-            v2x = vi2.core(LAT, LON, H, _pc, **_v); H['T'], H['ps'] = vi2.core_mass(v2x, H['T'], H['q'], H['ps'], _pc)
+            v2x = vi2.core(LAT, LON, H, _pc, **_v); v2x['box'] = _box; H['T'], H['ps'] = vi2.core_mass(v2x, H['T'], H['q'], H['ps'], _pc)
             if _it == 0: _off = vi2.low_offset(H, LAT, LON, _v['lat0'], _v['lon0'])
         v2info['off_deg'] = [float(x) for x in _off]
     else: H = _hinterp(C, LAT, LON)
@@ -145,7 +170,7 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
         H['T'], H['q'], H['ps'], _vi = vi1.apply_mass(vx, H['T'], H['q'], H['ps'], pch, H['zs'])
     N = nx * ny; f = lambda a: a.reshape(a.shape[0], N) if a.ndim == 3 else a.reshape(N)
     T, q, ps_g, zs_g = f(H['T']), f(H['q']), f(H['ps']), f(H['zs'])
-    pb = Ak[:, None] + Bk[:, None] * ps_g[None]
+    pb = bilinear(C['lat'], C['lon'], np.swapaxes(C['pb3'], -1, -2), LAT, LON).reshape(L + 1, N) if nest else Ak[:, None] + Bk[:, None] * ps_g[None]
     zb = _col_heights(T, q, pb, zs_g)
     hs = gr['hs'].reshape(N)
     # surface pressure at the regional ground: log-p linear in height inside the column; below the lowest global level
@@ -163,6 +188,7 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     lpx = np.concatenate([lnpb, np.log(ps_g * (1 + GAMMA_STD * np.maximum(zb[-1] - hs + 50.0, 0) / Ts) ** (G / (RD * GAMMA_STD)))[None]], 0)
     lpx[-1] = np.maximum(lpx[-1], lnpb[-1] + 1e-6)
     pc_g = 0.5 * (pb[:-1] + pb[1:]); lnpc = np.log(np.maximum(pc_g, 1e-3))
+    lnpT = np.log((pb[1:] - pb[:-1]) / np.log(pb[1:] / pb[:-1])) if nest else lnpc      # r5_nest: layer temperature from the 9 km heights, at the log-mean pressure
     qv_g = q / (1 - q)
     # dry column mass: iterate the vapour weight above each regional level (the regional discrete relation, as moist_rebalance)
     Bw, ew, dnw, dn = gr['Bw'], gr['eta_w'], gr['dnw'], gr['dn']
@@ -190,7 +216,7 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     # lapse: +-0.5-1.8 K level-to-level errors in the synthetic check, 15 Dec.)
     lo_, hi_ = pe_full[:-1], pe_full[1:]
     pm_f = (lo_ - hi_) / np.log(lo_ / hi_)
-    Tr = _interp_lnp(np.log(pm_f), lnpc, T)
+    Tr = _interp_lnp(np.log(pm_f), lnpT, T)
     deep = pm_f > pc_g[-1][None]
     Tr = np.where(deep, T[-1][None] * (pm_f / pc_g[-1][None]) ** (RD * GAMMA_STD / G), Tr)
     qr = qv / (1 + qv)
@@ -205,9 +231,11 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     out_w = {}
     pm_full3 = sh(0.5 * (pe_full[:-1] + pe_full[1:]))
     for nm, key, la, lo, avg in (('U', 'u', mp_lat_u, mp_lon_u, r3d.avx), ('V', 'v', mp_lat_v, mp_lon_v, r3d.avy)):
-        Hf = bilinear(C['lat'], C['lon'], np.swapaxes(C[key], -1, -2), la, lo).reshape(L, N)
+        Hf = bilinear(C['lat_v'] if nest and key == 'v' else C['lat'], C['lon_u'] if nest and key == 'u' else C['lon'], np.swapaxes(C[key], -1, -2), la, lo).reshape(L, N)
         psf_ = bilinear(C['lat'], C['lon'], np.swapaxes(C['ps'], -1, -2), la, lo).reshape(N)
-        lpc_f = np.log(np.maximum(0.5 * ((Ak[:-1] + Ak[1:])[:, None] + (Bk[:-1] + Bk[1:])[:, None] * psf_[None]), 1e-3))
+        if nest:
+            pbf = bilinear(C['lat'], C['lon'], np.swapaxes(C['pb3'], -1, -2), la, lo).reshape(L + 1, N); lpc_f = np.log(0.5 * (pbf[1:] + pbf[:-1]))
+        else: lpc_f = np.log(np.maximum(0.5 * ((Ak[:-1] + Ak[1:])[:, None] + (Bk[:-1] + Bk[1:])[:, None] * psf_[None]), 1e-3))
         pf_t = np.asarray(avg(jnp.asarray(pm_full3)))                # full pressure at the face (mean of the two columns)
         val = _interp_lnp(np.log(pf_t.reshape(N, nz).T), lpc_f, Hf)
         if vortex is not None: val = vi1.face_wind(vx, val, la, lo, pf_t.reshape(N, nz).T, key)
@@ -317,6 +345,7 @@ def global_lbc(M, state, carry, hours, box=(70.0, 97.0, 0.0, 25.0), every=1):
 
 def lbc_columns(LB, n):
     """the n-th saved global columns of global_lbc() in the global_cols() layout (for to_regional)."""
+    if 'nest_dir' in LB: import r5_nest; return r5_nest.columns(LB, n)
     C = {k: np.asarray(LB[k][n], np.float64) for k in ('T', 'q', 'u', 'v', 'ps')}
     C['pb'] = LB['Ak'][:, None, None] + LB['Bk'][:, None, None] * C['ps'][None]
     C.update(zs=LB['zs'], lon=LB['lon'], lat=LB['lat'], Ak=LB['Ak'], Bk=LB['Bk'])

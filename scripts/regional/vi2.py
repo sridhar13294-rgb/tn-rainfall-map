@@ -67,11 +67,19 @@ def core(LAT, LON, H, pc, lat0, lon0, vmax_ms, rmw_km, B=1.5):
         dV[k] = np.maximum(w * vi1.holland(rr, vm, rmw_km, B) - np.maximum(old, 0.0), 0.0) * tap
         o = np.maximum(old, 0.0); g = ((o + dV[k]) ** 2 - o ** 2) / r_m + f0 * dV[k]
         seg = 0.5 * (g[1:] + g[:-1]) * np.diff(rr) * 1e3; dphi[k] = -np.r_[np.cumsum(seg[::-1])[::-1], 0.0]
-    return dict(d=d, rr=rr, dV=dV, dphi=dphi, pk=pk, lat0=lat0, lon0=lon0, ue=ue, vm=vm)
+    return dict(d=d, rr=rr, dV=dV, dphi=dphi, pk=pk, lat0=lat0, lon0=lon0, ue=ue, vm=vm, LAT=LAT, LON=LON)
+
+
+def edge_w(cx, la, lo, e0=54.0, e1=135.0):
+    """1 inside, 0 within e0 km of the area's edge (the relaxation zone, 5 cells + 1): there the start must equal the boundary data"""
+    if cx.get('box') is None: return 1.0
+    x0, x1, y0, y1 = cx['box']; c = np.cos(np.radians(la))
+    e = np.minimum(np.minimum(lo - x0, x1 - lo) * c, np.minimum(la - y0, y1 - la)) * 111.2
+    return np.clip((e - e0) / (e1 - e0), 0.0, 1.0)
 
 
 def core_mass(cx, T, q, ps, pc):
-    d = cx['d']; phi = np.stack([np.interp(d, cx['rr'], p, right=0.0) for p in cx['dphi']])
+    d = cx['d']; phi = np.stack([np.interp(d, cx['rr'], p, right=0.0) for p in cx['dphi']]) * edge_w(cx, cx['LAT'], cx['LON'])
     dT = -np.gradient(phi, axis=0) / np.gradient(np.log(np.maximum(pc, 1.0)), axis=0) / RD
     return T + dT, ps * np.exp(phi[-1] / (RD * T[-1] * (1 + 0.608 * q[-1])))
 
@@ -82,6 +90,7 @@ def core_wind(cx, val, la, lo, pf, comp):
     lk = np.log(cx['pk']); prof = np.stack([np.interp(d[I], cx['rr'], p) for p in cx['dV']])
     xk = (lo.ravel()[I] - cx['lon0']) * math.cos(math.radians(cx['lat0'])); yk = la.ravel()[I] - cx['lat0']; r = np.maximum(np.hypot(xk, yk), 1e-6)
     un = -yk / r if comp == 'u' else xk / r
+    if cx.get('box') is not None: un = un * edge_w(cx, la.ravel()[I], lo.ravel()[I])
     for m, i in enumerate(I): out[:, i] += un[m] * np.interp(np.log(pf[:, i]), lk, prof[:, m])
     return out
 
