@@ -447,6 +447,21 @@ class Model:
         ps = ps + rho * np.interp(r, rr, ph1)                                                   # pressure deficit at the surface
         return T3, Q3, U3, V3, ps
     # ------------------------------------------------------------------------------------------------ column physics
+    def sh_momentum(self, u, v, mass, dt, okmf):
+        """sh_cmt 1 (23 Dec, docs/agents/flow80.md; default off): shallow cumulus moves momentum with the SAME mass flux as its heat and water (IFS Cy50r1
+        Part IV 6.8: all convection types, lambda = 0). Updraught wind = sub-cloud mean less 0.3 m/s (6.58), entraining like the plume; implicit in the cloud
+        layer with Courant limit 1 (6.10 text), linear to zero flux at the ground below cloud base: momentum of the column conserved."""
+        f = self._sh_flx; M, cl, sub, Z, kcb = f['M'], f['cl'], f['sub'], f['Z'], f['kcb']; ii = jnp.arange(u.shape[0])[:, None, None]; below = (ii > kcb[None]) * mass
+        sm = jnp.minimum(1.0, jnp.min(jnp.where(M > 0, mass / (dt * jnp.maximum(M, 1e-9)), 1e9), axis=0)) * (~okmf); M = M * sm[None]; Mb = f['Mb'] * sm; out = []
+        for x in (u, v):
+            x0 = (x * below).sum(0) / jnp.maximum(below.sum(0), 1e-9); x0 = jnp.where(below.sum(0) > 0, x0, x[-1]); x0 = x0 - jnp.minimum(0.3, jnp.abs(x0)) * jnp.sign(x0)
+            def up(c, a): xe, e_, dz_, on = a; c = jnp.where(on, (c + e_ * dz_ * xe) / (1.0 + e_ * dz_), c); return c, c
+            _, xu = jax.lax.scan(up, x0, (x[::-1], f['eps'][::-1], f['dz'][::-1], (ii <= kcb[None])[::-1])); xu = xu[::-1]; xin = jnp.concatenate([xu[1:], xu[-1:]], 0)
+            xb = jnp.take_along_axis(x, kcb[None], 0)[0]; Fx = jnp.where(sub, Z * (Mb * (jnp.take_along_axis(xin, kcb[None], 0)[0] - xb))[None], 0.0)
+            def stp(Ft, a):                                                                          # solved for the change (single precision)
+                m_, x_, M_, xi_, fx_, c_ = a; d = jnp.where(c_, (M_ * (xi_ - x_) - Ft) / (m_ / dt + M_), dt * (fx_ - Ft) / m_); return jnp.where(c_, M_ * (xi_ - x_ - d), fx_), d
+            _, d = jax.lax.scan(stp, jnp.zeros_like(x[0]), (mass, x, M, xin, Fx, cl * jnp.ones(x.shape, bool))); out.append(d / dt)
+        return out
     def conv_mf(self, Tn, qn, p, mass, zc, sig, dsig, ps, ksrc, S, dt, div=None, E=None, shallow=False, Hs=None, mid=None, om_b=None):
         """Bulk mass-flux deep convection (Tiedtke/Bechtold type). One entraining updraft per column rises from the most
         unstable low level; entrainment grows in dry air (eps = entr x (1.3 - RH)), so convection needs a moist column -
@@ -712,6 +727,7 @@ class Model:
                 dq_s = dq_s - Mk * cond / mass
                 self._det_sh = dict(D=dM, Lw=Det_sh, Mtop=top(Mk))
             self._sh2_diag = dict(Mb=Mb2, kcb=kcb)
+            if self.S.get('sh_cmt', 0): self._sh_flx = dict(M=Mk, cl=cl, sub=subc, Z=Z, Mb=Mb2, kcb=kcb_, eps=eps_l * jnp.ones_like(Tn), dz=dzk)
             return (dh_s - LV * dq_s) / CP, dq_s, jnp.zeros_like(Tn), inc & deep[None], deep
         if S['mf_closure'] == 'hybrid' and div is not None:
             # moisture-convergence closure (Tiedtke 1989, ECMWF's original scheme): the updraft carries away at least the moisture
@@ -1134,7 +1150,7 @@ class Model:
                 adv_ = bool(self.S.get('q_adv', 0)) and 't_adv' in cr
                 Cv = ifs_phys2.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
                                           dTbl + radh, dqbl, V1, u, v, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, q_adv=(cr['q_adv'] if adv_ else None), T_adv=(cr['t_adv'] if adv_ else None),
-                                          a_qcv=float(self.S.get('a_qcv', 0.0)), ke_load=not self.S.get('ke_noload', 0), adv_in_state=not csplit)
+                                          a_qcv=float(self.S.get('a_qcv', 0.0)), ke_load=not self.S.get('ke_noload', 0), adv_in_state=not csplit, w_dz=bool(self.S.get('ifs_wdz', 0)))
             else:
                 Cv = ifs_phys.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
                                          dTbl + radh, dqbl, V1, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, det_prec=float(self.S.get('det_prec', 0.0)),
@@ -1154,6 +1170,7 @@ class Model:
             if S['shallow'] == 'mf':                                                                 # shallow cumulus as a non-raining mass-flux plume
                 dTs, dqs, _, _, oks = self.conv_mf(Tn, qn, p, mass, zc, sig, dsig, ps, ksrc, S, dt, shallow=True, E=E, Hs=H)
                 on_sh = (oks & ~okmf).astype(jnp.float32)
+                if self.S.get('sh_cmt', 0): self._sh_du = self.sh_momentum(u, v, mass, dt, okmf)
             dTs = jnp.where(okmf[None], 0.0, dTs); dqs = jnp.where(okmf[None], 0.0, dqs)
             if self.S.get('sh_off', 0): dTs = jnp.zeros_like(dTs); dqs = jnp.zeros_like(dqs)   # 20 Nov: DIAGNOSTIC DENIAL only (shallow scheme off), never a fix
             if self.S.get('midlev', 0) and om is not None:
@@ -1202,6 +1219,7 @@ class Model:
             du = du + cmt_tend(Mf * (uu_ - u)); dv = dv + cmt_tend(Mf * (vu_ - v))
         else:
             du = du + jnp.where(cm, relax(u, mu, S['tau_cmt'], dt), 0.0); dv = dv + jnp.where(cm, relax(v, mv, S['tau_cmt'], dt), 0.0)
+        if self.S.get('sh_cmt', 0) and getattr(self, '_sh_du', None) is not None: du = du + self._sh_du[0]; dv = dv + self._sh_du[1]
         du_cmt, dv_cmt = du - du_pre, dv - dv_pre
         conv_cache = None
         if csplit:                                                                                   # TRG-3: refresh or reuse the held convection
