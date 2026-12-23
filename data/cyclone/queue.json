@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-gana-nivar",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
-  "account": "4",
-  "note": "INF80-1 Nivar global-only 48 h, ana_hr (registered 23 Dec)",
-  "cmd": "R3D_X64=0 R5_GANA=/kaggle/working/hric_fields.npz timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 48 /kaggle/working/gana_nivar_lb.npz > /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log"
- },
- {
   "slug": "tn-f80-blv2",
   "inputs": "libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz",
   "account": "4",
