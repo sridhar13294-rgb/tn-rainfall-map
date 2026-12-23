@@ -115,6 +115,28 @@ def moist_maps(c, cr, hk):
     if 'evap' in cr: o['evap'] = np.asarray(cr['evap'])
     return {f'{k}_{hk:03d}': np.asarray(v, np.float32) for k, v in o.items()}
 if MOIST: rain_maps.update(moist_maps(r4phys.columns(s, gr), cr, 0))
+CORE3D = os.environ.get('R5_CORE3D') == '1'                         # 23 Dec (docs/agents/ifs_why.md): 3-D storm-core fields, output only
+C3H = [int(x) for x in os.environ.get('R5_CORE3D_H', '12,24,48').split(',')]
+C3C = None
+if CORE3D and not NOSTORM:
+    _q0 = [x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json'))) if (x['sid'] == str(LB['sid']) if 'sid' in LB else x['name'].upper() == str(LB['storm']).upper())][-1]['pts']
+    C3C = next(((q[1], q[2]) for q in _q0 if q[0] == str(LB['t0'])), None)
+def core3d(c, s, cr, hk):
+    """box of +-250 km round the storm centre (own hourly pressure track), k = 0 ground; T K, q and cloud water kg/kg, cloud fraction, u v w m/s, p Pa, dp Pa; heating K/s:
+    deep and shallow scheme, grid-scale condensation (h_lsc), rain evaporation, cloud scheme net condensation (cnet, kg/kg/s), radiation. SIDE physics call, its new carry is discarded."""
+    r = int(round(250e3 / dx)); a, b = np.unravel_index(np.argmin(np.hypot(LAT - C3C[0], (LON - C3C[1]) * np.cos(np.radians(C3C[0])))), LAT.shape)
+    ix = slice(max(a - r, 0), a + r + 1); iy = slice(max(b - r, 0), b + r + 1)
+    _, _, dd = phys1({k: v for k, v in s.items() if k not in ('phys', 'mflux')}, cr)
+    w = np.asarray(c['d']['w']); o = dict(T=c['T'], q=c['q'], u=c['u'], v=c['v'], p=c['pc'], dp=c['dpl'], w=0.5 * (w[..., 1:] + w[..., :-1]))
+    gf = lambda x: np.moveaxis(np.asarray(x)[::-1], 0, -1)
+    for k, n in (('cql', 'qc'), ('cfa', 'cf')):
+        if k in cr: o[n] = gf(cr[k])
+    for k in ('h_deep', 'h_shal', 'h_lsc', 'h_evap', 'cnet', 'rad_app'):
+        if k in dd: o[k] = gf(dd[k])
+    o = {f'c3_{k}_{hk:03d}': np.asarray(v)[ix, iy].astype(np.float32) for k, v in o.items()}
+    for k, v in (('hbl', dd.get('hbl')), ('E', dd.get('E')), ('ps', c['ps'])):
+        if v is not None: o[f'c3_{k}_{hk:03d}'] = np.asarray(v)[ix, iy].astype(np.float32)
+    o[f'c3_ij_{hk:03d}'] = np.array([ix.start, iy.start, a, b]); return o
 if DIAG:
     c = r4phys.columns(s, gr); Tm = np.asarray(c['T'][..., 0])
     rain_maps.update(diag_maps(s, cr, 0), mslp_000=(np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2))) / 100).astype(np.float32))
@@ -151,6 +173,7 @@ for i in range(nint):
         if DIAG: rain_maps.update(diag_maps(s, cr, hk))
         if MOIST: rain_maps.update(moist_maps(c, cr, hk))
         if STEER: rain_maps.update(steer_maps(c, hk))
+        if C3C is not None and hk in C3H: rain_maps.update(core3d(c, s, cr, hk))
         np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **({'dx': dx} if dx != 9000.0 else {}), **rain_maps)
         next_map += 6 * 3600.0
     if (i + 1) % round(per_h) == 0 or i == nint - 1:
@@ -165,6 +188,9 @@ for i in range(nint):
             _d = np.hypot(LAT - TRKREC[0], (LON - TRKREC[1]) * np.cos(np.radians(TRKREC[0]))) * 111.2; _q = np.where(inn & (_d <= 160.0), ps, 1e9)
             if np.isfinite(_q).all() and _q.min() < 1e9:
                 _a, _b = np.unravel_index(np.argmin(_q), _q.shape); TRKREC = (float(LAT[_a, _b]), float(LON[_a, _b])); r.update(trk_lat=TRKREC[0], trk_lon=TRKREC[1], trk_p=float(ps[_a, _b] / 100))
+        if C3C is not None:                                          # own centre for CORE3D, as TRKREC (which may be off)
+            _q = np.where(inn & (np.hypot(LAT - C3C[0], (LON - C3C[1]) * np.cos(np.radians(C3C[0]))) * 111.2 <= 160.0), ps, 1e9)
+            if np.isfinite(_q).all() and _q.min() < 1e9: _a, _b = np.unravel_index(np.argmin(_q), _q.shape); C3C = (float(LAT[_a, _b]), float(LON[_a, _b]))
         if dx != 9000.0:                                             # 3 km: strongest updraught and vertical Courant number at this hour (limit ~1, wdamp above)
             _d = c['d']; _Om = r3d.omega(s['U'], s['V'], gr)[0]
             r.update(w_max=float(jnp.max(_d['w'])), vcour=float(jnp.max(jnp.abs(_Om / _d['Mw']) * dt / r3d.J(gr, 'dnw'))))

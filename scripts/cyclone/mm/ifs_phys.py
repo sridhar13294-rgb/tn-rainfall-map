@@ -115,7 +115,7 @@ def implicit_transport(phi, mass, A, Mnet, Fx, S, use_imp, dt):
     return (pn - phi) / dt
 
 
-def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, use_pbl=True, det_prec=0.0, q_adv=None, a_qcv=0.0, ke_load=True):
+def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, use_pbl=True, det_prec=0.0, q_adv=None, a_qcv=0.0, ke_load=True, lf_fix=False):
     """IFS convection, one call. dT_bl, dq_bl: non-convective tendencies (BL diffusion + radiation) for the closures.
     Returns dict(dT, dq, prc (convective precipitation production per layer, kg m-2 s-1, for the cloud scheme), P_sfc (convective
     precipitation at the ground), mask (cloud layers), deep, shallow, M (updraught mass flux per layer, for momentum transport))."""
@@ -295,6 +295,13 @@ def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl
     eta_in = jnp.where(ii == kcb[None], 1.0, sh(eta)) * incl
     D_rel = jnp.maximum(eta_in - eta, 0.0) * incl
     S_h = S_h - (1.0 - det_prec) * LF * Mb[None] * D_rel * lu * (1.0 - aT)
+    if lf_fix:
+        # lf_fix (23 Dec, docs/agents/ifs_why.md; diagnostic): water carried up past 0 C is later counted as ice without having released its freezing heat, so the
+        # column loses LF x that water (package ifs2, T4). Here the fusion SINKS (melting, sublimation) are scaled per column so that the net fusion heat equals
+        # LF x snow reaching the ground; energy closed, nothing else changed.
+        src_f = LF * (frz * Mb[None]).sum(0); snk = src_f - S_h.sum(0)
+        r_f = jnp.where(snk > 0, jnp.clip((src_f - LF * Ps_s) / jnp.maximum(snk, 1e-12), 0.0, None), 1.0)
+        S_h = LF * frz * Mb[None] + r_f[None] * (S_h - LF * frz * Mb[None])
     dh = implicit_transport(h, mass, A_h, Mnet, Fx_h, S_h, imp, dt)
     dqt = implicit_transport(q, mass, A_q, Mnet, Fx_q, S_q, imp, dt)
     dh = jnp.where(active[None], dh, 0.0); dqt = jnp.where(active[None], dqt, 0.0)

@@ -100,7 +100,7 @@ def columns(s, gr):
 
 
 DD_MIN = ('cnet', 'caut', 'rain')                                  # what the coupler itself needs
-DD_KEEP = DD_MIN + ('E', 'h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app')   # + process diagnostics (breakdown only)
+DD_KEEP = DD_MIN + ('E', 'h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app', 'hbl')   # + process diagnostics (breakdown only)
 
 
 def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO, keep_dd=DD_KEEP, gw=None):

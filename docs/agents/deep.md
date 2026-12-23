@@ -199,3 +199,7 @@ Save in every run: 3-D T, q and cloud inside 200 km at 24 and 48 h, or the next 
 Zhang & Uhlhorn 2012 abstract: https://scholarship.miami.edu/esploro/outputs/journalArticle/Hurricane-Sea-Surface-Inflow-Angle-and/991031648013602976 ; Bryan et al. 2017: https://repository.library.noaa.gov/view/noaa/16163/noaa_16163_DS1.pdf ;
 Bryan & Rotunno 2009: https://www2.mmm.ucar.edu/people/rotunno/Papers/Bryan-Rotunno2009b.pdf ; Gopalakrishnan et al. 2013: https://www.aoml.noaa.gov/wp-content/uploads/2019/09/Paper2_jas-d-11-0340.1.pdf ;
 PBL depth formula: https://repository.library.noaa.gov/view/noaa/49013/noaa_49013_DS1.pdf ; R-CLIPER: https://www.nhc.noaa.gov/jht/final_rep/R-CLIPER_final.pdf . Emanuel-type scaling and Durran & Klemp 1982 not opened (the latter via review_bl).
+
+## CORRECTIONS 23 Dec 09:59 IST (details in ifs_why.md)
+- "phys_ifs 1 runs are expected NOT to help" was WRONG for Nivar (48 h error 0.5 hPa). A column with prescribed ascent cannot forecast a storm.
+- The 38 K cooling with v2 and the NaN at 12 mm/h were my test's unstable vertical advection. Corrected CAP-3: v2's share at 3 mm/h 65 % (limit 50) -> MET.
