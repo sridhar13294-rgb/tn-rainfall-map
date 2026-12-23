@@ -29,6 +29,7 @@ import radcloud
 import cloudtop                                   # D2 cloud-top entrainment (numpy / jax)
 import cloudsrc                                   # cloud source following the air (cld_src, 23 Dec)
 import evapifs                                    # rain re-evaporation, IFS form (numpy / jax)
+import bl_ifs
 import ifs_phys2                                  # v2 (22 Dec, phys_ifs 2; docs/agents/ifs2.md)
 import ifs_phys                                   # IFS Cy50r1 convection package (phys_ifs, 11 Nov; docs/ifs_package.md)
 import landinit                                   # starting land state from analysed soil fields (numpy; test_land_init.py)
@@ -994,6 +995,10 @@ class Model:
                 K3 = ac * jnp.sqrt(jnp.maximum(dUdz ** 2 - jnp.maximum(N2m, 0.0), 0.0)) / (1.0 / (KARM * jnp.maximum(zh, 1.0)) ** 2 + 1.0 / 75.0 ** 2)
             stab3 = ((H + 0.61 * CP * th1 * E) <= 0.0)[None] & (zh < hbl[None])
             K3 = jnp.where(stab3, 0.0, jnp.clip(K3, 0.0, 500.0)); Kh = jnp.maximum(Kh, K3); Km = jnp.maximum(Km, K3)
+        bli = None
+        if self.S.get('bl_ifs', 0) > 0:                                                             # IFS Cy50r1 sec. 3.3 for unstable surfaces (bl_ifs.py, 23 Dec); replaces the cloud-base cut there
+            bli = bl_ifs.unstable(T, q, u, v, p * jnp.ones_like(T), zc, zh, th, thv, ps, H, E, ust, rho, mass, dt); uns = (H + 0.61 * CP * th1 * E) > 0
+            Kh = jnp.where(uns[None], jnp.clip(bli[0], 0.0, 500.0), Kh); Km = jnp.where(uns[None], jnp.clip(bli[1], 0.0, 500.0), Km); hbl = jnp.where(uns, bli[4], hbl)
         if self.S.get('bl_entr', 0) > 0:
             # bl_entr (11 Nov, IFS Cy50r1 Part IV eq. 3.50): entrainment at the top of the convective boundary layer, w'thv'_top =
             # -0.2 w'thv'_surface, as a diffusion coefficient on the first interface at/above the BL top: K_e = 0.2 B_s dz / dthv.
@@ -1009,7 +1014,7 @@ class Model:
         a = -dt * A / mass; c = -dt * C_ / mass; b = 1 - a - c
         def diffuse(X, sfc):
             rhs = X.at[-1].add(dt * sfc / mass[-1]); return (tridiag(a, b, c, rhs) - X) / dt
-        if self.S.get('sbl_ifs', 0) > 0 or self.S.get('fa_ltg', 0) > 0:                             # momentum with its own K (f_m), heat/moisture with f_h
+        if self.S.get('sbl_ifs', 0) > 0 or self.S.get('fa_ltg', 0) > 0 or bli is not None:                             # momentum with its own K (f_m), heat/moisture with f_h
             coefm = rhoh * Km / jnp.maximum(zc[:-1] - zc[1:], 1.0)
             am = -dt * jnp.concatenate([jnp.zeros_like(coefm[:1]), coefm], 0) / mass; cm_ = -dt * jnp.concatenate([coefm, jnp.zeros_like(coefm[:1])], 0) / mass; bm = 1 - am - cm_
         else:
@@ -1059,6 +1064,7 @@ class Model:
             F = jnp.where(inbl, rhoh * jnp.clip(Kbl, 0.0, 500.0) * gam[None], 0.0)                  # kg m-2 s-1 x unit, upward, at interfaces
             z0_ = jnp.zeros_like(F[:1]); return (jnp.concatenate([F, z0_], 0) - jnp.concatenate([z0_, F], 0)) / mass
         dth = dth + cg(g_th); dq = dq + cg(g_q)
+        if bli is not None: dth = dth + jnp.where(uns[None], bli[2], 0.0); dq = dq + jnp.where(uns[None], bli[3], 0.0)   # dry mass flux of heat and water (3.42-3.43)
         # edmf > 0 (10 Nov, IFS Cy50r1 Part IV ch. 3, eqs. 3.42-3.43 with the plume of eqs. 6.18-6.20 and 6.10): dry boundary-layer
         # MASS FLUX (the 'MF' of EDMF). A surface thermal (w* of eq. 6.20 from the lowest level; excess dT = 1.5 H/(rho cp w*) in [0.2, 1] K, dq = 1.5 E/(rho w*) in
         # [1e-4, 5e-4]) rises with entrainment 0.8/z + 3e-4; its kinetic energy follows eq. 6.10; it stops where it saturates (cloud
@@ -1180,7 +1186,7 @@ class Model:
                 adv_ = bool(self.S.get('q_adv', 0)) and 't_adv' in cr
                 Cv = ifs_phys2.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
                                           dTbl + radh, dqbl, V1, u, v, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, q_adv=(cr['q_adv'] if adv_ else None), T_adv=(cr['t_adv'] if adv_ else None),
-                                          a_qcv=float(self.S.get('a_qcv', 0.0)), ke_load=not self.S.get('ke_noload', 0), adv_in_state=not csplit, w_dz=bool(self.S.get('ifs_wdz', 0)))
+                                          a_qcv=float(self.S.get('a_qcv', 0.0)), ke_load=not self.S.get('ke_noload', 0), adv_in_state=not csplit, w_dz=bool(self.S.get('ifs_wdz', 0)), wst620=bool(self.S.get('ifs_wst', 0)), recheck=bool(self.S.get('ifs_type', 0)))
             else:
                 Cv = ifs_phys.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
                                          dTbl + radh, dqbl, V1, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, det_prec=float(self.S.get('det_prec', 0.0)),
