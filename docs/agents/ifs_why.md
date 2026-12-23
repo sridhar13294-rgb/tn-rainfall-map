@@ -81,3 +81,6 @@ The remaining tn-ifs-* (phys_ifs 1) jobs: run them only with R5_MOIST=1 R5_CORE3
 
 ## 3. R5_CORE3D=1 (output only) - registered 23 Dec 09:48 IST: with the option on, every state and carry array after 1 h of a 40 x 36 box round Michaung is bit-identical (0) to the run without it; unset run identical to the code of branch cases;
 fields finite, column vapour from the box = the model's; heating at an active convection call not zero.
+**Result 23 Dec 15:28 IST: MET.** 28 state and carry arrays: branch cases vs new code unset 0; unset vs on 0; the standard maps identical. Fields finite; column mass closes (surface pressure minus layer sum = lid 3000 Pa); heating non-zero in all schemes that act.
+Box size full 9 km domain: 57 x 57 x 75, 15 MB per time, 44 MB for 12, 24, 48 h (hours via R5_CORE3D_H). Keys c3_<field>_<hhh> in *_rain.npz; index of the box corner and centre in c3_ij. One side physics call per time.
+Tested for CMB-A settings in a small box; NOT tested with R5_RAINP, phys_ifs 2 or on the GPU. The heating is the value at that moment (convection held up to 21 min), not a 6-h mean.
