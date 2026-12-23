@@ -92,7 +92,7 @@ With ana_hr: 850/500 hPa swirl Gaja 7.3 / 5.1 (now 6.6 / 3.7), Mandous 9.6 / 6.0
    Command change to r5_ls.py global: R5_GANA=/kaggle/working/hric_fields.npz (input hric_fields.npz) for ana_hr; reloc_vo 3 as a config entry (package bc).
    Reading, fixed now, 300 km about the storm at 24 h: placement is the cause if with reloc_vo 3 the eddy (dry-air) part over 12-24 h falls from -4.4 to above -1.5 mm (the range of the other storms) AND the 500 hPa swirl is >= 4.5 m/s (now 3.4; ERA5 5.0).
    If the dry-air part falls but the swirl does not hold: the inflow loss is the next cause. If neither: my reading is wrong.
-2. If 1 is met: the full chain (global with both options + 9 km with R5_HRIC=1's pack, R5_MOIST=1) on Gaja, then on all 5 storms, judged by the VI-1 rules.
+2. If 1 is met: the full chain (global with both options + 9 km with R5_HRIC=<the same hric_fields.npz>, R5_MOIST=1) on Gaja, then on all 5 storms, judged by the VI-1 rules.
 3. For the general inflow loss: save the global run's tendencies by process for the first 12 h of Mandous (largest shortfall). Diagnosis only.
 **Consequence for tests already queued:** VI-2 and HR-IC start the 9 km storm in the right place, but their boundary still comes from the 80 km run with Gaja about 180 km too far north. Read their Gaja result with that in mind (bc's R5_VI_LBC addresses it).
 
