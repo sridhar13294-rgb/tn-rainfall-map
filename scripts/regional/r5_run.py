@@ -43,7 +43,7 @@ s, aux = L.to_regional(C0, gr, LAT, LON, latv=mp['latv'], vortex=VX)
 if 'vi2' in aux: res['vi2'] = aux['vi2']
 if os.environ.get('R5_VI_LBC') == '1':                               # 23 Dec: the boundary carries the same storm move as the VI-2 start
     import vi2
-    _o = aux['vi2']['off_deg']; LMV = vi2.LbcMove(lambda n: L.lbc_columns(LB, n * USE), sdt, NMAX + 1, VX['lat0'] + _o[0], VX['lon0'] + _o[1],
+    _o = aux['vi2']['off_deg']; LMV = vi2.LbcMove(lambda n: L.lbc_columns(LB, n * USE), sdt, NMAX + 1, VX['lat0'], VX['lon0'], _o,
                                                   (float(LON.min()), float(LON.max()), float(LAT.min()), float(LAT.max())))
     res['vi_lbc'] = dict(d=[float(x) for x in LMV.d], path=np.round(LMV.p[::6], 2).tolist())
 d0 = r3d.diag(s, gr); T_low = np.asarray(d0['th'][..., 0] * (d0['p'][..., 0] / r3d.P0) ** r3d.KAP)
