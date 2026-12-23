@@ -907,6 +907,8 @@ class Model:
         E = rho * ck * V1 * beta * jnp.maximum(fsal * qsat(Ts, ps) - q1, -1e-3)                    # kg m-2 s-1
         H = rho * CP * ck * V1 * (Ts - th1)                                                         # W m-2 (lowest-level air brought to surface pressure)
         taux = -rho * cd * V1 * u1; tauy = -rho * cd * V1 * v1
+        if 'flx' in cr:                                                                                # prescribed surface fluxes (column tests only: BOMEX etc.): H W m-2, E kg m-2 s-1, ust m/s
+            H, E, ust = cr['flx']; cd = (ust / V1) ** 2; taux = -rho * cd * V1 * u1; tauy = -rho * cd * V1 * v1
         # ---------------- boundary layer: K-profile with implicit diffusion
         th = T * (ps / p) ** KAP; thv = th * (1 + 0.61 * q)
         wstar = jnp.cbrt(jnp.maximum(G / thv1 * (H / (rho * CP) + 0.61 * th1 * E / rho), 0) * 1000.0)
@@ -1041,7 +1043,7 @@ class Model:
             b2 = b.at[-1].add(dt * coef / mass[-1]); rhs = X.at[-1].add(dt * coef * Xs / mass[-1])
             return (tridiag(a, b2, c, rhs) - X) / dt
         dth_i = diffuse_imp(th, chv * fk, Ts); dq_i = diffuse_imp(q, chv * beta, qss)
-        imp = S['sfc_imp'] > 0
+        imp = S['sfc_imp'] > 0 if 'flx' not in cr else False
         dth = jnp.where(imp, dth_i, dth); dq = jnp.where(imp, dq_i, dq)
         H = jnp.where(imp, CP * chv * (Ts - (th[-1] + dt * dth_i[-1])), H)                         # fluxes consistent with the implicit step
         E = jnp.where(imp, chv * beta * (qss - (q[-1] + dt * dq_i[-1])), E)
