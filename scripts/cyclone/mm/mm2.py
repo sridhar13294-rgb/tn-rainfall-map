@@ -1132,7 +1132,7 @@ class Model:
             Cv = ifs_phys.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
                                      dTbl + radh, dqbl, V1, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, det_prec=float(self.S.get('det_prec', 0.0)),
                                      q_adv=(cr['q_adv'] if (self.S.get('q_adv', 0) and 'q_adv' in cr) else None), a_qcv=float(self.S.get('a_qcv', 0.0)),
-                                     ke_load=not self.S.get('ke_noload', 0))
+                                     ke_load=not self.S.get('ke_noload', 0), lf_fix=bool(self.S.get('lf_fix', 0)))
             dTc, dqc, Pmf = Cv['dT'], Cv['dq'], Cv['prc']; reg = Cv['mask']; okmf = Cv['deep'] | Cv['shallow']; ok = okmf
             dTs = jnp.zeros_like(dTc); dqs = jnp.zeros_like(dqc)
             on_dp = Cv['deep'].astype(jnp.float32); on_sh = Cv['shallow'].astype(jnp.float32)
