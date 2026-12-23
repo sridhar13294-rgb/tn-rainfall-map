@@ -1,6 +1,6 @@
-tn-f80-shcmt
-libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz
-R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_shcmt.json Nivar 48 /kaggle/working/f80_shcmt_nivar_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_shcmt.json Michaung 48 /kaggle/working/f80_shcmt_michaung_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_shcmt.json Fengal 48 /kaggle/working/f80_shcmt_fengal_lb.npz >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
+tn-ifs3-nivar
+libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz
+R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_MOIST=1 R5_CORE3D=1 R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs3.json 120 /kaggle/working/ifs3_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
 NvidiaTeslaT4
-4
-#FLOW80 shcmt global-only 48 h x3 (registered 23 Dec) 2026-12-23T17:42Z
+5
+#IFS3 nivar (registered 23 Dec) 2026-12-23T17:43Z
