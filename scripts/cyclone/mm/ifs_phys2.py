@@ -6,6 +6,7 @@ review against IFS Documentation Cy50r1 Part IV ch. 6 (docs/agents/ifs2.md lists
  e mixed-phase saturation (6.43 text; ch. 7) and fusion heat = what really freezes (v1 froze only new condensate but let all of it fall as snow)
  f snow melts by relaxation of the wet-bulb excess (6.53-6.55); rain in sub-freezing air freezes (6.6.6)
  g downdraught starts at the highest level below the MSE minimum where the mixture IS negatively buoyant (6.3.2)
+ i deep updraught ends where dT/dz > -3 K/km above 300 hPa (6.3.1)
  h momentum from the same plume, lambda = 0, implicit, CFL 1, u_pert, friction heat (6.57-6.60, 6.10)
 Arrays [L, X, Y], index 0 = model top. Water, energy (incl. fusion and friction heat) and momentum conserved per column."""
 import jax, jax.numpy as jnp
@@ -65,12 +66,13 @@ def plume(env, k0, h0, qt0, K0, mode, qs_ref, land, frac_keep=1.0, f_eps=1.0, mi
     prc (precipitation produced per unit cloud-base mass flux, kg/kg), li (ice content kg/kg), ent (entrained share), sat flag."""
     T, q, qs, p, z, h, rh, Tv = env
     L = T.shape[0]; ii = jnp.arange(L)
-    xs = tuple(a[::-1] for a in (T, q, qs, p, z, h, rh, Tv)) + (ii[::-1],)
+    xs = tuple(a[::-1] for a in (T, q, qs, p, z, h, rh, Tv)) + (ii[::-1],
+         jnp.concatenate([(T[:-1] - T[1:]) / jnp.maximum(z[:-1] - z[1:], 1.0), jnp.full_like(T[:1], -0.01)], 0)[::-1])   # environment dT/dz from the layer below
     zb = jnp.zeros_like(h0)
 
     def step(c, x):
         hu, qtu, lu, K, eta, alive, started, zp, Tup, cb, bp, lip = c
-        Te, qe, qse, pe, ze, he, rhe, Tve, k = x
+        Te, qe, qse, pe, ze, he, rhe, Tve, k, lap = x
         src = k == k0; above = started & alive
         dz = jnp.where(src, 0.0, jnp.maximum(ze - zp, 0.0))
         fsc = jnp.clip(qse / jnp.maximum(qs_ref, 1e-7), 1e-3, 1.0) ** 3
@@ -108,6 +110,7 @@ def plume(env, k0, h0, qt0, K0, mode, qs_ref, land, frac_keep=1.0, f_eps=1.0, mi
         mu_ = jnp.where(eps > 0, eps, dlt)
         K1 = jnp.where(src, K0, (K + dz * G * bK / F1G) / (1.0 + dz * mu_ * 2.0 * BCD))
         satn = lnew_tot > 0; cb1 = cb | (satn & ~src)
+        if mode == 2: K1 = jnp.where(deep & ~src & (pe < 30000.0) & (lap > -3e-3), 0.0, K1)      # [v2-i] cloud top where the troposphere ends (6.3.1 (ii))
         alive1 = jnp.where(src, True, above & (K1 > 0) & (pe > 5000.0))
         org = jnp.where((K1 < K) & ~src, jnp.clip(jnp.maximum(1.6 - rhe, 0.0) * jnp.sqrt(jnp.maximum(K1, 0.0) / jnp.maximum(K, 1e-8)), 0.0, 1.0), 1.0)
         eta1 = jnp.where(src, 1.0, eta * jnp.exp((eps - dlt) * dz) * org) if mode == 2 else jnp.where(src, 1.0, eta)
