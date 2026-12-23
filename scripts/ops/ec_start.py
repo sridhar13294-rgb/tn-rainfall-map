@@ -80,6 +80,7 @@ def build(src, run, out, res='0p25', box=(0.0, 28.0, 65.0, 100.0)):
 GL = [10, 15, 20, 30, 40, 50, 70, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 925, 950, 975, 1000]
 GV = {'TMP': 'temperature', 'SPFH': 'specific_humidity', 'UGRD': 'u_component_of_wind', 'VGRD': 'v_component_of_wind', 'HGT': 'geopotential'}
 RD = 287.04
+OL = sorted(GL + [125, 175, 225, 775, 825, 875])                      # written levels: also the bends between the 50 hPa steps (cubic), since hric_columns itself draws straight lines
 
 
 def gfs_columns(src, run, box=(0.0, 28.0, 65.0, 100.0)):
@@ -99,27 +100,38 @@ def gfs_columns(src, run, box=(0.0, 28.0, 65.0, 100.0)):
     return np.stack([np.stack([F[(v, l)] * (G if v == 'HGT' else 1.0) for l in GL]) for v in GV])
 
 
-def fill(f3, levs, out):
-    """f3 [T q u v z, levs, lat, lon] -> on out levels (superset): monotone cubic in ln p; T then bent (parabola between two given levels)
-    so that each layer's thickness equals the analysed geopotential difference (hypsometric: dz = Rd Tv dlnp)."""
-    from scipy.interpolate import PchipInterpolator
-    x = np.asarray(f3, np.float64); a = np.log(np.asarray(levs, float)); b = np.log(np.asarray(out, float)); k = [list(out).index(l) for l in levs]; o = PchipInterpolator(a, x, axis=1)(b); o[:, k] = x; o[1] = np.maximum(o[1], 0)
-    tv = o[0] * (1 + 0.608 * o[1])
-    for i, j in zip(k[:-1], k[1:]):
+def lin(x, levs, out):
+    """straight lines in ln p; x [.., levs, lat, lon] with levs on axis 1"""
+    a = np.log(np.asarray(levs, float)); b = np.log(np.asarray(out, float)); i = np.clip(np.searchsorted(a, b, 'right'), 1, len(a) - 1); w = ((b - a[i - 1]) / (a[i] - a[i - 1]))[None, :, None, None]
+    return (1 - w) * x[:, i - 1] + w * x[:, i]
+
+
+def bend(o, z, levs, out):
+    """bend T (parabola between two given levels) so that each layer's thickness equals the analysed geopotential difference
+    (hypsometric: dz = Rd Tv dlnp). o [T q ..., out, lat, lon] is changed in place; z [levs, lat, lon] m2 s-2."""
+    b = np.log(np.asarray(out, float)); k = [list(out).index(l) for l in levs]; tv = o[0] * (1 + 0.608 * o[1])
+    for m, (i, j) in enumerate(zip(k[:-1], k[1:])):
         if j == i + 1: continue
-        s = slice(i, j + 1); d = (x[4, k.index(i)] - x[4, k.index(j)]) - RD * np.trapezoid(tv[s], b[s], axis=0); y = (b[s] - b[i]) / (b[j] - b[i]); h = 4 * y * (1 - y)
+        s = slice(i, j + 1); d = (z[m] - z[m + 1]) - RD * np.trapezoid(tv[s], b[s], axis=0); y = (b[s] - b[i]) / (b[j] - b[i]); h = 4 * y * (1 - y)
         o[0, s] += h[:, None, None] * np.clip(d / (RD * np.trapezoid(h, b[s])), -3, 3)[None] / (1 + 0.608 * o[1, s])
     return o
+
+
+def cubic(x, levs, out):
+    from scipy.interpolate import PchipInterpolator
+    o = PchipInterpolator(np.log(np.asarray(levs, float)), x, axis=1)(np.log(np.asarray(out, float))); o[:, [list(out).index(l) for l in levs]] = x; o[1] = np.maximum(o[1], 0); return o
 
 
 def more_levels(npz, gfs=None, out=None):
     """rewrite a start file with the levels ECMWF does not offer. gfs = gfs_columns() on the same grid -> its vertical detail is added (R4);
     without it: R2 (temperature improves, wind and humidity detail stays missing)."""
-    Z = np.load(npz); levs = list(map(int, Z['levs'])); f = fill(Z['f3'][0], levs, GL)
-    if gfs is not None:
-        if gfs.shape[2:] != f.shape[2:]: raise ValueError('GFS and ECMWF grids differ')
-        g = np.asarray(gfs, np.float64); det = g - fill(g[:, [GL.index(l) for l in levs]], levs, GL); det[4] = 0; f = f + det; f[1] = np.maximum(f[1], 0)
-    np.savez_compressed(out or npz, **{k: Z[k] for k in Z.files if k not in ('f3', 'levs', 'source')}, f3=f[None].astype(np.float32), levs=np.array(GL), source=str(Z['source']) + (' + GFS vertical detail' if gfs is not None else ' + filled levels'))
+    Z = np.load(npz); levs = list(map(int, Z['levs'])); x = Z['f3'][0].astype(np.float64)
+    if gfs is None: f = bend(cubic(x, levs, OL), x[4], levs, OL)
+    else:
+        if gfs.shape[2:] != x.shape[2:]: raise ValueError('GFS and ECMWF grids differ')
+        g = np.asarray(gfs, np.float64); f = lin(x, levs, GL) + g - lin(g[:, [GL.index(l) for l in levs]], levs, GL); f[1] = np.maximum(f[1], 0)      # straight lines both times: exact for any difference that is straight
+        f = cubic(f, GL, OL)
+    np.savez_compressed(out or npz, **{k: Z[k] for k in Z.files if k not in ('f3', 'levs', 'source')}, f3=f[None].astype(np.float32), levs=np.array(OL), source=str(Z['source']) + (' + GFS vertical detail' if gfs is not None else ' + filled levels'))
 
 if __name__ == '__main__':
     P = argparse.ArgumentParser(); P.add_argument('src'); P.add_argument('run'); P.add_argument('out'); P.add_argument('--res', default='0p25', choices=list(NAMES)); P.add_argument('--gfs', help='folder or https base with the GFS f000 file: adds its vertical detail (0.25 deg only)'); a = P.parse_args(); r = dt.datetime.strptime(a.run, '%Y%m%d%H')
