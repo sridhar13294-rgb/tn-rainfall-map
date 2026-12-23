@@ -16,7 +16,7 @@ rain = mode in ('p1rain', 'p1lf', 'c1rain', 'c1both'); cad = mode in ('clda', 'c
 if rain: cfg.update(rain_prog=1, rain_lf=1.0 if mode == 'p1lf' else 0.0)
 if mode == 'p1base': cfg.update(aut_ev=1)
 CS = 'src' in mode                                                 # cloudsrc tests: [p1|c1]src[_ifs|_det|_cda|_rp] (combinable), c1ifs = IFS v1 convection without the new source
-if 'ifs' in mode: cfg.update(phys_ifs=1.0, ke_noload=1.0)
+if 'ifs' in mode: cfg = dict(json.load(open(R + '/data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs%s.json' % ('2' if 'ifs2' in mode else '')))['variants'][0]['set'])
 if CS: cfg.update(cld_src=1, cld_det=1 if 'det' in mode else 0)
 if 'cda' in mode: cad = True
 if '_rp' in mode: rain = True; cfg.update(rain_prog=1)
@@ -25,7 +25,7 @@ M = r4phys.make_physics(cfg, nx, ny, nz, dtp, LAT, LON, extra=dict(evap_out=1, r
 c = r4phys.columns(s, gr); tf = r4phys.top_first; T, q, u, v = (tf(c[k]) for k in 'Tquv')
 cr = r4phys.make_carry(M, T_low, LI['sst'].astype(np.float32), float(LB['doy0']), float(LB['utc0']), T, land_init=LI, q_start=q)
 if mode.startswith('p1'):
-    pp = (tf(c['pc']), tf(c['dpl']), tf(c['pw'])); dp = np.asarray(pp[1], float); A = lambda x: np.asarray(x, float); I = lambda x: (A(x) * dp).sum(0) / r3d.G
+    pp = (tf(c['pc']), tf(c['dpl']), tf(c['pw'])); dp = np.asarray(pp[1], float); A = lambda x: np.asarray(x, float); I = lambda x: (A(x) * dp).sum(0) / r4phys.mm2.G
     if CS: cr = dict(cr, om_dyn=tf(r4phys.omega_dyn(s, gr, c)).astype(jnp.float32))
     CP, LV = r4phys.CP_PHYS, r4phys.LV; keep = r4phys.DD_KEEP + (('rfus',) if rain else ()) + (('lf_ifs',) if 'ifs' in mode else ()); Vs = []; fin = True
     for n in range(12):
@@ -33,8 +33,8 @@ if mode.startswith('p1'):
         w = lambda k: (I(c2[k]) - I(cr[k])) / dtp if k in cr else 0.0; dq = A(tnd['q']) - cn; dT = A(tnd['T']) + LV / CP * cn
         rW = I(dq) + w('cql') + w('qrp') + w('qsp') - (E - P); fus = (CP * I(dd['rfus']) if rain else 0.0) + (A(dd['lf_ifs']) if 'ifs' in mode else 0.0)
         rE = CP * I(dT) + LV * I(dq) - (CP * I(dd['h_bl']) + LV * E + CP * I(dd['rad_app']) + fus)
-        o = dict(V1m=np.abs(rW).mean(), V1p=np.percentile(abs(rW), 99), V2m=np.abs(rE).mean(), V2p=np.percentile(abs(rE), 99), P=P.mean() * 86400, Pls=A(dd['caut']).mean() * 86400, wr=float(I(c2['qrp']).mean()) if rain else 0, ws=float(I(c2['qsp']).mean()) if rain else 0, clw=float(I(c2['cql']).mean()), mincl=float(c2['cql'].min()), minq=float(min(c2['qrp'].min(), c2['qsp'].min())) if rain else 0)
-        fin &= all(np.isfinite(A(x)).all() for x in (tnd['T'], tnd['q'], P)); Vs.append(o); print(n + 1, {k: float('%.3g' % x) for k, x in o.items()}, flush=True)
+        o = dict(V1m=np.abs(rW).mean(), V1s=rW.mean(), V1p=np.percentile(abs(rW), 99), V2m=np.abs(rE).mean(), V2p=np.percentile(abs(rE), 99), P=P.mean() * 86400, Pls=A(dd['caut']).mean() * 86400, wr=float(I(c2['qrp']).mean()) if rain else 0, ws=float(I(c2['qsp']).mean()) if rain else 0, clw=float(I(c2['cql']).mean()), mincl=float(c2['cql'].min()), minq=float(min(c2['qrp'].min(), c2['qsp'].min())) if rain else 0)
+        fin &= all(np.isfinite(A(x)).all() for x in (tnd['T'], tnd['q'], P)); Vs.append(o); print(n + 1, {k: float('%.4g' % x) for k, x in o.items()}, flush=True)
         T = T + dtp * tnd['T']; q = jnp.maximum(q + dtp * tnd['q'], 0); u = u + dtp * tnd['u']; v = v + dtp * tnd['v']; cr = c2
     print('P1', mode, 'finite', fin, 'worst calls 2-12', {k: float('%.3g' % max(o[k] for o in Vs[1:])) for k in ('V1m', 'V1p', 'V2m', 'V2p')}, 'worst calls 3-12', {k: float('%.3g' % max(o[k] for o in Vs[2:])) for k in ('V1m', 'V1p', 'V2m', 'V2p')}, 'mean rain mm/day', round(np.mean([o['P'] for o in Vs]), 2))
 else:
