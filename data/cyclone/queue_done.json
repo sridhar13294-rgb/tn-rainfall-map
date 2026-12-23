@@ -4222,5 +4222,13 @@
   "note": "ifs2 fengal: phys_ifs 2 + q_adv (docs/agents/ifs2.md) IFS2-G fengal (registered 23 Dec)",
   "account": "5",
   "at": "2026-12-23T10:11Z"
+ },
+ {
+  "slug": "tn-glrh-gaja",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
+  "account": "4",
+  "note": "Gaja global-only 48 h start test (gaja.md, registered 23 Dec)",
+  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 R5_GANA=/kaggle/working/hric_fields.npz timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Gaja 48 /kaggle/working/glrh_gaja_lb.npz > /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "at": "2026-12-23T10:50Z"
  }
 ]
