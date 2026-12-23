@@ -57,6 +57,7 @@ def make_carry(M, T_low, sst, doy0, utc0, T_start, land_init=None, q_start=None)
     if S.get('q_adv', 0):                                            # (21 Dec) IFS trigger / QCV moisture-advection term: q_last must be the START humidity
         assert q_start is not None, 'q_adv needs q_start (top-first [L, X, Y])'
         cr.update(q_adv=z3, q_last=jnp.asarray(q_start, jnp.float32), dqp=z3)
+        if S.get('phys_ifs', 0) >= 2: cr.update(t_adv=z3, t_last=jnp.asarray(T_start, jnp.float32), dtp=z3)   # 22 Dec: IFS v2 also needs dT/dt|adv (6.31, 6.33, 6.35)
     if S.get('sfc_mo', 0): cr['q0v'] = z2
     if S.get('cld_src', 0): cr['om_dyn'] = z3                       # 23 Dec: omega of the core for the cloud source (cloudsrc.py)
     if S.get('cld_prog', 0):
@@ -101,7 +102,7 @@ def columns(s, gr):
 
 
 DD_MIN = ('cnet', 'caut', 'rain')                                  # what the coupler itself needs
-DD_KEEP = DD_MIN + ('E', 'h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app')   # + process diagnostics (breakdown only)
+DD_KEEP = DD_MIN + ('E', 'h_bl', 'h_deep', 'h_shal', 'h_lsc', 'h_evap', 'rad_app', 'hbl')   # + process diagnostics (breakdown only)
 
 
 def _cols(M, T, q, u, v, ps, pp, cr, land, LA, LO, keep_dd=DD_KEEP, gw=None):

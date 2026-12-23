@@ -29,6 +29,7 @@ import radcloud
 import cloudtop                                   # D2 cloud-top entrainment (numpy / jax)
 import cloudsrc                                   # cloud source following the air (cld_src, 23 Dec)
 import evapifs                                    # rain re-evaporation, IFS form (numpy / jax)
+import ifs_phys2                                  # v2 (22 Dec, phys_ifs 2; docs/agents/ifs2.md)
 import ifs_phys                                   # IFS Cy50r1 convection package (phys_ifs, 11 Nov; docs/ifs_package.md)
 import landinit                                   # starting land state from analysed soil fields (numpy; test_land_init.py)
 from dinosaur import coordinate_systems, spherical_harmonic, sigma_coordinates, primitive_equations, scales, time_integration, filtering, vertical_interpolation, hybrid_coordinates
@@ -165,6 +166,24 @@ def fill_nan_grid(x, iters=400):
                 sv += vv; sw += ww
         x = np.where(bad & (sw > 0), sv / np.maximum(sw, 1e-9), x)
     return x
+def ring_centre(U3, V3, levs, LA, LO, lat, lon, rmax=300.0):
+    """storm centre from the winds: point within rmax km of (lat, lon) with the largest mean 700-900 hPa tangential wind over 75-300 km"""
+    k = np.where((levs >= 700) & (levs <= 900))[0]; sg = 1.0 if lat >= 0 else -1.0
+    near = np.hypot(LA - lat, ((LO - lon + 180) % 360 - 180) * math.cos(math.radians(lat))) * 111.2 < rmax + 420.0
+    la, lo, u, v = LA[near], (LO[near] - lon + 180) % 360 - 180, U3[k][:, near].mean(0), V3[k][:, near].mean(0); best = (-1e9, 0.0, 0.0)
+    for step, R, (a0, o0) in ((0.5, rmax, (lat, 0.0)), (0.1, 60.0, (None, None))):
+        if a0 is None: a0, o0 = best[1:]
+        n = int(R / 111.2 / step) + 1
+        for i in range(-n, n + 1):
+            for j in range(-n, n + 1):
+                a, o = a0 + i * step, o0 + j * step; c = math.cos(math.radians(a))
+                if math.hypot(a - lat, o * c) * 111.2 > rmax: continue
+                x, y = (lo - o) * c, la - a; r = np.maximum(np.hypot(x, y), 1e-6); m = (r * 111.2 > 75) & (r * 111.2 <= 300)
+                q = sg * float(((v * x - u * y) / r)[m].mean())
+                if q > best[0]: best = (q, a, o)
+    return best[1], best[2] + lon
+
+
 class Model:
     def __init__(self, grid='T170', layers=32, dt_min=None, set_=None):
         self.ntrunc = int(''.join(c for c in str(grid) if c.isdigit()) or 170)                      # spectral truncation N (tau_ifs)
@@ -375,6 +394,12 @@ class Model:
                 # reloc_sub (28 Nov, Tracks 5-why: the moved SLP centre missed best track by ~76 km at T85): take the analysis centre to sub-grid
                 # precision (the tracker's own subgrid_peak on -P), so the vortex is shifted by the true offset, not by a grid-point estimate.
                 ca_la, ca_lo = subgrid_peak(-P, ja, self.LA, self.LO)
+            ps_c = None
+            if self.S.get('reloc_vo', 0) == 3:
+                # reloc_vo 3 (23 Dec, docs/agents/bc.md part 2): winds, temperature and humidity are moved from the CIRCULATION centre (largest
+                # mean 700-900 hPa tangential wind over 75-300 km, as VI-2); sea-level pressure keeps its own low's shift, so both land on
+                # the observed point. Weak flat lows: the pressure low lies up to ~100 km from the wind centre.
+                ps_c = (ca_la, ca_lo); ca_la, ca_lo = ring_centre(U3, V3, np.asarray(levs, float), self.LA, self.LO, lat, lon)
             dlon = ((lon - ca_lo + 180) % 360) - 180; dlat = lat - ca_la
             dx = float(np.mean(np.diff(self.lon))); dy = float(np.mean(np.diff(self.lat)))
             sh = (dlon / dx, dlat / dy)
@@ -414,6 +439,9 @@ class Model:
                 T3, Q3, U3, V3 = move_lv(T3), np.maximum(move_lv(Q3), 0.0), move_lv(U3), move_lv(V3)
             else:
                 T3, Q3, U3, V3 = move(T3, True), np.maximum(move(Q3, True), 0.0), move(U3, True), move(V3, True)
+            if ps_c is not None:
+                da = np.hypot(self.LA - ps_c[0], ((self.LO - ps_c[1] + 180) % 360 - 180) * cosl) * 111.2
+                sh = ((((lon - ps_c[1] + 180) % 360) - 180) / dx, (lat - ps_c[0]) / dy)
             ps = ps * move(slp[None])[0] / slp
             return T3, Q3, U3, V3, ps
         U3, V3 = fill(U3), fill(V3)
@@ -1130,10 +1158,16 @@ class Model:
             # melting, PCAPE / sub-cloud MSE closures, implicit transport) replaces conv_mf and the shallow schemes
             radh = cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else 0.0
             if self.S.get('rad_dbg', 0): self._ifs_in = (Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)), dTbl + radh, dqbl, V1)
-            Cv = ifs_phys.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
-                                     dTbl + radh, dqbl, V1, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, det_prec=float(self.S.get('det_prec', 0.0)),
-                                     q_adv=(cr['q_adv'] if (self.S.get('q_adv', 0) and 'q_adv' in cr) else None), a_qcv=float(self.S.get('a_qcv', 0.0)),
-                                     ke_load=not self.S.get('ke_noload', 0))
+            if self.S['phys_ifs'] >= 2:                                                            # v2 (22 Dec): reviewed copy, with the advective tendencies of T and q
+                adv_ = bool(self.S.get('q_adv', 0)) and 't_adv' in cr
+                Cv = ifs_phys2.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
+                                          dTbl + radh, dqbl, V1, u, v, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, q_adv=(cr['q_adv'] if adv_ else None), T_adv=(cr['t_adv'] if adv_ else None),
+                                          a_qcv=float(self.S.get('a_qcv', 0.0)), ke_load=not self.S.get('ke_noload', 0), adv_in_state=not csplit)
+            else:
+                Cv = ifs_phys.convection(Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)),
+                                         dTbl + radh, dqbl, V1, use_pbl=self.S.get('ifs_pbl', 1.0) > 0, det_prec=float(self.S.get('det_prec', 0.0)),
+                                         q_adv=(cr['q_adv'] if (self.S.get('q_adv', 0) and 'q_adv' in cr) else None), a_qcv=float(self.S.get('a_qcv', 0.0)),
+                                         ke_load=not self.S.get('ke_noload', 0), lf_fix=bool(self.S.get('lf_fix', 0)))
             dTc, dqc, Pmf = Cv['dT'], Cv['dq'], Cv['prc']; reg = Cv['mask']; okmf = Cv['deep'] | Cv['shallow']; ok = okmf
             dTs = jnp.zeros_like(dTc); dqs = jnp.zeros_like(dqc)
             on_dp = Cv['deep'].astype(jnp.float32); on_sh = Cv['shallow'].astype(jnp.float32)
@@ -1175,7 +1209,9 @@ class Model:
             k85 = int(np.argmin(np.abs(np.asarray(self.coords.vertical.centers) - 0.85)))
             self._shd = dict(shq85=dqs[k85] * jnp.ones_like(ps), shmb=(self._sh2_diag['Mb'] if (S['shallow'] == 'mf' and getattr(self, '_sh2_diag', None) is not None and self.S.get('sh_ifs2', 0)) else jnp.zeros_like(ps)))
         du_pre, dv_pre = du, dv                                                                    # momentum budget diagnostic (CMT part)
-        if self.S.get('cmt_mf', 0) and (S['conv'] == 'mf' or self.S.get('phys_ifs', 0)) and getattr(self, '_cmt_M', None) is not None:
+        if self.S.get('phys_ifs', 0) >= 2:                                                          # v2: momentum from the same plume (IFS 6.57-6.60)
+            du = du + Cv['du']; dv = dv + Cv['dv']
+        elif self.S.get('cmt_mf', 0) and (S['conv'] == 'mf' or self.S.get('phys_ifs', 0)) and getattr(self, '_cmt_M', None) is not None:
             # mass-flux convective momentum transport (Gregory et al. 1997; ECMWF IFS): du/dt = g d/dp [M (u_u - u)],
             # updraft wind from the source up: du_u/dz = -eps (u_u - u) + C_u du/dz (C_u = 0.7: pressure-gradient effect).
             # Strength follows the actual mass flux M, so it acts strongly only in strong, organised convection.
@@ -1742,7 +1778,14 @@ class Model:
         if 'q_adv' in cr:
             # q_adv: dynamics-only moisture tendency of the last step = total change - physics tendency (evaluated at the previous end state)
             out['q_adv'] = jnp.asarray((q - cr['q_last']) / dt - cr['dqp'], jnp.float32)
+            if 't_adv' in cr:
+                # phys_ifs 2: also the temperature, and both averaged over the calls since the start of the held-convection interval (conv_every)
+                ck_ = max(int(self.S.get('conv_every', 0)), 1); i_ = ((jnp.round(cr['t'] / dt).astype(jnp.int32) - 1) % ck_).astype(jnp.float32)
+                av_ = lambda new, old: jnp.asarray(jnp.where(i_ == 0, new, (old * i_ + new) / (i_ + 1.0)), jnp.float32)
+                out['q_adv'] = av_(out['q_adv'], cr['q_adv']); out['t_adv'] = av_((T - cr['t_last']) / dt - cr['dtp'], cr['t_adv'])
+                out['t_last'] = jnp.asarray(T, jnp.float32); out['dtp'] = jnp.asarray(tnd['T'] + (LV / CP * d['cnet'] if 'cnet' in d else 0.0), jnp.float32)   # incl. the cloud's net condensation (applied as its own split step)
             out['q_last'] = jnp.asarray(q, jnp.float32); out['dqp'] = jnp.asarray(tnd['q'], jnp.float32)
+            if 't_adv' in cr and 'cnet' in d: out['dqp'] = jnp.asarray(tnd['q'] - d['cnet'], jnp.float32)   # 22 Dec: phys_ifs 1 + q_adv misses this term (kept unchanged there)
         return out
     def run(self, state, carry, hours, every_h=6, box=(40.0, 120.0, -10.0, 45.0)):
         """returns per-output dict of cropped fields (lon/lat box): mslp, vo850, vo700, z850, z700, u/v lowest level, rain total."""

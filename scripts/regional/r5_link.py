@@ -150,12 +150,13 @@ def to_regional(C, gr, LAT, LON, latv=None, lonu=None, vortex=None):
     v2x = None
     if vortex is not None and vortex.get('kind') == 2:               # VI-2 (22 Dec): keep the analysed storm, move it, sharpen its core only
         import vi2
+        _box = (float(np.min(LON)), float(np.max(LON)), float(np.min(LAT)), float(np.max(LAT))) if vortex.get('edge') else None
         _v = {k: vortex[k] for k in ('lat0', 'lon0', 'vmax_ms', 'rmw_km')}; vortex = None
         C0_ = C
         for _it in range(2):                                         # pass 2: shift by the pressure-low offset found in pass 1
             C, v2info = vi2.relocate(C0_, _v['lat0'], _v['lon0'], _off if _it else (0.0, 0.0))
             H = _hinterp(C, LAT, LON); _pb = Ak[:, None, None] + Bk[:, None, None] * H['ps'][None]; _pc = 0.5 * (_pb[:-1] + _pb[1:])
-            v2x = vi2.core(LAT, LON, H, _pc, **_v); H['T'], H['ps'] = vi2.core_mass(v2x, H['T'], H['q'], H['ps'], _pc)
+            v2x = vi2.core(LAT, LON, H, _pc, **_v); v2x['box'] = _box; H['T'], H['ps'] = vi2.core_mass(v2x, H['T'], H['q'], H['ps'], _pc)
             if _it == 0: _off = vi2.low_offset(H, LAT, LON, _v['lat0'], _v['lon0'])
         v2info['off_deg'] = [float(x) for x in _off]
     else: H = _hinterp(C, LAT, LON)

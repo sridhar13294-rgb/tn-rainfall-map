@@ -1,23 +1,58 @@
 [
  {
-  "slug": "tn-ifs-mandous",
-  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "slug": "tn-glr-gaja",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
   "account": "4",
-  "cmd": "R5_T0=2022-12-06T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 120 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs.json 120 /kaggle/working/ifs_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "ifs mandous 120 h start 2022-12-06T00 (registered 20 Dec 23:5x IST) SA-IFS (registered 21 Dec 01:39, screening met) [moved to account 5 spare hours, 22 Dec 17:5x]"
+  "note": "Gaja global-only 48 h start test (gaja.md, registered 23 Dec)",
+  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Gaja 48 /kaggle/working/glr_gaja_lb.npz > /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log"
  },
  {
-  "slug": "tn-ifs-fengal",
+  "slug": "tn-glrh-gaja",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
+  "account": "4",
+  "note": "Gaja global-only 48 h start test (gaja.md, registered 23 Dec)",
+  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 R5_GANA=/kaggle/working/hric_fields.npz timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Gaja 48 /kaggle/working/glrh_gaja_lb.npz > /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log"
+ },
+ {
+  "slug": "tn-gana-gaja",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
+  "account": "4",
+  "note": "Gaja global-only 48 h start test (gaja.md, registered 23 Dec)",
+  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 R5_GANA=/kaggle/working/hric_fields.npz timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 48 /kaggle/working/gana_gaja_lb.npz > /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log"
+ },
+ {
+  "slug": "tn-ifs2-fengal",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "cmd": "R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 144 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 144 /kaggle/working/ifs2_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "ifs2 fengal: phys_ifs 2 + q_adv (docs/agents/ifs2.md) IFS2-G fengal (registered 23 Dec)",
+  "account": "5"
+ },
+ {
+  "slug": "tn-ifs2-mandous",
+  "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "cmd": "R5_T0=2022-12-06T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Mandous 120 /kaggle/working/lb_mandous.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_mandous.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/ifs2_mandous.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "ifs2 mandous: phys_ifs 2 + q_adv (docs/agents/ifs2.md) IFS2-G mandous (registered 23 Dec)",
+  "account": "4"
+ },
+ {
+  "slug": "tn-ifsbl2-nivar",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
+  "account": "4",
+  "cmd": "R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_MOIST=1 R5_CORE3D=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nivar.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs_blvh2.json 120 /kaggle/working/ifsbl2_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "IFSBL nivar (registered 23 Dec): v1 with bl_vh 2"
+ },
+ {
+  "slug": "tn-vi2b-gaja",
   "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
   "account": "5",
-  "cmd": "R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 144 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs.json 144 /kaggle/working/ifs_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "ifs fengal 144 h start 2024-11-26T00 (registered 20 Dec 23:5x IST) SA-IFS (registered 21 Dec 01:39, screening met) [moved to account 5 spare hours, 22 Dec 17:5x]"
+  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 156 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_VI=2 R5_VI_LBC=1 R5_MOIST=1 R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 156 /kaggle/working/vi2b_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "VI2B gaja (registered 23 Dec): boundary carries the moved storm"
  },
  {
-  "slug": "tn-ifs-gaja",
+  "slug": "tn-vi2b-fengal",
   "inputs": "libm_cycL3_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz",
-  "account": "4",
-  "cmd": "R5_T0=2018-11-10T12 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Gaja 156 /kaggle/working/lb_gaja.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TRKREC=1 R5_TOFD=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_gaja.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs.json 156 /kaggle/working/ifs_gaja.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "ifs gaja 156 h start 2018-11-10T12 (registered 20 Dec 23:5x IST) SA-IFS (registered 21 Dec 01:39, screening met) [moved to account 5 spare hours, 22 Dec 17:5x]"
+  "account": "5",
+  "cmd": "R5_T0=2024-11-26T00 R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr.json Fengal 144 /kaggle/working/lb_fengal.npz > /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_VI=2 R5_VI_LBC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_fengal.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1.json 144 /kaggle/working/vi2b_fengal.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
+  "note": "VI2B fengal (registered 23 Dec): boundary carries the moved storm"
  }
 ]

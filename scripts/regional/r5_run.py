@@ -21,11 +21,11 @@ gr, mp, LON, LAT, info = L.domain(ORO, **DOM); L.covers(LB['lat'], LB['lon'], LA
 dx = float(gr['dx']); dt = float(os.environ.get('R5_DT', 4.0 * dx / 1000.0)); ns = int(os.environ.get('R5_NS', 4))   # dt 36 s at 9 km, 12 s at 3 km
 nphys = int(os.environ.get('R5_NPHYS', 7));   # TRG-2 (16 Dec): R5_NPHYS=33 -> physics every 1188 s (the global step)
 dtp = dt * nphys; sdt = float(LB['dt']) * USE      # boundary save interval used (s)
-cache = {}
+cache = {}; LMV = None                                                   # LMV: boundary storm move (R5_VI_LBC), set after the start is made
 def breg(n):
     """9 km state of global save n (every USE-th save), cached; drops saves no longer needed."""
     if n not in cache:
-        st, _ = L.to_regional(L.lbc_columns(LB, n * USE), gr, LAT, LON, latv=mp['latv'])
+        st, _ = L.to_regional(LMV(L.lbc_columns(LB, n * USE), n) if LMV else L.lbc_columns(LB, n * USE), gr, LAT, LON, latv=mp['latv'])
         cache[n] = {k: jnp.asarray(st[k]) for k in L.PROG}
         for k in [k for k in cache if k < n - 1]: del cache[k]
     return cache[n]
@@ -45,11 +45,17 @@ if os.environ.get('R5_VI') in ('1', '2'):                                   # VI
     else: _p = [q for q in _ib[str(LB['storm']).upper()]['pts'] if q[0] == str(LB['t0'])][0]
     VX = dict(lat0=_p[1], lon0=_p[2], vmax_ms=_p[3] * 0.5144, rmw_km=float(os.environ.get('R5_VI_RMW', 50.0))); res['vi1'] = VX
     if os.environ['R5_VI'] == '2': VX = dict(VX, kind=2); res['vi1'] = VX   # VI-2 (22 Dec): keep and move the analysed storm
+    if os.environ['R5_VI'] == '2' and os.environ.get('R5_VI_LBC') == '1': VX['edge'] = 1   # core sharpening fades out toward the relaxation zone
 C0 = L.lbc_columns(LB, 0)
 if os.environ.get('R5_HRIC'):                                    # HR-IC (21 Dec): start state from ERA5 0.25 deg / 37 levels (path in R5_HRIC); boundaries stay global
     C0 = L.hric_columns(os.environ['R5_HRIC'], str(LB['t0'])); res['hric'] = os.environ['R5_HRIC']
 s, aux = L.to_regional(C0, gr, LAT, LON, latv=mp['latv'], vortex=VX)
 if 'vi2' in aux: res['vi2'] = aux['vi2']
+if os.environ.get('R5_VI_LBC') == '1':                               # 23 Dec: the boundary carries the same storm move as the VI-2 start
+    import vi2
+    _o = aux['vi2']['off_deg']; LMV = vi2.LbcMove(lambda n: L.lbc_columns(LB, n * USE), sdt, NMAX + 1, VX['lat0'], VX['lon0'], _o,
+                                                  (float(LON.min()), float(LON.max()), float(LAT.min()), float(LAT.max())))
+    res['vi_lbc'] = dict(d=[float(x) for x in LMV.d], path=np.round(LMV.p[::6], 2).tolist())
 d0 = r3d.diag(s, gr); T_low = np.asarray(d0['th'][..., 0] * (d0['p'][..., 0] / r3d.P0) ** r3d.KAP)
 G = dict(lat=LB['lat'], lon=LB['lon'], land=LB['land'], tl=LB['tl'][0], sst=LB['sst'][0], w=LB.get('w0'), ts=LB.get('ts0'))
 LI = L.land_from_global(G, gr, LAT, LON, T_low, float(LB['bucket']))
@@ -61,6 +67,7 @@ gr['smag'] = 0.25; gr['smag_dt'] = dt; gr['wdamp'] = True; gr['wdamp_dt'] = dt
 NREL = int(os.environ.get('R5_NRELAX', 4)); gr = r3d.set_lbc(gr, dt, nrelax=NREL)
 if NREL != 4: gr['budget_nb'] = 1 + NREL                            # the core counts the mass flux at the same inner edge as Mi() below
 B0 = {k: jnp.asarray(s[k]) for k in L.PROG}
+if os.environ.get('R5_SLFIX') == '1': gr['sl_fix'] = True; res['slfix'] = 1   # 22 Dec: well-posed lapse slope in the thick top layer(s)
 s = r3d.refresh_slope(dict(s), gr); s.update(B0=B0, B1=B_at(0.0), tb=jnp.asarray(0.0), dtb=jnp.asarray(0.0))
 DFI_S = float(os.environ.get('R5_DFI_S', 3600.0))                  # filter span (s); 0 = no filter
 if DFI_S > 0: s = L.tdfi(gr, s, dt, ns, span=DFI_S, tc=DFI_S)                                            # boundaries held at the start during the filter
@@ -115,10 +122,34 @@ def moist_maps(c, cr, hk):
     if 'evap' in cr: o['evap'] = np.asarray(cr['evap'])
     return {f'{k}_{hk:03d}': np.asarray(v, np.float32) for k, v in o.items()}
 if MOIST: rain_maps.update(moist_maps(r4phys.columns(s, gr), cr, 0))
+CORE3D = os.environ.get('R5_CORE3D') == '1'                         # 23 Dec (docs/agents/ifs_why.md): 3-D storm-core fields, output only
+C3H = [int(x) for x in os.environ.get('R5_CORE3D_H', '12,24,48').split(',')]
+C3C = None
+if CORE3D and not NOSTORM:
+    _q0 = [x for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json'))) if (x['sid'] == str(LB['sid']) if 'sid' in LB else x['name'].upper() == str(LB['storm']).upper())][-1]['pts']
+    C3C = next(((q[1], q[2]) for q in _q0 if q[0] == str(LB['t0'])), None)
+def core3d(c, s, cr, hk):
+    """box of +-250 km round the storm centre (own hourly pressure track), k = 0 ground; T K, q and cloud water kg/kg, cloud fraction, u v w m/s, p Pa, dp Pa; heating K/s:
+    deep and shallow scheme, grid-scale condensation (h_lsc), rain evaporation, cloud scheme net condensation (cnet, kg/kg/s), radiation. SIDE physics call, its new carry is discarded."""
+    r = int(round(250e3 / dx)); a, b = np.unravel_index(np.argmin(np.hypot(LAT - C3C[0], (LON - C3C[1]) * np.cos(np.radians(C3C[0])))), LAT.shape)
+    ix = slice(max(a - r, 0), a + r + 1); iy = slice(max(b - r, 0), b + r + 1)
+    _, _, dd = phys1({k: v for k, v in s.items() if k not in ('phys', 'mflux')}, cr)
+    w = np.asarray(c['d']['w']); o = dict(T=c['T'], q=c['q'], u=c['u'], v=c['v'], p=c['pc'], dp=c['dpl'], w=0.5 * (w[..., 1:] + w[..., :-1]))
+    gf = lambda x: np.moveaxis(np.asarray(x)[::-1], 0, -1)
+    for k, n in (('cql', 'qc'), ('cfa', 'cf')):
+        if k in cr: o[n] = gf(cr[k])
+    for k in ('h_deep', 'h_shal', 'h_lsc', 'h_evap', 'cnet', 'rad_app'):
+        if k in dd: o[k] = gf(dd[k])
+    o = {f'c3_{k}_{hk:03d}': np.asarray(v)[ix, iy].astype(np.float32) for k, v in o.items()}
+    for k, v in (('hbl', dd.get('hbl')), ('E', dd.get('E')), ('ps', c['ps'])):
+        if v is not None: o[f'c3_{k}_{hk:03d}'] = np.asarray(v)[ix, iy].astype(np.float32)
+    o[f'c3_ij_{hk:03d}'] = np.array([ix.start, iy.start, a, b]); return o
 if DIAG:
     c = r4phys.columns(s, gr); Tm = np.asarray(c['T'][..., 0])
     rain_maps.update(diag_maps(s, cr, 0), mslp_000=(np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2))) / 100).astype(np.float32))
 NW = N.Writer(os.environ['R5_NEST_OUT'], gr, mp, LB, hours) if os.environ.get('R5_NEST_OUT') else None   # 9 km columns for the 3 km run
+RAIN03 = os.environ.get('R5_RAIN03') == '1'                         # ops2 (23 Dec): accumulated rain at exactly 03 UTC (IMD rain day), names rainx_HHH; output only, off by default
+_n03 = (3 - int(str(LB['t0'])[11:13])) % 24 * 3600.0; _n03 = _n03 or 86400.0      # first 03 UTC after the start (s)
 for i in range(nint):
     t = i * dtp; nw = NW is not None and NW.want(t, t + dtp)
     if nw: ca = NW.cols(s)
@@ -127,9 +158,12 @@ for i in range(nint):
         ref = breg(int(round(t / sdt)))
         rel = max(float(jnp.max(jnp.abs(s['B0'][k] - ref[k])) / (jnp.max(jnp.abs(ref[k])) + 1e-30)) for k in L.PROG)
         wiring.append(dict(t_h=t / 3600, rel=rel))
+    _r0 = np.asarray(cr['rain'], np.float64).copy() if RAIN03 and t < _n03 <= t + dtp + 1e-6 else None      # before the step: many() gives its input buffers away
     s, cr = many((s, cr), 1)
     te = (i + 1) * dtp
     if nw: NW.put(t, te, ca, NW.cols(s), cr); del ca
+    if _r0 is not None:                                              # linear between the two physics-step ends around 03 UTC (252 s apart)
+        rain_maps[f'rainx_{int(round(_n03 / 3600)):03d}'] = (_r0 + (_n03 - t) / dtp * (np.asarray(cr['rain'], np.float64) - _r0)).astype(np.float32); _n03 += 86400.0
     if te >= next_map - 1e-6:                                        # maps at the first interval end at/after each 6 h (< 252 s late)
         c = r4phys.columns(s, gr); u1m = np.asarray(c['u'][..., 0]); v1m = np.asarray(c['v'][..., 0]); Tm = np.asarray(c['T'][..., 0])
         pm = np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2)))
@@ -146,6 +180,7 @@ for i in range(nint):
         if DIAG: rain_maps.update(diag_maps(s, cr, hk))
         if MOIST: rain_maps.update(moist_maps(c, cr, hk))
         if STEER: rain_maps.update(steer_maps(c, hk))
+        if C3C is not None and hk in C3H: rain_maps.update(core3d(c, s, cr, hk))
         np.savez(OUT.replace('.json', '_rain.npz'), lat=LAT.astype(np.float32), lon=LON.astype(np.float32), land=gr['land'], **({'dx': dx} if dx != 9000.0 else {}), **rain_maps)
         next_map += 6 * 3600.0
     if (i + 1) % round(per_h) == 0 or i == nint - 1:
@@ -160,6 +195,9 @@ for i in range(nint):
             _d = np.hypot(LAT - TRKREC[0], (LON - TRKREC[1]) * np.cos(np.radians(TRKREC[0]))) * 111.2; _q = np.where(inn & (_d <= 160.0), ps, 1e9)
             if np.isfinite(_q).all() and _q.min() < 1e9:
                 _a, _b = np.unravel_index(np.argmin(_q), _q.shape); TRKREC = (float(LAT[_a, _b]), float(LON[_a, _b])); r.update(trk_lat=TRKREC[0], trk_lon=TRKREC[1], trk_p=float(ps[_a, _b] / 100))
+        if C3C is not None:                                          # own centre for CORE3D, as TRKREC (which may be off)
+            _q = np.where(inn & (np.hypot(LAT - C3C[0], (LON - C3C[1]) * np.cos(np.radians(C3C[0]))) * 111.2 <= 160.0), ps, 1e9)
+            if np.isfinite(_q).all() and _q.min() < 1e9: _a, _b = np.unravel_index(np.argmin(_q), _q.shape); C3C = (float(LAT[_a, _b]), float(LON[_a, _b]))
         if dx != 9000.0:                                             # 3 km: strongest updraught and vertical Courant number at this hour (limit ~1, wdamp above)
             _d = c['d']; _Om = r3d.omega(s['U'], s['V'], gr)[0]
             r.update(w_max=float(jnp.max(_d['w'])), vcour=float(jnp.max(jnp.abs(_Om / _d['Mw']) * dt / r3d.J(gr, 'dnw'))))
