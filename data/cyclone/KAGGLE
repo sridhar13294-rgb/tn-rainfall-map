@@ -1,6 +1,6 @@
-tn-x1-b9b-burevi
-libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2020112918.npz
-R5_GANA=/kaggle/working/startr_2020112918.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Burevi 120 /kaggle/working/lb_burevi.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2020112918.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_burevi.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_burevi.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
+tn-x1-b9b-ditwah
+libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2025112618.npz
+R5_GANA=/kaggle/working/startr_2025112618.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Ditwah 120 /kaggle/working/lb_ditwah.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2025112618.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_ditwah.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_ditwah.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
 NvidiaTeslaT4
 5
-#X1 BASE-9b burevi 120 h (registered 24 Dec) 2026-12-24T01:38Z
+#X1 BASE-9b ditwah 120 h (registered 24 Dec) 2026-12-24T01:39Z
