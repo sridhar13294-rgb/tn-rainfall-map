@@ -1,7 +1,11 @@
 {
- "run_utc": "2026-12-24T11:25:32+00:00",
- "tnsmart": "FAILED: could not download https://beta-tnsmart.rimes.int/index.php/MIS/Rainfall/raingauge_stations/: HTTP Error 502: Bad Gateway",
- "tnalert": "FAILED: could not download 2026-12-22: HTTP Error 502: Bad Gateway",
+ "run_utc": "2026-12-24T19:05:42+00:00",
+ "tnsmart": "FAILED: page downloaded but no station rows recognised (layout may have changed)",
+ "tnalert": {
+  "2026-12-23": "NOT SAVED: fewer than half of our gauges on the page",
+  "2026-12-24": "NOT SAVED: fewer than half of our gauges on the page",
+  "2026-12-25": "NOT SAVED: fewer than half of our gauges on the page"
+ },
  "data_to": "2026-12-19",
  "days": 353,
  "days_missing": 24,
