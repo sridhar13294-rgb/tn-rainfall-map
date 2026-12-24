@@ -149,6 +149,19 @@ if DIAG:
     rain_maps.update(diag_maps(s, cr, 0), mslp_000=(np.asarray(c['ps']) * np.exp(r3d.G * gr['hs'] / (r3d.RD * (Tm + 0.0065 * gr['hs'] / 2))) / 100).astype(np.float32))
 NW = N.Writer(os.environ['R5_NEST_OUT'], gr, mp, LB, hours) if os.environ.get('R5_NEST_OUT') else None   # 9 km columns for the 3 km run
 RAIN03 = os.environ.get('R5_RAIN03') == '1'                         # ops2 (23 Dec): accumulated rain at exactly 03 UTC (IMD rain day), names rainx_HHH; output only, off by default
+SN = None                                                            # SN-1c (24 Dec): R5_SNUDGE=<hours>: hold the largest scales of U, V above 850 hPa to the driver (r5_nudge.py)
+if os.environ.get('R5_SNUDGE'):
+    import r5_nudge
+    _c = r4phys.columns(s, gr); _pm = np.asarray(_c['pc']).mean((0, 1)); assert _pm[0] > _pm[-1] and _pm.size == s['U'].shape[-1]
+    SN = r5_nudge.Nudge(nx, ny, dx / 1000.0, _pm, float(os.environ['R5_SNUDGE']), dtp, wl=float(os.environ.get('R5_SNWL', 1000.0))); _k8 = int(np.abs(_pm - 85000.0).argmin())
+    _p0 = VX and (VX['lat0'], VX['lon0'])
+    if _p0 is None and not NOSTORM: _p0 = next(((q[1], q[2]) for x in json.load(open(os.path.join(HERE, '..', '..', 'data', 'cyclone', 'ibtracs_bob.json'))) if (x['sid'] == str(LB['sid']) if 'sid' in LB else x['name'].upper() == str(LB['storm']).upper()) for q in x['pts'] if q[0] == str(LB['t0'])), None)
+    SNC = {'own': _p0, 'drv': _p0}; res['snudge'] = dict(tau_h=float(os.environ['R5_SNUDGE']), modes=int(SN.Q.shape[1]), k850=_k8, path=[])
+    def sn_centres(first=False):
+        for nm, q in (('own', s), ('drv', s['B1'])):                  # the storm of each model, followed by its 850 hPa ring wind; a storm that left the box keeps its last place
+            if SNC[nm] is None: continue
+            f = r5_nudge.ring_centre(np.asarray(q['U'][::3, ::3, _k8], float), np.asarray(q['V'][::3, ::3, _k8], float), LAT[::3, ::3], LON[::3, ::3], SNC[nm], 300.0 if first else 120.0); SNC[nm] = f or SNC[nm]
+        SN.set(LAT, LON, [c for c in SNC.values() if c is not None])
 _n03 = (3 - int(str(LB['t0'])[11:13])) % 24 * 3600.0; _n03 = _n03 or 86400.0      # first 03 UTC after the start (s)
 for i in range(nint):
     t = i * dtp; nw = NW is not None and NW.want(t, t + dtp)
@@ -160,6 +173,10 @@ for i in range(nint):
         wiring.append(dict(t_h=t / 3600, rel=rel))
     _r0 = np.asarray(cr['rain'], np.float64).copy() if RAIN03 and t < _n03 <= t + dtp + 1e-6 else None      # before the step: many() gives its input buffers away
     s, cr = many((s, cr), 1)
+    if SN is not None:
+        if i % max(1, round(3600.0 / dtp)) == 0:
+            sn_centres(i == 0); res['snudge']['path'].append([round((i + 1) * dtp / 3600, 2)] + [round(float(x), 2) for c in SNC.values() if c is not None for x in c])
+        _u, _v = SN(s['U'], s['V'], s['B1']['U'], s['B1']['V']); s = dict(s, U=_u, V=_v)
     te = (i + 1) * dtp
     if nw: NW.put(t, te, ca, NW.cols(s), cr); del ca
     if _r0 is not None:                                              # linear between the two physics-step ends around 03 UTC (252 s apart)
