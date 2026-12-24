@@ -4456,67 +4456,11 @@
   "at": "2026-12-24T02:01Z"
  },
  {
-  "slug": "tn-x1-b9b-nilam",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2012102712.npz",
-  "cmd": "R5_GANA=/kaggle/working/startr_2012102712.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Nilam 120 /kaggle/working/lb_nilam.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2012102712.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nilam.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_nilam.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "X1 BASE-9b nilam 120 h (registered 24 Dec)",
-  "account": "5",
-  "at": "2026-12-24T02:44Z"
- },
- {
-  "slug": "tn-x1-b9b-madi",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2013120506.npz",
-  "cmd": "R5_GANA=/kaggle/working/startr_2013120506.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Madi 120 /kaggle/working/lb_madi.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2013120506.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_madi.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_madi.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "X1 BASE-9b madi 120 h (registered 24 Dec)",
-  "account": "5",
-  "at": "2026-12-24T02:45Z"
- },
- {
-  "slug": "tn-x1-b9b-helen",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2013111800.npz",
-  "cmd": "R5_GANA=/kaggle/working/startr_2013111800.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Helen 120 /kaggle/working/lb_helen.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2013111800.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_helen.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_helen.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "X1 BASE-9b helen 120 h (registered 24 Dec)",
-  "account": "5",
-  "at": "2026-12-24T02:57Z"
- },
- {
   "slug": "tn-x1-b9b-khai-muk",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2008111200.npz",
   "cmd": "R5_GANA=/kaggle/working/startr_2008111200.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Khai-Muk 120 /kaggle/working/lb_khai-muk.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2008111200.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_khai-muk.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_khai-muk.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
   "note": "X1 BASE-9b khai-muk 120 h (registered 24 Dec)",
   "account": "4",
   "at": "2026-12-24T03:08Z"
- },
- {
-  "slug": "tn-x1-b9b-hamoon",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2023102106.npz",
-  "cmd": "R5_GANA=/kaggle/working/startr_2023102106.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Hamoon 120 /kaggle/working/lb_hamoon.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2023102106.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_hamoon.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_hamoon.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "X1 BASE-9b hamoon 120 h (registered 24 Dec)",
-  "account": "5",
-  "at": "2026-12-24T03:09Z"
- },
- {
-  "slug": "tn-x1-b9b-titli",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2018100800.npz",
-  "cmd": "R5_GANA=/kaggle/working/startr_2018100800.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Titli 120 /kaggle/working/lb_titli.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2018100800.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_titli.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_titli.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "X1 BASE-9b titli 120 h (registered 24 Dec)",
-  "account": "5",
-  "at": "2026-12-24T03:11Z"
- },
- {
-  "slug": "tn-x1-b9b-nilam",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2012102712.npz",
-  "cmd": "R5_GANA=/kaggle/working/startr_2012102712.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Nilam 120 /kaggle/working/lb_nilam.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2012102712.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_nilam.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_nilam.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "X1 BASE-9b nilam 120 h (registered 24 Dec)",
-  "account": "5",
-  "at": "2026-12-24T03:22Z"
- },
- {
-  "slug": "tn-x1-b9b-madi",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2013120506.npz",
-  "cmd": "R5_GANA=/kaggle/working/startr_2013120506.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Madi 120 /kaggle/working/lb_madi.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2013120506.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_madi.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_madi.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "X1 BASE-9b madi 120 h (registered 24 Dec)",
-  "account": "5",
-  "at": "2026-12-24T03:23Z"
  }
 ]
