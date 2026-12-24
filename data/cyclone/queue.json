@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-x1-b9b-ward",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2009121012.npz",
-  "cmd": "R5_GANA=/kaggle/working/startr_2009121012.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Ward 120 /kaggle/working/lb_ward.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2009121012.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_ward.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_ward.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "X1 BASE-9b ward 120 h (registered 24 Dec)",
-  "account": "4"
- },
- {
   "slug": "tn-x1-b9b-helen",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2013111800.npz",
   "cmd": "R5_GANA=/kaggle/working/startr_2013111800.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Helen 120 /kaggle/working/lb_helen.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2013111800.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_helen.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9b_helen.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
