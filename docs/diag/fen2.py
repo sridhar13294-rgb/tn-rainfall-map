@@ -13,7 +13,7 @@ def track(f,la,lo,s0,hs):
     for h in hs:
         u,v=f(h);c=r5_nudge.ring_centre(u,v,la,lo,c,250.) or c;o[h]=c
     return o
-for vn,vd,names in(('control','cghlb',('nivar_2020','michaung_2023','fengal_2024')),('control','x1lb',('burevi_2020','ditwah_2025')),('gifs2','gd_gifs2',('nivar_2020','michaung_2023','fengal_2024'))):
+for vn,vd,names in(('control','cghlb',('gaja_2018','mandous_2022','nivar_2020','michaung_2023','fengal_2024')),('control','x1lb',('burevi_2020','ditwah_2025')),('gifs2','gd_gifs2',('gaja_2018','mandous_2022','nivar_2020','michaung_2023','fengal_2024'))):
     for nm in names:
         s=nm.split('_')[0];Z=np.load(f'{S}{vd}/lb_{s}.npz',allow_pickle=True);L={k:Z[k] for k in('ps','Ak','Bk')};L['u_'],L['v_']=Z['u'],Z['v'];dt=float(Z['dt']);t0=D.datetime.strptime(str(Z['t0']),'%Y-%m-%dT%H')
         GO,GA=np.meshgrid(Z['lon'].astype(float),Z['lat'].astype(float),indexing='ij');E=np.load(S+nm+'.npz',allow_pickle=True);et=list(E['times']);dec=lambda k,n:E[k][n]*float(E[k+'__scale'])+float(E[k+'__off']);ELA,ELO=np.meshgrid(E['lat'].astype(float),E['lon'].astype(float),indexing='ij')

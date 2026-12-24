@@ -11,7 +11,7 @@ def mot(p,h):
 FT=[]
 for vn,vd in(('80km','cghlb'),('80km-v2','gd_gifs2'),('9km','cgh')):
     q=(850,700,500) if vn=='9km' else (850,700,500,300)
-    for nm in('nivar_2020','michaung_2023','fengal_2024'):
+    for nm in('nivar_2020','michaung_2023','fengal_2024','gaja_2018','mandous_2022'):
         s=nm.split('_')[0];Z0=np.load(f'{S}cghlb/lb_{s}.npz',allow_pickle=True);t0=D.datetime.strptime(str(Z0['t0']),'%Y-%m-%dT%H');E=np.load(S+nm+'.npz',allow_pickle=True);et=list(E['times'])
         dec=lambda k,n:E[k][n]*float(E[k+'__scale'])+float(E[k+'__off']);ELA,ELO=np.meshgrid(E['lat'].astype(float),E['lon'].astype(float),indexing='ij')
         key=lambda h:(t0+D.timedelta(hours=h)).strftime('%Y-%m-%dT%H');b={x_[0]:(x_[1],x_[2]) for x in bt if x['name'].lower()==s and x['season']==int(nm[-4:]) for x_ in x['pts']};ob={h:b[key(h)] for h in range(0,109,6) if key(h) in b}

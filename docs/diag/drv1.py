@@ -3,7 +3,7 @@ s=open('/tmp/claude-0/disp/docs/diag/fen2.py').read();exec(s[:s.index("for vn,vd
 t=open('/tmp/claude-0/disp/docs/diag/lf3_steer.py').read();exec(t[t.index('def env('):t.index("W=[(6,30)")])
 P=(925,850,700,500,300,200)
 for vn,vd in(('control','cghlb'),('gifs2','gd_gifs2')):
-    for nm in('nivar_2020','michaung_2023','fengal_2024'):
+    for nm in('nivar_2020','michaung_2023','fengal_2024','gaja_2018','mandous_2022'):
         s=nm.split('_')[0];Z=np.load(f'{S}{vd}/lb_{s}.npz',allow_pickle=True);L={k:Z[k] for k in('ps','Ak','Bk')};L['u_'],L['v_']=Z['u'],Z['v'];dt=float(Z['dt']);t0=D.datetime.strptime(str(Z['t0']),'%Y-%m-%dT%H')
         GO,GA=np.meshgrid(Z['lon'].astype(float),Z['lat'].astype(float),indexing='ij');E=np.load(S+nm+'.npz',allow_pickle=True);et=list(E['times']);dec=lambda k,n:E[k][n]*float(E[k+'__scale'])+float(E[k+'__off']);ELA,ELO=np.meshgrid(E['lat'].astype(float),E['lon'].astype(float),indexing='ij')
         b={q[0]:(q[1],q[2]) for x in bt if x['name'].lower()==s and x['season']==int(nm[-4:]) for q in x['pts']};key=lambda h:(t0+D.timedelta(hours=h)).strftime('%Y-%m-%dT%H')
