@@ -1,12 +1,5 @@
 [
  {
-  "slug": "tn-ern-michaung",
-  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,hric_fields.npz,michaung_2023.npz",
-  "cmd": "R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Michaung 126 /kaggle/working/lb_michaung.npz > /kaggle/working/r5b.log 2>&1; python -W ignore ../../regional/r5_era.py /kaggle/working/lb_michaung.npz /kaggle/working/michaung_2023.npz /tmp/erb_michaung.npz >> /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_HRIC=/kaggle/working/hric_fields.npz R5_MOIST=1 R5_TRKREC=1 R5_SNUDGE=6 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /tmp/erb_michaung.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 126 /kaggle/working/ern_michaung.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
-  "note": "ERN michaung: real edges + nudging, diagnostic (registered 26 Dec)",
-  "account": "5"
- },
- {
   "slug": "tn-ern-nivar",
   "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,hric_fields.npz,nivar_2020.npz",
   "cmd": "R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 5400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_cand2_sshr_rv3.json Nivar 120 /kaggle/working/lb_nivar.npz > /kaggle/working/r5b.log 2>&1; python -W ignore ../../regional/r5_era.py /kaggle/working/lb_nivar.npz /kaggle/working/nivar_2020.npz /tmp/erb_nivar.npz >> /kaggle/working/r5b.log 2>&1; R5_TOFD=1 R5_HRIC=/kaggle/working/hric_fields.npz R5_MOIST=1 R5_CORE3D=1 R5_TRKREC=1 R5_SNUDGE=6 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /tmp/erb_nivar.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/ern_nivar.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log",
