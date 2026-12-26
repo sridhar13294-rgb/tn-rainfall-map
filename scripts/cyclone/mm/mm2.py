@@ -1649,14 +1649,14 @@ class Model:
         if split:
             # process splitting: dynamics first, then the physics once per step from the new state (half the physics cost;
             # how most operational models couple their physics)
-            dyn = time_integration.step_with_filters(time_integration.semi_lagrangian_crank_nicolson_rk2(self.eq, self.dt, off_centering=0.05, warm_start_corrector=True), [self.filt])
+            dyn = time_integration.step_with_filters(time_integration.semi_lagrangian_crank_nicolson_rk2(self.eq, self.dt, off_centering=float(self.S.get('si_off', 0.05)), warm_start_corrector=True), [self.filt])
             def step(st):
                 st = dyn(st); tnd = self.phys.explicit_terms(st)
                 return jax.tree_util.tree_map(lambda a, b: a + self.dt * b, st, tnd)
             self.step = step
         else:
             eqs = time_integration.compose_equations([self.eq, self.phys])
-            self.step = time_integration.step_with_filters(time_integration.semi_lagrangian_crank_nicolson_rk2(eqs, self.dt, off_centering=0.05, warm_start_corrector=True), [self.filt])
+            self.step = time_integration.step_with_filters(time_integration.semi_lagrangian_crank_nicolson_rk2(eqs, self.dt, off_centering=float(self.S.get('si_off', 0.05)), warm_start_corrector=True), [self.filt])
     def cadv(self):
         return bool(self.S.get('cld_adv', 0)) and self.S.get('cld_prog', 0) >= 2
     def trkeys(self):
