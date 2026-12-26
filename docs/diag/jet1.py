@@ -2,7 +2,7 @@
 import sys,os,glob;sys.argv=['x'];s=open('/tmp/claude-0/disp/docs/diag/jet0.py').read().split("if __name__")[0]
 import numpy as np
 S='/tmp/claude-0/s5/';ST=('nivar_2020','michaung_2023','fengal_2024','gaja_2018','mandous_2022');A={}
-TG={'now':'cghlb/lb_%s.npz','v2 clouds':'gd_gifs2/lb_%s.npz','J1 no cmt':'jetk/jet1_%s_lb.npz','J2 75 lev':'jetk/jet2_%s_lb.npz','J3 dt 10':'jetk/jet3_%s_lb.npz','J4 diff x4':'jetk/jet4_%s_lb.npz'}
+TG={'now':'cghlb/lb_%s.npz','v2 clouds':'gd_gifs2/lb_%s.npz','J1 no cmt':'jetk/jet1_%s_lb.npz','J2 75 lev':'jetk/jet2_%s_lb.npz','J3 dt 10':'jetk/jet3_%s_lb.npz','J4 diff x4':'jetk/jet4_%s_lb.npz','J5 dt 5':'jetk/jet5_%s_lb.npz','J6 dt10+75':'jetk/jet6_%s_lb.npz','J7 +v2':'jetk/jet7_%s_lb.npz'}
 for nm in ST:
     g={};exec(s.replace("S+'nivar_2020.npz'","S+'%s.npz'"%nm),g)
     for t,f in TG.items():
