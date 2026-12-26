@@ -4806,5 +4806,21 @@
   "note": "JET-2 jet7 (registered 26 Dec)",
   "account": "4",
   "at": "2026-12-26T13:30Z"
+ },
+ {
+  "slug": "tn-jet8",
+  "inputs": "libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
+  "cmd": "R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet8.json Nivar 24 /kaggle/working/jet8_nivar_lb.npz >> /kaggle/working/r5b.log 2>&1; R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet8.json Michaung 24 /kaggle/working/jet8_michaung_lb.npz >> /kaggle/working/r5b.log 2>&1; R5_T0=2024-11-26T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet8.json Fengal 24 /kaggle/working/jet8_fengal_lb.npz >> /kaggle/working/r5b.log 2>&1; R5_T0=2018-11-10T12 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet8.json Gaja 24 /kaggle/working/jet8_gaja_lb.npz >> /kaggle/working/r5b.log 2>&1; R5_T0=2022-12-06T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet8.json Mandous 24 /kaggle/working/jet8_mandous_lb.npz >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log; ls /kaggle/working/*_lb.npz | python -c \"import sys,json;json.dump(sys.stdin.read().split(),open('/kaggle/working/jet8.json','w'))\"",
+  "note": "JET-3 jet8 (registered 26 Dec)",
+  "account": "5",
+  "at": "2026-12-26T16:13Z"
+ },
+ {
+  "slug": "tn-jet9",
+  "inputs": "libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
+  "cmd": "R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet9.json Nivar 24 /kaggle/working/jet9_nivar_lb.npz >> /kaggle/working/r5b.log 2>&1; R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet9.json Michaung 24 /kaggle/working/jet9_michaung_lb.npz >> /kaggle/working/r5b.log 2>&1; R5_T0=2024-11-26T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet9.json Fengal 24 /kaggle/working/jet9_fengal_lb.npz >> /kaggle/working/r5b.log 2>&1; R5_T0=2018-11-10T12 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet9.json Gaja 24 /kaggle/working/jet9_gaja_lb.npz >> /kaggle/working/r5b.log 2>&1; R5_T0=2022-12-06T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 3000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_jet9.json Mandous 24 /kaggle/working/jet9_mandous_lb.npz >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log; ls /kaggle/working/*_lb.npz | python -c \"import sys,json;json.dump(sys.stdin.read().split(),open('/kaggle/working/jet9.json','w'))\"",
+  "note": "JET-3 jet9 (registered 26 Dec)",
+  "account": "1",
+  "at": "2026-12-26T16:14Z"
  }
 ]
