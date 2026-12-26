@@ -1,20 +1,20 @@
 {
- "updated": "2026-12-26T02:17Z",
+ "updated": "2026-12-26T07:30Z",
  "gauge_cells": 183,
  "window_days": 30,
  "satellite": {
   "vs_gauges": {
-   "days": 9,
-   "cells": 1647,
-   "mae": 1.8,
-   "bias": 0.72,
-   "pod": 0.53,
-   "far": 0.42,
-   "ets": 0.32,
+   "days": 15,
+   "cells": 2718,
+   "mae": 2.9,
+   "bias": 0.9,
+   "pod": 0.6,
+   "far": 0.29,
+   "ets": 0.4,
    "heavy": {
-    "hit": 0,
-    "miss": 3,
-    "false": 0
+    "hit": 2,
+    "miss": 5,
+    "false": 13
    }
   },
   "used_for_weights": true,
@@ -22,428 +22,428 @@
   "weight_detail": {
    "GFS": {
     "gauge_mae": 3.5,
-    "sat_mae": 2.83,
-    "sat_days": 9,
-    "combined_mae": 3.3
+    "sat_mae": 3.62,
+    "sat_days": 15,
+    "combined_mae": 3.54
    },
    "ECMWF": {
     "gauge_mae": 3.95,
-    "sat_mae": 3.23,
-    "sat_days": 9,
-    "combined_mae": 3.74
+    "sat_mae": 4.3,
+    "sat_days": 15,
+    "combined_mae": 4.06
    },
    "ECMWF AI": {
     "gauge_mae": 3.11,
-    "sat_mae": 2.39,
-    "sat_days": 9,
-    "combined_mae": 2.89
+    "sat_mae": 3.29,
+    "sat_days": 15,
+    "combined_mae": 3.16
    },
    "GEM": {
     "gauge_mae": 4.21,
-    "sat_mae": 3.13,
-    "sat_days": 9,
-    "combined_mae": 3.89
+    "sat_mae": 4.34,
+    "sat_days": 15,
+    "combined_mae": 4.25
    },
    "ICON": {
     "gauge_mae": 3.91,
-    "sat_mae": 2.41,
-    "sat_days": 5,
-    "combined_mae": 3.46
+    "sat_mae": 3.71,
+    "sat_days": 10,
+    "combined_mae": 3.85
    }
   },
   "models_vs_satellite": {
    "GFS": {
     "1": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.7,
-     "bias": 2.0,
-     "pod": 0.68,
-     "far": 0.64,
-     "ets": 0.22,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.5,
+     "bias": 1.22,
+     "pod": 0.8,
+     "far": 0.58,
+     "ets": 0.27,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 7
      }
     },
     "2": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.9,
-     "bias": 2.15,
-     "pod": 0.68,
-     "far": 0.64,
-     "ets": 0.22,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.7,
+     "bias": 1.24,
+     "pod": 0.82,
+     "far": 0.57,
+     "ets": 0.29,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 4
      }
     },
     "3": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.9,
-     "bias": 2.19,
-     "pod": 0.68,
-     "far": 0.71,
-     "ets": 0.16,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.7,
+     "bias": 1.25,
+     "pod": 0.79,
+     "far": 0.61,
+     "ets": 0.23,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     }
    },
    "ECMWF": {
     "1": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 3.1,
-     "bias": 2.24,
-     "pod": 0.69,
-     "far": 0.73,
-     "ets": 0.14,
+     "days": 15,
+     "cells": 3465,
+     "mae": 4.1,
+     "bias": 1.43,
+     "pod": 0.83,
+     "far": 0.65,
+     "ets": 0.2,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "2": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 3.4,
-     "bias": 2.44,
-     "pod": 0.69,
-     "far": 0.76,
-     "ets": 0.11,
+     "days": 15,
+     "cells": 3465,
+     "mae": 4.5,
+     "bias": 1.56,
+     "pod": 0.84,
+     "far": 0.67,
+     "ets": 0.18,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "3": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 4.3,
-     "bias": 3.15,
-     "pod": 0.7,
-     "far": 0.79,
-     "ets": 0.08,
+     "days": 15,
+     "cells": 3465,
+     "mae": 5.1,
+     "bias": 1.74,
+     "pod": 0.84,
+     "far": 0.72,
+     "ets": 0.13,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     }
    },
    "ECMWF AI": {
     "1": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.4,
-     "bias": 1.81,
-     "pod": 0.72,
-     "far": 0.72,
-     "ets": 0.15,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.2,
+     "bias": 1.16,
+     "pod": 0.85,
+     "far": 0.62,
+     "ets": 0.24,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "2": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.4,
-     "bias": 1.83,
-     "pod": 0.72,
-     "far": 0.73,
-     "ets": 0.14,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.4,
+     "bias": 1.29,
+     "pod": 0.85,
+     "far": 0.64,
+     "ets": 0.22,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "3": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 3.2,
-     "bias": 2.38,
-     "pod": 0.71,
-     "far": 0.77,
-     "ets": 0.1,
+     "days": 15,
+     "cells": 3465,
+     "mae": 4.1,
+     "bias": 1.52,
+     "pod": 0.85,
+     "far": 0.67,
+     "ets": 0.18,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     }
    },
    "GEM": {
     "1": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 3.1,
-     "bias": 1.62,
-     "pod": 0.4,
-     "far": 0.75,
-     "ets": 0.09,
+     "days": 15,
+     "cells": 3465,
+     "mae": 4.4,
+     "bias": 1.44,
+     "pod": 0.67,
+     "far": 0.6,
+     "ets": 0.23,
      "heavy": {
-      "hit": 0,
-      "miss": 0,
-      "false": 4
+      "hit": 2,
+      "miss": 22,
+      "false": 11
      }
     },
     "2": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 3.2,
-     "bias": 2.02,
-     "pod": 0.49,
-     "far": 0.72,
-     "ets": 0.12,
+     "days": 15,
+     "cells": 3465,
+     "mae": 4.2,
+     "bias": 1.27,
+     "pod": 0.66,
+     "far": 0.61,
+     "ets": 0.21,
      "heavy": {
       "hit": 0,
-      "miss": 0,
-      "false": 2
+      "miss": 24,
+      "false": 6
      }
     },
     "3": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 3.2,
-     "bias": 1.81,
-     "pod": 0.42,
-     "far": 0.7,
-     "ets": 0.13,
+     "days": 15,
+     "cells": 3465,
+     "mae": 4.2,
+     "bias": 1.36,
+     "pod": 0.64,
+     "far": 0.58,
+     "ets": 0.24,
      "heavy": {
-      "hit": 0,
-      "miss": 0,
-      "false": 4
+      "hit": 2,
+      "miss": 22,
+      "false": 12
      }
     }
    },
    "ICON": {
     "1": {
-     "days": 4,
-     "cells": 924,
-     "mae": 2.6,
-     "bias": 1.03,
-     "pod": 0.63,
-     "far": 0.57,
-     "ets": 0.21,
+     "days": 9,
+     "cells": 2079,
+     "mae": 3.7,
+     "bias": 0.64,
+     "pod": 0.77,
+     "far": 0.4,
+     "ets": 0.39,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "2": {
-     "days": 5,
-     "cells": 1155,
-     "mae": 2.3,
-     "bias": 1.02,
-     "pod": 0.59,
-     "far": 0.63,
-     "ets": 0.19,
+     "days": 10,
+     "cells": 2310,
+     "mae": 3.7,
+     "bias": 0.62,
+     "pod": 0.77,
+     "far": 0.49,
+     "ets": 0.32,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "3": {
-     "days": 6,
-     "cells": 1386,
-     "mae": 2.5,
-     "bias": 1.48,
-     "pod": 0.65,
-     "far": 0.69,
-     "ets": 0.17,
+     "days": 11,
+     "cells": 2541,
+     "mae": 3.5,
+     "bias": 0.71,
+     "pod": 0.74,
+     "far": 0.5,
+     "ets": 0.31,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     }
    },
    "Average": {
     "1": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.4,
-     "bias": 1.74,
-     "pod": 0.71,
-     "far": 0.7,
-     "ets": 0.16,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.3,
+     "bias": 1.19,
+     "pod": 0.83,
+     "far": 0.62,
+     "ets": 0.24,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "2": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.5,
-     "bias": 1.87,
-     "pod": 0.73,
-     "far": 0.72,
-     "ets": 0.15,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.5,
+     "bias": 1.2,
+     "pod": 0.85,
+     "far": 0.64,
+     "ets": 0.21,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "3": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 3.0,
-     "bias": 2.14,
-     "pod": 0.71,
-     "far": 0.75,
-     "ets": 0.12,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.7,
+     "bias": 1.32,
+     "pod": 0.85,
+     "far": 0.67,
+     "ets": 0.18,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     }
    },
    "Our forecast": {
     "1": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.8,
-     "bias": 2.16,
-     "pod": 0.64,
-     "far": 0.61,
-     "ets": 0.24,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.7,
+     "bias": 1.34,
+     "pod": 0.77,
+     "far": 0.51,
+     "ets": 0.33,
      "heavy": {
       "hit": 0,
-      "miss": 0,
-      "false": 3
+      "miss": 24,
+      "false": 6
      }
     },
     "2": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.6,
-     "bias": 2.04,
-     "pod": 0.66,
-     "far": 0.64,
-     "ets": 0.22,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.6,
+     "bias": 1.31,
+     "pod": 0.78,
+     "far": 0.53,
+     "ets": 0.31,
      "heavy": {
       "hit": 0,
-      "miss": 0,
-      "false": 1
+      "miss": 24,
+      "false": 4
      }
     },
     "3": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 3.4,
-     "bias": 2.56,
-     "pod": 0.66,
-     "far": 0.68,
-     "ets": 0.18,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.9,
+     "bias": 1.2,
+     "pod": 0.71,
+     "far": 0.58,
+     "ets": 0.25,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 6
      }
     }
    },
    "Our v3": {
     "1": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 1.9,
-     "bias": 1.29,
-     "pod": 0.53,
-     "far": 0.44,
-     "ets": 0.31,
+     "days": 15,
+     "cells": 3465,
+     "mae": 2.8,
+     "bias": 0.97,
+     "pod": 0.68,
+     "far": 0.3,
+     "ets": 0.46,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "2": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.1,
-     "bias": 1.48,
-     "pod": 0.49,
-     "far": 0.5,
-     "ets": 0.27,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.0,
+     "bias": 1.03,
+     "pod": 0.68,
+     "far": 0.36,
+     "ets": 0.42,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "3": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.7,
-     "bias": 1.88,
-     "pod": 0.55,
-     "far": 0.57,
-     "ets": 0.24,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.3,
+     "bias": 1.15,
+     "pod": 0.68,
+     "far": 0.42,
+     "ets": 0.37,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     }
    },
    "Weighted average": {
     "1": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.3,
-     "bias": 1.71,
-     "pod": 0.7,
-     "far": 0.7,
-     "ets": 0.17,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.3,
+     "bias": 1.15,
+     "pod": 0.83,
+     "far": 0.62,
+     "ets": 0.24,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "2": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.5,
-     "bias": 1.82,
-     "pod": 0.73,
-     "far": 0.72,
-     "ets": 0.15,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.4,
+     "bias": 1.17,
+     "pod": 0.85,
+     "far": 0.64,
+     "ets": 0.22,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     },
     "3": {
-     "days": 9,
-     "cells": 2079,
-     "mae": 2.9,
-     "bias": 2.12,
-     "pod": 0.71,
-     "far": 0.75,
-     "ets": 0.12,
+     "days": 15,
+     "cells": 3465,
+     "mae": 3.7,
+     "bias": 1.29,
+     "pod": 0.85,
+     "far": 0.67,
+     "ets": 0.18,
      "heavy": {
       "hit": 0,
-      "miss": 0,
+      "miss": 24,
       "false": 0
      }
     }
@@ -863,7 +863,8 @@
     "Our forecast": 17.5,
     "Our v3": 17.4,
     "Weighted average": 15.6
-   }
+   },
+   "sat": 23.8
   },
   {
    "date": "2026-11-27",
@@ -910,7 +911,8 @@
     "Our forecast": 3.6,
     "Our v3": 3.4,
     "Weighted average": 5.3
-   }
+   },
+   "sat": 1.0
   },
   {
    "date": "2026-11-30",
@@ -925,7 +927,8 @@
     "Our forecast": 0.0,
     "Our v3": 0.1,
     "Weighted average": 0.3
-   }
+   },
+   "sat": 0.1
   },
   {
    "date": "2026-12-01",
@@ -940,7 +943,8 @@
     "Our forecast": 0.0,
     "Our v3": 0.0,
     "Weighted average": 0.1
-   }
+   },
+   "sat": 0.0
   },
   {
    "date": "2026-12-02",
@@ -971,7 +975,8 @@
     "Our forecast": 8.3,
     "Our v3": 4.3,
     "Weighted average": 5.2
-   }
+   },
+   "sat": 1.8
   },
   {
    "date": "2026-12-04",
@@ -1046,7 +1051,8 @@
     "Our forecast": 0.0,
     "Our v3": 0.4,
     "Weighted average": 1.0
-   }
+   },
+   "sat": 1.0
   },
   {
    "date": "2026-12-17",
@@ -1080,12 +1086,12 @@
   }
  ],
  "weights": {
-  "GFS": 0.207,
-  "ECMWF": 0.183,
-  "ECMWF AI": 0.237,
+  "GFS": 0.211,
+  "ECMWF": 0.184,
+  "ECMWF AI": 0.236,
   "GEM": 0.176,
-  "ICON": 0.198
+  "ICON": 0.194
  },
  "note": null,
- "first_run": "2026-11-10T17:00Z"
+ "first_run": "2026-11-11T07:00Z"
 }
