@@ -50,6 +50,7 @@ C0 = L.lbc_columns(LB, 0)
 if os.environ.get('R5_HRIC'):                                    # HR-IC (21 Dec): start state from ERA5 0.25 deg / 37 levels (path in R5_HRIC); boundaries stay global
     C0 = L.hric_columns(os.environ['R5_HRIC'], str(LB['t0'])); res['hric'] = os.environ['R5_HRIC']
 s, aux = L.to_regional(C0, gr, LAT, LON, latv=mp['latv'], vortex=VX)
+if os.environ.get('R5_PERT'): s = dict(s, Th=s['Th'] + r3d.masses(s['mu'], gr)[0] * jnp.asarray(np.random.default_rng(2000 + int(os.environ['R5_PERT'])).normal(0.0, 0.1, s['Th'].shape), s['Th'].dtype))   # NOI-1: 0.1 K noise, default off
 if 'vi2' in aux: res['vi2'] = aux['vi2']
 if os.environ.get('R5_VI_LBC') == '1':                               # 23 Dec: the boundary carries the same storm move as the VI-2 start
     import vi2

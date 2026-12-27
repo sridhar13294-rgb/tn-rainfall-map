@@ -323,6 +323,10 @@ def global_lbc(M, state, carry, hours, box=(70.0, 97.0, 0.0, 25.0), every=1):
                      rain=crop(cr['rain']).astype(jnp.float32))                       # accumulated rain (R5b rain comparison)
         return o
 
+    if os.environ.get('R5_PERT'):                                     # NOI-1 (27 Dec): tiny random temperature noise at the start (chance test), default off
+        import dataclasses
+        _n = np.random.default_rng(1000 + int(os.environ['R5_PERT'])).normal(0.0, 0.2, hor.to_nodal(state.temperature_variation).shape)
+        state = dataclasses.replace(state, temperature_variation=state.temperature_variation + hor.to_modal(jnp.asarray(_n * M.K, state.temperature_variation.dtype)))
     def one(c, _):
         st, cr = c; M._carry = cr; st2 = M.step(st); cr2 = M.surface(st2, cr); st2, cr2 = M.cloud_apply(st2, cr2); return (st2, cr2), None
 
