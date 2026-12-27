@@ -309,6 +309,8 @@ class Model:
         if self.S.get('cld_prog', 0): L_ = len(self.sig); carry.update(**({'cfa_in': jnp.zeros((L_,) + zs.shape, jnp.float32), 'cql_in': jnp.zeros((L_,) + zs.shape, jnp.float32)} if self.cadv() else {}), cfa=jnp.zeros((L_,) + zs.shape, jnp.float32), cql=jnp.zeros((L_,) + zs.shape, jnp.float32), cTp=jnp.zeros((L_,) + zs.shape, jnp.float32), cinit=jnp.zeros(zs.shape, jnp.float32), **({'cnet': jnp.zeros((L_,) + zs.shape, jnp.float32)} if self.S.get('cld_prog', 0) >= 2 else {}))
         if self.S.get('q_adv', 0):                                                                  # (13 Nov) advective moisture tendency for the IFS trigger (6.21) / QCV (6.32)
             carry['q_adv'] = jnp.zeros_like(jnp.asarray(sg['q'], jnp.float32)); carry['q_last'] = jnp.asarray(sg['q'], jnp.float32); carry['dqp'] = jnp.zeros_like(carry['q_adv'])                # cld_fix: start humidity for the frozen RH cloud
+            if self.S.get('t_adv', 0): _z = jnp.zeros_like(carry['q_adv']); carry.update(t_adv=_z, t_last=jnp.asarray(sg['t'], jnp.float32), dtp=_z)   # 27 Dec (INP-1): IFS v2 needs dT/dt|adv here too; without it v2 silently got NO advective input at 80 km
+        assert not self.S.get('t_adv', 0) or self.S.get('q_adv', 0), 't_adv needs q_adv'
         if self.S.get('skin_ifs', 0):                                                               # (19 Nov) IFS skin layer over a 4-layer soil
             _ts = jnp.asarray(landinit.land_start(N, sg['t'][-1], land, self.S['bucket'], None, soil_t, None)[0], jnp.float32)
             # ERA5 soil temperature levels 2-4 when the start file has them (19 Nov, libraries built after that date); else level 1 for all
@@ -1637,7 +1639,12 @@ class Model:
                 T = (aux.temperature_variation + M.ref_t[:, None, None]) / M.K; q = state.tracers['specific_humidity']
                 u = aux.cos_lat_u[0] / cl / M.MPS; v = aux.cos_lat_u[1] / cl / M.MPS
                 ps = jnp.exp(hor.to_nodal(state.log_surface_pressure))[0] / M.PA
-                tend, _ = M.column(T, q, u, v, ps, M._carry, div=hor.to_nodal(state.divergence) * M.SEC, om=M.omega_nodal(state) if (M.S.get('midlev', 0) or M.S.get('lsc_sub', 0) or M.S.get('cld_src', 0)) else None)
+                cr_ = M._carry
+                if M.S.get('t_adv', 0):                                                              # 27 Dec (INP-1): exact advective tendencies of THIS step = (after dynamics - end of last step) / dt
+                    assert split, 't_adv needs process splitting'
+                    qn_ = cr_['cnet'] if 'cnet' in cr_ else 0.0                                      # the cloud's net condensation of the last step, applied after t_last / q_last were stored
+                    M._adv = dict(t_adv=jnp.asarray((T - (jnp.where(cr_['cTp'] > 100.0, cr_['cTp'], cr_['t_last']) if 'cnet' in cr_ else cr_['t_last'])) / M.dt_s, jnp.float32), q_adv=jnp.asarray((q - cr_['q_last']) / M.dt_s + qn_, jnp.float32)); cr_ = dict(cr_, **M._adv)
+                tend, _ = M.column(T, q, u, v, ps, cr_, div=hor.to_nodal(state.divergence) * M.SEC, om=M.omega_nodal(state) if (M.S.get('midlev', 0) or M.S.get('lsc_sub', 0) or M.S.get('cld_src', 0)) else None)
                 if M.S.get('phys_off'): tend = jax.tree_util.tree_map(jnp.zeros_like, tend)        # dynamics only (energy checks)
                 vt = hor.to_modal(jax.tree_util.tree_map(lambda x: x * M.MPS / M.SEC / cl, (tend['u'], tend['v'])))
                 return primitive_equations.State(vorticity=hor.curl_cos_lat(vt), divergence=hor.div_cos_lat(vt),
@@ -1646,6 +1653,7 @@ class Model:
         self.phys = Phys()
         res = hor.latitude_nodes / 128; tau = self.ps.nondimensionalize(8.6 / (2.4 ** np.log2(res)) * float(self.S.get('diff_x', 1.0)) * units.hours)   # diff_x: e-folding time multiplier (larger = weaker damping of the smallest scales)
         self.filt = primitive_equations.step_filter_excluding_nodal_tracers(time_integration.horizontal_diffusion_step_filter(hor, dt=self.dt, tau=tau, order=int(self.S.get('diff_order', 2))), nodal_tracers=self.trkeys())
+        split = split or bool(self.S.get('phys_split', 0))                                          # 27 Dec: selectable from the config, default off
         if split:
             # process splitting: dynamics first, then the physics once per step from the new state (half the physics cost;
             # how most operational models couple their physics)
@@ -1716,6 +1724,7 @@ class Model:
             # before, it ran on the pre-advection cloud and its change was added as an increment, which created water where the dynamics and
             # the physics' vertical transports moved the same water.
             cr = dict(cr, cfa=state.tracers['cloud_fraction'], cql=state.tracers['cloud_water'])
+        if self.S.get('t_adv', 0): cr = dict(cr, **self._adv)                                         # same trace as step(): the tendencies the physics of this step has seen
         hor = self.coords.horizontal; cl = hor.cos_lat; S = dict(self.S); S.update(cr['prm'])
         aux = primitive_equations.compute_diagnostic_state_sigma(state.replace(tracers={}), self.coords)
         T = (aux.temperature_variation + self.ref_t[:, None, None]) / self.K; q = state.tracers['specific_humidity']
@@ -1809,6 +1818,7 @@ class Model:
                 ck_ = max(int(self.S.get('conv_every', 0)), 1); i_ = ((jnp.round(cr['t'] / dt).astype(jnp.int32) - 1) % ck_).astype(jnp.float32)
                 av_ = lambda new, old: jnp.asarray(jnp.where(i_ == 0, new, (old * i_ + new) / (i_ + 1.0)), jnp.float32)
                 out['q_adv'] = av_(out['q_adv'], cr['q_adv']); out['t_adv'] = av_((T - cr['t_last']) / dt - cr['dtp'], cr['t_adv'])
+                if self.S.get('t_adv', 0): out['q_adv'], out['t_adv'] = cr['q_adv'], cr['t_adv']       # 80 km: exact values from the step
                 out['t_last'] = jnp.asarray(T, jnp.float32); out['dtp'] = jnp.asarray(tnd['T'] + (LV / CP * d['cnet'] if 'cnet' in d else 0.0), jnp.float32)   # incl. the cloud's net condensation (applied as its own split step)
             out['q_last'] = jnp.asarray(q, jnp.float32); out['dqp'] = jnp.asarray(tnd['q'], jnp.float32)
             if 't_adv' in cr and 'cnet' in d: out['dqp'] = jnp.asarray(tnd['q'] - d['cnet'], jnp.float32)   # 22 Dec: phys_ifs 1 + q_adv misses this term (kept unchanged there)
