@@ -8,7 +8,7 @@ Q.one=one;LR=np.load(S+'land_ref_era5.npz')
 
 land=LR['land'].astype(float);ST=[('cgh','cghlb',x) for x in('nivar','michaung','mandous','fengal','gaja')]+[('b9b','x1lb',x) for x in('burevi','ditwah','thane','khai-muk','phethai','montha','nilam','madi','ward','helen','hamoon','titli')]
 import datetime as D,json;R={}
-VAR={'ctl':'cghlb','dt10':'dt10','dl75':'dl75','dv75':'dv75','gifs2':'gd_gifs2'};R={}
+VAR={'ctl':'cghlb','dt10':'dt10','dl75':'dl75','dv75':'dv75','dvf':'dvf','gifs2':'gd_gifs2'};R={}
 for vn,vd in VAR.items():
   for p,lb,s in ST[:5]:
       d=S+('cgh' if p=='cgh' else 'x1');m=f'{d}/{p}_{s}_rain.npz';l=f'{S}{vd}/lb_{s}.npz'
