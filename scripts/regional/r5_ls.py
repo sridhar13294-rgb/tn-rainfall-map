@@ -41,7 +41,10 @@ if STAGE == 'global':
                           F2k[V2.index('sea_surface_temperature')], F2k[V2.index('land_sea_mask')],
                           storm=None if NOSTORM else dict(lat=st0[0], lon=st0[1], vmax_kt=st0[2] or 25.0), when=g, **landinit.land_kwargs(F2k, V2))
     M.build(g); state = M.dfi(state)
-    LB = L.global_lbc(M, state, carry, float(HOURS))
+    kw_ = {}                                                                     # TROP-1 (30 Dec): larger cut-out / rarer output for diagnosis; default unchanged
+    if os.environ.get('R5_BOX'): kw_['box'] = tuple(float(q) for q in os.environ['R5_BOX'].split(','))
+    if os.environ.get('R5_EVERY'): kw_['every'] = int(os.environ['R5_EVERY'])
+    LB = L.global_lbc(M, state, carry, float(HOURS), **kw_)
     np.savez(LBF, **LB, **(dict(sid=SID) if SID else {}), **({'nostorm': 1} if NOSTORM else {}), storm=STORM, t0=key, doy0=float(M.doy0), utc0=float(M.utc0), bucket=float(M.S['bucket']))
     print('global boundary data saved', {k: np.asarray(v).shape for k, v in LB.items() if np.ndim(v) > 1}, round(time.time() - t0), flush=True)
     sys.exit(0)
