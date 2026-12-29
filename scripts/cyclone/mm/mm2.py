@@ -936,6 +936,7 @@ class Model:
         # the parcel's own level; bl_lcl = 1 measured it from the ground, ~70-100 m too low). ERA5 BL height over the 40S-40N ocean is
         # 786 m vs the model's 412 m (flux_vs_era5.py).
         zcb = zlcl + jnp.where(S['bl_lcl'] > 1.5, zc[-1], 0.0)
+        hblm = hbl                                                                                  # bl_mom: depth for wind, before the cloud-base limit
         hbl = jnp.where((S['bl_lcl'] > 0) & (zcb < hbl), jnp.maximum(zcb, 100.0), hbl)
         if self.S.get('bl_vh', 0) in (1, 2):
             # bl_vh (22 Dec, storm over-deepening 5-why, docs/agents/deep.md): in a storm core the lowest air is nearly saturated, so the
@@ -997,6 +998,14 @@ class Model:
                 K3 = ac * jnp.sqrt(jnp.maximum(dUdz ** 2 - jnp.maximum(N2m, 0.0), 0.0)) / (1.0 / (KARM * jnp.maximum(zh, 1.0)) ** 2 + 1.0 / 75.0 ** 2)
             stab3 = ((H + 0.61 * CP * th1 * E) <= 0.0)[None] & (zh < hbl[None])
             K3 = jnp.where(stab3, 0.0, jnp.clip(K3, 0.0, 500.0)); Kh = jnp.maximum(Kh, K3); Km = jnp.maximum(Km, K3)
+        if self.S.get('bl_mom', 0) > 0:
+            # bl_mom (30 Dec, BLM-1; docs/agents/bltop.md): the cloud-base cut (bl_lcl) is for heat and moisture; with it only 3-9 % of the surface stress
+            # reaches 550 m in trades (LES 25-65 %), so the wind at 925 hPa runs too fast all round the tropics (ZON-1). Cumulus carry wind across cloud base;
+            # the wind keeps the K-profile with the depth from the bulk Richardson number (0.25) before that cut. Unstable surface only.
+            unsm = ((H + 0.61 * CP * th1 * E) > 0.0)[None]; hbm = jnp.maximum(hblm, hbl)
+            wsm = jnp.where(S['pbl_tm'] > 0, jnp.cbrt(ust ** 3 + 7.0 * 0.1 * KARM * bflux * hbm), ws)
+            Kmm = KARM * wsm * zh * (1 - jnp.clip(zh / hbm, 0, 1)) ** 2
+            Km = jnp.where(unsm, jnp.clip(jnp.maximum(Km, Kmm), 0.0, 500.0), Km)
         bli = None
         if self.S.get('bl_ifs', 0) > 0:                                                             # IFS Cy50r1 sec. 3.3 for unstable surfaces (bl_ifs.py, 23 Dec); replaces the cloud-base cut there
             bli = bl_ifs.unstable(T, q, u, v, p * jnp.ones_like(T), zc, zh, th, thv, ps, H, E, ust, rho, mass, dt); uns = (H + 0.61 * CP * th1 * E) > 0
@@ -1016,7 +1025,7 @@ class Model:
         a = -dt * A / mass; c = -dt * C_ / mass; b = 1 - a - c
         def diffuse(X, sfc):
             rhs = X.at[-1].add(dt * sfc / mass[-1]); return (tridiag(a, b, c, rhs) - X) / dt
-        if self.S.get('sbl_ifs', 0) > 0 or self.S.get('fa_ltg', 0) > 0 or bli is not None:                             # momentum with its own K (f_m), heat/moisture with f_h
+        if self.S.get('sbl_ifs', 0) > 0 or self.S.get('fa_ltg', 0) > 0 or bli is not None or self.S.get('bl_mom', 0) > 0:                             # momentum with its own K (f_m), heat/moisture with f_h
             coefm = rhoh * Km / jnp.maximum(zc[:-1] - zc[1:], 1.0)
             am = -dt * jnp.concatenate([jnp.zeros_like(coefm[:1]), coefm], 0) / mass; cm_ = -dt * jnp.concatenate([coefm, jnp.zeros_like(coefm[:1])], 0) / mass; bm = 1 - am - cm_
         else:
