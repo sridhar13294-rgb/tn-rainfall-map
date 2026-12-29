@@ -5118,5 +5118,13 @@
   "note": "TROP-1: 80 km old driver, whole tropical belt output (registered 30 Dec)",
   "account": "5",
   "at": "2026-12-29T22:13Z"
+ },
+ {
+  "slug": "tn-blm1-dev5",
+  "inputs": "libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
+  "cmd": "R5_T0=2018-11-10T12 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Gaja 96 /kaggle/working/blm1_gaja_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2024-11-26T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Fengal 96 /kaggle/working/blm1_fengal_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Nivar 96 /kaggle/working/blm1_nivar_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2022-12-06T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Mandous 96 /kaggle/working/blm1_mandous_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Michaung 96 /kaggle/working/blm1_michaung_lb.npz >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log; python ../../regional/belt_thin.py /kaggle/working/*_lb.npz; ls /kaggle/working/*_lb.npz | python -c \"import sys,json;json.dump(sys.stdin.read().split(),open('/kaggle/working/blm1.json','w'))\"",
+  "note": "BLM-1: 80 km old driver + bl_mom 1, belt output (registered 30 Dec)",
+  "account": "5",
+  "at": "2026-12-29T23:07Z"
  }
 ]
