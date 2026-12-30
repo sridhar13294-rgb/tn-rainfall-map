@@ -894,7 +894,9 @@ class Model:
         ckn = jnp.where(sea, S['ck'] * zfac, 0.8 * cdn); ck = ckn * fst
         if self.S.get('sfc_mo', 0) and self.S.get('sfc_mo_h', 0): ck = jnp.where(sea, ck, ck_mo)
         rho = p1 / (RD * T1 * (1 + 0.61 * q1)); ust = jnp.sqrt(cd) * V1
-        beta = jnp.where(sea, 1.0, jnp.clip(cr['w'] / (0.75 * S['bucket'] * 1000), 0, 1))
+        # land_wilt 1 (31 Dec, LAND-9): soil-water limit with a wilting point, IFS HTESSEL medium soil (theta - 0.151) / (0.347 - 0.151); before: theta / 0.3375
+        fsw = jnp.clip((cr['w'] / (S['bucket'] * 1000) * 0.45 - 0.151) / (0.347 - 0.151), 0, 1) if self.S.get('land_wilt', 0) else jnp.clip(cr['w'] / (0.75 * S['bucket'] * 1000), 0, 1)
+        beta = jnp.where(sea, 1.0, fsw)
         # land_rs > 0 (track / P4 root cause, 5 Nov): land evaporation through a SURFACE resistance in series with the
         # aerodynamic one (Monteith 1965; Jarvis 1976; ECMWF TESSEL / ISBA): E = rho (q_s - q_1) / (r_a + r_s),
         # r_a = 1 / (ck V1), r_s = land_rs / f(soil water) (land_rs = minimum surface resistance, s/m; f = the bucket stress
@@ -908,7 +910,7 @@ class Model:
             #   b 0.004 W-1 m2, c 0.05 (8.10);  f2 = 1 / (soil-water stress, here the bucket fraction as theta index) (8.11);
             #   1/f3 = exp(-g_D D_a), D_a in hPa, g_D > 0 for high vegetation only (8.14);  bare soil r_soil = 50 f2 (8.15).
             # Not included (stated): interception reservoir and snow tiles.
-            Vg = self.veg; bs = jnp.clip(cr['w'] / (0.75 * S['bucket'] * 1000), 0, 1); f2 = 1.0 / jnp.maximum(bs, 0.02)
+            Vg = self.veg; bs = fsw; f2 = 1.0 / jnp.maximum(bs, 0.02)
             bR = 0.004 * jnp.maximum(cr['swd'], 0.0); f1 = 1.0 / jnp.minimum(1.0, (bR + 0.05) / (0.81 * (bR + 1.0)))
             e1 = q1 * p1 / (0.622 + 0.378 * q1); es1 = 611.2 * jnp.exp(17.67 * (T1 - 273.15) / (T1 - 29.65)); Da = jnp.maximum(es1 - e1, 0.0) / 100.0
             gav = ck * V1                                                                           # 1 / r_a
