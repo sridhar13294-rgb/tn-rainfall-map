@@ -76,6 +76,15 @@ def load_veg(path, LA, LO, month):
     print('land_rc: %s month %d  mean cover low %.2f high %.2f' % (fn, month, cvl.mean(), cvh.mean()), flush=True)
     f = lambda x: jnp.asarray(x, jnp.float32)
     return dict(rl=f(rsl / lail), rh=f(rsh / laih), gd=f(gdh), cvl=f(cvl), cvh=f(cvh))
+def load_landmap(path, LA, LO, month, z0d, albd, mode=1):
+    """land_map 1 (30 Dec, LAND-6): monthly ERA5 maps of land roughness and albedo (scripts/era5_landmap.py, years 2016-2020) instead of one value for all
+    land. mode 1 both, 2 roughness only, 3 albedo only. Bilinear; roughness in its logarithm."""
+    from scipy.interpolate import RegularGridInterpolator as _RI
+    cands = ([path] if path else []) + ['/kaggle/working/landmap.npz', _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'data', 'landmap.npz')]
+    Z = np.load(next(c for c in cands if c and _os.path.exists(c))); m = int(month) - 1; lo = np.r_[Z['lons'], 360.0]
+    f = lambda a: _RI((Z['lats'], lo), np.c_[a, a[:, :1]])(np.stack([LA, LO % 360], -1))
+    z0 = np.exp(f(np.log(np.clip(Z['z0'][m], 1e-3, 3.0)))) if mode in (1, 2) else np.full(np.shape(LA), z0d); al = np.clip(f(Z['alb'][m]), 0.05, 0.85) if mode in (1, 3) else np.full(np.shape(LA), albd)
+    return dict(z0=jnp.asarray(z0, jnp.float32), alb=jnp.asarray(al, jnp.float32))
 def load_gwd(path, LA, LO):
     """Sub-grid orography (ARCO ERA5, 0.5 deg: geo_gwd.npz from release era5-cases) to the model grid (nearest point):
     mu = std dev of filtered sub-grid orography (m), gam = anisotropy, the = angle of the principal axis (rad), slo = slope."""
@@ -291,6 +300,7 @@ class Model:
         if self.cadv(): st = st.replace(tracers=dict(st.tracers, cloud_fraction=jnp.zeros_like(st.tracers['specific_humidity']), cloud_water=jnp.zeros_like(st.tracers['specific_humidity'])))
         self.zs = jnp.asarray(zs, jnp.float32); self.land = jnp.asarray(land); self.T0 = jnp.asarray(sg['t'])
         if (self.S.get('gwd', 0) or self.S.get('tofd', 0)) and getattr(self, 'gw', None) is None: self.gw = load_gwd(self.S.get('gwd_file'), np.asarray(self.LA), np.asarray(self.LO))
+        if self.S.get('land_map', 0): self.lmap = load_landmap(self.S.get('land_map_file'), np.asarray(self.LA), np.asarray(self.LO), when.month if when is not None else 1, float(self.S['z0_land']), float(self.S['alb_land']), self.S['land_map'])
         if self.S.get('land_rc', 0): self.veg = load_veg(self.S.get('veg_file'), np.asarray(self.LA), np.asarray(self.LO), when.month if when is not None else 1)
         sst = sst + self.S['sst_off'] * (sst > 0); self.sst0 = jnp.asarray(sst, jnp.float32)
         # land temperature and soil-moisture bucket: analysed values on land when given (bucket = soil water / porosity 0.45 x
@@ -831,7 +841,7 @@ class Model:
         z1 = zc[-1]; u1, v1, T1, q1, p1 = u[-1], v[-1], T[-1], q[-1], p[-1]
         V1 = jnp.sqrt(u1 ** 2 + v1 ** 2 + S['gust'] ** 2)
         th1 = T1 * (ps / p1) ** KAP; thv1 = th1 * (1 + 0.61 * q1); thvs = Ts * (1 + 0.61 * qsat(Ts, ps))
-        Z0L = cr['z0l'] if 'z0l' in cr else S['z0_land']                # HR-Z0 (21 Dec): land roughness map (ERA5 forecast surface roughness) when the carry has one
+        Z0L = cr['z0l'] if 'z0l' in cr else (self.lmap['z0'] if self.S.get('land_map', 0) else S['z0_land'])                # HR-Z0 (21 Dec): land roughness map (ERA5 forecast surface roughness) when the carry has one
         z0 = jnp.full_like(V1, 1.0) * Z0L
         ust = 0.04 * V1
         for _ in range(3):
@@ -1482,7 +1492,7 @@ class Model:
             ecc = 1.0 + 0.0334 * jnp.cos(2 * jnp.pi * (doy - 3.0) / 365.0)                          # Earth-Sun distance factor
             def fresh():
                 ent_on = bool(self.S.get('ent_top', 0))                                              # D2 needs the cloud part of the LW heating
-                rprm = dict(dict(alb_land=S['alb_land']), **(self.S.get('rad_prm') or {}))
+                rprm = dict(dict(alb_land=self.lmap['alb'] if self.S.get('land_map', 0) else S['alb_land']), **(self.S.get('rad_prm') or {}))
                 if cfa_n is not None: rprm.update(cls_prog=cfa_n, qls_prog=cql_n)
                 if self.S.get('cld_pdf', 0): rprm['pdf'] = 1.0                                       # D1: one sub-grid water PDF for cloud fraction and water
                 if self.S.get('rad_dbg', 0): self._rad_in = dict(T=Tn, q=qn, p=p, dp=dp, ps=ps, Ts=Ts, sea=sea, mu0=mu0, cm=cm, Psrc=Pconv_src, cond=cond, s0=1361.0 * ecc, prm=rprm)   # diagnostics only (eager calls)
@@ -1525,7 +1535,7 @@ class Model:
             Fsfc, swab = jax.lax.scan(sw, S0 * (1 - alb), absw)
             swh = swab * G / (CP * dp)
             rad = jnp.where(sig > 0.12, lw + swh, -(Tn - cr['T0']) / S['tau_strat'])
-            sw_sfc = Fsfc * (1 - jnp.where(sea, S['alb_sea'], S['alb_land'])); lw_dn = Dbot[-1]
+            sw_sfc = Fsfc * (1 - jnp.where(sea, S['alb_sea'], self.lmap['alb'] if self.S.get('land_map', 0) else S['alb_land'])); lw_dn = Dbot[-1]
         dT = dT + rad; h_ent = None
         if self.S.get('ent_top', 0) and Rr is not None and 'lw_cld' in Rr:
             # D2 cloud-top entrainment (cloudtop.py): rho w_e cp dtheta = A x cloud-top LW cooling; exchanges s and q with the layer above
@@ -1814,7 +1824,7 @@ class Model:
         if 'evap' in cr: out['evap'] = cr['evap'] + dt * d['E']                                     # evap_out: total surface evaporation since start (kg m-2)
         if self.S.get('soil_fr', 0): out['tl2'] = tl2
         if self.S.get('skin_ifs', 0): out['ts'] = ts_new
-        if self.S.get('land_rc', 0): out['swd'] = d['sw_sfc'] / (1.0 - S['alb_land'])                # downward SW (land albedo) for the canopy f1
+        if self.S.get('land_rc', 0): out['swd'] = d['sw_sfc'] / (1.0 - (self.lmap['alb'] if self.S.get('land_map', 0) else S['alb_land']))                # downward SW (land albedo) for the canopy f1
         if 'ocean' in cr: out['ocean'] = ocn
         if 'rgo' in cr: out['rgo'] = rg
         if 'rad' in cr: out['rad'] = d['rad']
