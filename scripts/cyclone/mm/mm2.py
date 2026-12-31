@@ -1678,7 +1678,8 @@ class Model:
                     assert split, 't_adv needs process splitting'
                     qn_ = cr_['cnet'] if 'cnet' in cr_ else 0.0                                      # the cloud's net condensation of the last step, applied after t_last / q_last were stored
                     M._adv = dict(t_adv=jnp.asarray((T - (jnp.where(cr_['cTp'] > 100.0, cr_['cTp'], cr_['t_last']) if 'cnet' in cr_ else cr_['t_last'])) / M.dt_s, jnp.float32), q_adv=jnp.asarray((q - cr_['q_last']) / M.dt_s + qn_, jnp.float32)); cr_ = dict(cr_, **M._adv)
-                tend, _ = M.column(T, q, u, v, ps, cr_, div=hor.to_nodal(state.divergence) * M.SEC, om=M.omega_nodal(state) if (M.S.get('midlev', 0) or M.S.get('lsc_sub', 0) or M.S.get('cld_src', 0)) else None)
+                tend, d_ = M.column(T, q, u, v, ps, cr_, div=hor.to_nodal(state.divergence) * M.SEC, om=M.omega_nodal(state) if (M.S.get('midlev', 0) or M.S.get('lsc_sub', 0) or M.S.get('cld_src', 0)) else None)
+                if M.S.get('rain_step', 0): assert split, 'rain_step needs process splitting'; M._dstep = dict(rain=d_['rain'], E=d_['E'])   # CNT-1 (1 Jan 2027)
                 if M.S.get('phys_off'): tend = jax.tree_util.tree_map(jnp.zeros_like, tend)        # dynamics only (energy checks)
                 vt = hor.to_modal(jax.tree_util.tree_map(lambda x: x * M.MPS / M.SEC / cl, (tend['u'], tend['v'])))
                 return primitive_equations.State(vorticity=hor.curl_cos_lat(vt), divergence=hor.div_cos_lat(vt),
@@ -1692,6 +1693,14 @@ class Model:
             # process splitting: dynamics first, then the physics once per step from the new state (half the physics cost;
             # how most operational models couple their physics)
             dyn = time_integration.step_with_filters(time_integration.semi_lagrangian_crank_nicolson_rk2(self.eq, self.dt, off_centering=float(self.S.get('si_off', 0.05)), warm_start_corrector=True), [self.filt])
+            if self.S.get('q_fix', 0):
+                # q_fix 1 (1 Jan 2027, CONS-3): the semi-Lagrangian transport does not conserve vapour (CONS-1/2: 0.7-0.9 mm/day lost with phys_ifs 2);
+                # proportional global mass fixer after the dynamics: vapour x (mass before / mass after). The column physics conserves by itself.
+                gw_ = np.polynomial.legendre.leggauss(len(self.lat)); gw_ = np.interp(np.sin(np.radians(np.asarray(self.lat))), gw_[0], gw_[1]); gw_ = jnp.asarray(gw_ / gw_.sum(), jnp.float32); dyn0_ = dyn
+                def mass_(s_):
+                    ps_ = jnp.exp(hor.to_nodal(s_.log_surface_pressure))[0] / self.PA; return ((s_.tracers['specific_humidity'] * self.pres(ps_)[1]).sum(0).mean(0) * gw_).sum()
+                def dyn(s_):
+                    n_ = dyn0_(s_); r_ = jnp.clip(mass_(s_) / mass_(n_), 0.98, 1.02); return n_.replace(tracers=dict(n_.tracers, specific_humidity=n_.tracers['specific_humidity'] * r_))
             def step(st):
                 st = dyn(st); tnd = self.phys.explicit_terms(st)
                 return jax.tree_util.tree_map(lambda a, b: a + self.dt * b, st, tnd)
@@ -1764,6 +1773,7 @@ class Model:
         T = (aux.temperature_variation + self.ref_t[:, None, None]) / self.K; q = state.tracers['specific_humidity']
         u = aux.cos_lat_u[0] / cl / self.MPS; v = aux.cos_lat_u[1] / cl / self.MPS; ps = jnp.exp(hor.to_nodal(state.log_surface_pressure))[0] / self.PA
         tnd, d = self.column(T, q, u, v, ps, cr, rad_fresh=True, div=hor.to_nodal(state.divergence) * self.SEC, om=self.omega_nodal(state) if (self.S.get('midlev', 0) or self.S.get('lsc_sub', 0) or self.S.get('cld_src', 0)) else None)
+        if self.S.get('rain_step', 0): d = dict(d, **self._dstep)                                     # CNT-1: same trace as step(): the rain and evaporation that changed the air, not those of this second call (which sees the state after the clouds and rains less)
         return self.surface_cols(T, q, u, v, ps, cr, tnd, d)
     def surface_cols(self, T, q, u, v, ps, cr, tnd, d):
         """(13 Dec, MEGAM-R step 4) the grid-independent part of surface(): ocean, land, rain total and the carry, from the
