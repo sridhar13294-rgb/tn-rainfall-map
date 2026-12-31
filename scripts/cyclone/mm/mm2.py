@@ -76,6 +76,16 @@ def load_veg(path, LA, LO, month):
     print('land_rc: %s month %d  mean cover low %.2f high %.2f' % (fn, month, cvl.mean(), cvh.mean()), flush=True)
     f = lambda x: jnp.asarray(x, jnp.float32)
     return dict(rl=f(rsl / lail), rh=f(rsh / laih), gd=f(gdh), cvl=f(cvl), cvh=f(cvh))
+def fill_lnp(X, levs, pw, old, cubic=True):
+    """X [lev, ...] on pressure levels levs (hPa, rising) -> model pressures pw (hPa) in ln p; cubic spline or linear. Outside the levels: the old value."""
+    from scipy.interpolate import CubicSpline
+    lp = np.log(np.asarray(levs, float)); lw = np.log(np.maximum(pw, 1e-3)); k = np.clip(np.searchsorted(lp, lw.ravel()).reshape(lw.shape) - 1, 0, len(lp) - 2)
+    g = lambda a, j: np.take_along_axis(a, j, 0); h = lp[k + 1] - lp[k]; t = (lw - lp[k]) / h; a0, a1 = g(X, k), g(X, k + 1)
+    if cubic:
+        D = CubicSpline(lp, X, axis=0, bc_type='natural').derivative()(lp); d0, d1 = g(D, k), g(D, k + 1)
+        r = (2 * t**3 - 3 * t**2 + 1) * a0 + (t**3 - 2 * t**2 + t) * h * d0 + (3 * t**2 - 2 * t**3) * a1 + (t**3 - t**2) * h * d1
+    else: r = a0 + t * (a1 - a0)
+    return np.where((lw >= lp[0]) & (lw <= lp[-1]), r, old)
 def load_landmap(path, LA, LO, month, z0d, albd, mode=1):
     """land_map 1 (30 Dec, LAND-6): monthly ERA5 maps of land roughness and albedo (scripts/era5_landmap.py, years 2016-2020) instead of one value for all
     land. mode 1 both, 2 roughness only, 3 albedo only. Bilinear; roughness in its logarithm."""
@@ -293,6 +303,9 @@ class Model:
             sg = {k_: np.asarray(itp(want, levs, x_)) for k_, x_ in (('t', T3), ('q', np.maximum(Q3, 0)), ('u', U3), ('v', V3))}
         else:
             sg = vertical_interpolation.interp_pressure_to_sigma({'t': T3, 'q': np.maximum(Q3, 0), 'u': U3, 'v': V3}, pc, self.coords.vertical, ps[None] / 100.0, _ITP4)
+        if self.S.get('ini_lnp', 0):                                                                 # UP-3 (31 Dec): fill the model levels in ln p (T, u, v cubic; q linear), not in p
+            pw = np.asarray(want, float) if self.hyb else np.asarray(self.sig, float)[:, None, None] * np.asarray(ps, float)[None] / 100.0
+            for k_, x_ in (('t', T3), ('u', U3), ('v', V3), ('q', np.maximum(Q3, 0))): sg[k_] = fill_lnp(np.asarray(x_, float), levs, pw, np.asarray(sg[k_], float), k_ != 'q')
         sg = {k: np.asarray(v, np.float32) for k, v in sg.items()}
         vor, div = spherical_harmonic.uv_nodal_to_vor_div_modal(hor, sg['u'] * self.MPS, sg['v'] * self.MPS)
         st = primitive_equations.State(vorticity=vor, divergence=div, temperature_variation=hor.to_modal(sg['t'] * self.K - self.ref_t[:, None, None]),
