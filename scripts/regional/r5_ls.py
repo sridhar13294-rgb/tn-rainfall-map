@@ -28,6 +28,11 @@ if STAGE == 'global':
     P0 = [] if NOSTORM else O.path_of(s_); st0 = next(((p[1], p[2], p[3]) for p in P0 if p[0] >= g), None)
     if os.environ.get('R5_STORM') and not NOSTORM: st0 = tuple(float(q) for q in os.environ['R5_STORM'].split(','))   # ops2 (23 Dec): 'lat,lon,vmax_kt' as a live advisory gives it, instead of the best track
     f3 = {v: Z['f3'][k, V3.index(v)] for v in V3}; F2k = Z['f2'][k]
+    if os.environ.get('R5_SOILW'):                                   # LAND-10 (31 Dec): root-zone soil water (ERA5 layers 1-4, weights of a middle IFS root profile) instead of the top 7 cm; NaN over sea (the start files hold 0 there)
+        from scipy.interpolate import RegularGridInterpolator as _RI
+        sw_ = np.load(os.environ['R5_SOILW'])[key]; q_ = np.load(os.environ['R5_SOILW']); d_ = (sw_[0] > 0.001).astype(float); r_ = np.nan_to_num(np.tensordot(np.array([.27, .38, .28, .07]), sw_, (0, 0))) * d_
+        pt_ = np.stack(np.meshgrid(Z['lats'], Z['lons'], indexing='ij'), -1); f_ = lambda y: _RI((q_['lats'], np.r_[q_['lons'], 360.0]), np.c_[y, y[:, :1]])(pt_)
+        F2k = F2k.copy(); c_ = f_(d_); F2k[V2.index('volumetric_soil_water_layer_1')] = np.where(c_ > .05, f_(r_) / np.maximum(c_, .05), np.nan); print('R5_SOILW: root-zone soil water', key, flush=True)
     M = mm2.Model(var.get('grid', C_.get('grid', 'T170')), var.get('layers', 32), C_.get('dt_min', 20.0), var.get('set'))
     pk = C_.get('sst_hr_pack')
     if pk and os.path.exists(pk):
