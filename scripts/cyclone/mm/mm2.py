@@ -356,6 +356,8 @@ class Model:
                     self.rgg = orgo.make_geom(self.LA, self.LO, sst > 0)
                     rg0 = orgo.init_state(self.rgg, orgo.d20(np.asarray(oc0['T'], float), np.asarray(oc0['dz'], float)))
                     carry['rgo'] = {k: jnp.asarray(v, jnp.float32) for k, v in rg0.items()}
+        if self.S.get('rad_lag', 0) and self.S['rad'] == 'radcloud' and self.S['rad_every'] <= 1:    # RAD-1 (1 Jan 2027): with rad_every 1 the cloud closures got ZERO radiation; keep the last step's heating for them
+            carry['radh'] = jnp.zeros((len(self.sig),) + zs.shape, jnp.float32)
         if self.S['rad'] == 'radcloud' and self.S['rad_every'] > 1:                               # radiation cache, refreshed in surface()
             z2 = jnp.zeros(zs.shape, jnp.float32)
             carry['rad'] = dict(heating=jnp.zeros((len(self.sig),) + zs.shape, jnp.float32), sw_net_sfc=z2, lw_dn_sfc=z2, olr=z2, cover=z2)
@@ -1216,7 +1218,7 @@ class Model:
         if self.S.get('phys_ifs', 0):
             # phys_ifs (11 Nov, docs/ifs_package.md): IFS Cy50r1 convection (deep + shallow, downdraughts, Kessler sub-cloud evaporation,
             # melting, PCAPE / sub-cloud MSE closures, implicit transport) replaces conv_mf and the shallow schemes
-            radh = cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else 0.0
+            radh = cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else cr['radh'] if 'radh' in cr else 0.0
             if self.S.get('rad_dbg', 0): self._ifs_in = (Tn, qn, p * jnp.ones_like(Tn), mass, zc, ps, H, E, ust, rho, ~sea, dt, (getattr(self, 'dx_m', None) or 111.2e3 * 180.0 / len(self.lat)), dTbl + radh, dqbl, V1)
             if self.S['phys_ifs'] >= 2:                                                            # v2 (22 Dec): reviewed copy, with the advective tendencies of T and q
                 adv_ = bool(self.S.get('q_adv', 0)) and 't_adv' in cr
@@ -1340,7 +1342,7 @@ class Model:
             dqs_dp = (qs_m(Tn + gma * 100.0, p + 100.0) - qsm) / 100.0
             dqs_dT = (qs_m(Tn + 0.05, p) - qs_m(Tn - 0.05, p)) / 0.1
             Mcu = self._cmt_M if (getattr(self, '_cmt_M', None) is not None and S['conv'] == 'mf') else 0.0
-            diab = dTbl + (cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else 0.0)
+            diab = dTbl + (cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else cr['radh'] if 'radh' in cr else 0.0)
             dqsdt = dqs_dp * (om + G * Mcu) + dqs_dT * diab
             rhc = jnp.where(sig > 0.8, 0.8 + 0.2 * ((sig - 0.8) / 0.2) ** 2, 0.8)
             a_c = jnp.where(rhm > rhc, 1.0 - jnp.sqrt(jnp.clip((1.0 - jnp.clip(rhm, 0.0, 1.0)) / jnp.maximum(1.0 - rhc, 1e-3), 0.0, 1.0)), 0.0)
@@ -1432,7 +1434,7 @@ class Model:
                 if _ct is not None: _ct['sh'] = q1
             if self.S.get('cld_src', 0):
                 assert om is not None and self.S.get('evap_ifs', 0) and self.S.get('cld_prog', 0) >= 2, 'cld_src needs omega, evap_ifs, cld_prog 2'
-                _rad = cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else 0.0
+                _rad = cr['rad']['heating'] if (S['rad'] == 'radcloud' and 'rad' in cr) else cr['radh'] if 'radh' in cr else 0.0
                 a2, q1, x_src, aut_src, _cs = cloudsrc.source(Tn, qn, p * jnp.ones_like(Tn), ps, mass, sgm, self.land, dt, a0r, q0r, om, (self._cmt_M if getattr(self, '_cmt_M', None) is not None else 0.0),
                                                               dTbl + _rad, cond, on_sh, det=(getattr(self, '_det', None) if self.S.get('cld_det', 0) else None))
                 if self.S.get('cld_dbg', 0): self._csd = dict(_cs, cond=cond, x=x_src, aut=aut_src, ql=q1)
@@ -1853,6 +1855,7 @@ class Model:
         if 'ocean' in cr: out['ocean'] = ocn
         if 'rgo' in cr: out['rgo'] = rg
         if 'rad' in cr: out['rad'] = d['rad']
+        if 'radh' in cr: out['radh'] = jnp.asarray(d['rad']['heating'] * jnp.ones_like(cr['radh']), jnp.float32)
         if 'conv' in cr and 'conv' in d: out['conv'] = d['conv']
         if 'q_adv' in cr:
             # q_adv: dynamics-only moisture tendency of the last step = total change - physics tendency (evaluated at the previous end state)
