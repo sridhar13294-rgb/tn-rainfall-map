@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T09:39:41.280622+00:00",
+ "updated": "2027-01-01T18:07:49.349089+00:00",
  "method": "satellite day totals vs TN SMART gauges on 0.25 degree squares (same squares as the forecast check)",
  "gauge_fit": {
   "cut": 1,
@@ -24,13 +24,14 @@
   "2026-12-28",
   "2026-12-29",
   "2026-12-30",
-  "2026-12-31"
+  "2026-12-31",
+  "2027-01-01"
  ],
  "radar_cut": 0,
  "overall": {
   "radar_matched": {
-   "cells": 2392,
-   "mae": 0.8,
+   "cells": 2576,
+   "mae": 0.7,
    "bias": 0.07,
    "pod": 0.01,
    "far": 0.0,
@@ -40,11 +41,11 @@
     "miss": 3,
     "false": 0
    },
-   "sat_mean": 0.1,
-   "gauge_mean": 0.8
+   "sat_mean": 0.0,
+   "gauge_mean": 0.7
   },
   "gauge_fitted": {
-   "cells": 2392,
+   "cells": 2576,
    "mae": 0.9,
    "bias": 0.94,
    "pod": 0.55,
@@ -56,7 +57,7 @@
     "false": 0
    },
    "sat_mean": 0.7,
-   "gauge_mean": 0.8
+   "gauge_mean": 0.7
   }
  },
  "days": [
@@ -501,6 +502,40 @@
     "sat_mean": 0.0,
     "gauge_mean": 0.1
    }
+  },
+  {
+   "day": "2027-01-01",
+   "frames": 96,
+   "radar_matched": {
+    "cells": 184,
+    "mae": 0.0,
+    "bias": 0.03,
+    "pod": null,
+    "far": null,
+    "ets": null,
+    "heavy": {
+     "hit": 0,
+     "miss": 0,
+     "false": 0
+    },
+    "sat_mean": 0.0,
+    "gauge_mean": 0.0
+   },
+   "gauge_fitted": {
+    "cells": 184,
+    "mae": 0.0,
+    "bias": 0.06,
+    "pod": null,
+    "far": null,
+    "ets": null,
+    "heavy": {
+     "hit": 0,
+     "miss": 0,
+     "false": 0
+    },
+    "sat_mean": 0.0,
+    "gauge_mean": 0.0
+   }
   }
  ],
  "candidates": [
@@ -512,6 +547,15 @@
    "ets": 0.31,
    "pod": 0.41,
    "far": 0.39
+  },
+  {
+   "cut": 0,
+   "scale": 0.4,
+   "mae": 0.8,
+   "bias": 0.54,
+   "ets": 0.3,
+   "pod": 0.43,
+   "far": 0.46
   },
   {
    "cut": 0,
@@ -535,19 +579,19 @@
    "cut": 0,
    "scale": 0.3,
    "mae": 0.8,
-   "bias": 0.41,
+   "bias": 0.4,
    "ets": 0.29,
    "pod": 0.36,
    "far": 0.34
   },
   {
    "cut": 0,
-   "scale": 0.4,
-   "mae": 0.9,
-   "bias": 0.54,
+   "scale": 0.5,
+   "mae": 0.8,
+   "bias": 0.67,
    "ets": 0.29,
-   "pod": 0.43,
-   "far": 0.46
+   "pod": 0.47,
+   "far": 0.52
   },
   {
    "cut": 1,
@@ -561,7 +605,7 @@
   {
    "cut": 1,
    "scale": 0.85,
-   "mae": 0.9,
+   "mae": 0.8,
    "bias": 0.8,
    "ets": 0.29,
    "pod": 0.52,
@@ -577,18 +621,9 @@
    "far": 0.57
   },
   {
-   "cut": 0,
-   "scale": 0.5,
-   "mae": 0.9,
-   "bias": 0.68,
-   "ets": 0.28,
-   "pod": 0.47,
-   "far": 0.52
-  },
-  {
    "cut": 1,
    "scale": 0.5,
-   "mae": 0.8,
+   "mae": 0.7,
    "bias": 0.47,
    "ets": 0.28,
    "pod": 0.41,
@@ -597,8 +632,8 @@
   {
    "cut": 0,
    "scale": 0.7,
-   "mae": 1.0,
-   "bias": 0.95,
+   "mae": 0.9,
+   "bias": 0.94,
    "ets": 0.27,
    "pod": 0.58,
    "far": 0.61
