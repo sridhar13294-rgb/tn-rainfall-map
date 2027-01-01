@@ -138,7 +138,7 @@ def implicit_transport(phi, mass, A, Mnet, Fx, S, use_imp, dt):
     return d / dt
 
 
-def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, u, v, use_pbl=True, q_adv=None, T_adv=None, a_qcv=0.8, ke_load=True, adv_in_state=True, w_dz=False, wst620=False, recheck=False):
+def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl, u_bl, u, v, use_pbl=True, q_adv=None, T_adv=None, a_qcv=0.8, ke_load=True, adv_in_state=True, w_dz=False, wst620=False, recheck=False, qe_sea=False):
     """IFS convection v2, one call. u, v [L, X, Y]. q_adv, T_adv: advective (dynamics) tendencies; adv_in_state False = T, q do NOT yet contain the last
     dt of advection (held convection at 9 km: state at the start of the interval + boundary-layer forcing). dT_bl, dq_bl: non-convective tendencies (BL diffusion + radiation) for the closures.
     Returns dict(dT, dq, prc (convective precipitation production per layer, kg m-2 s-1, for the cloud scheme), P_sfc (convective
@@ -284,6 +284,7 @@ def convection(T, q, p, mass, zc, ps, H, E, ust, rho, land, dt, dx, dT_bl, dq_bl
     lim = jnp.minimum(jnp.min(jnp.where(eta > 0, 3.0 * mass / (dt * jnp.maximum(eta, 1e-6)), 1e9), axis=0), 2.0)   # (6.70) CFL 3, abs 2 kg m-2 s-1
     Mb0 = jnp.maximum(Fbl, 0.0) / jnp.maximum(hdiff, 1.0)
     Mb_sh = jnp.where(Mb0 > lim, jnp.maximum(Fbl, 0.0) / jnp.maximum(hdiff, 0.75 * CP), Mb0)
+    if qe_sea: Mb_deep = jnp.where(land, Mb_deep, jnp.maximum(Mb_deep, Mb_sh))                    # SEAQ-5 (1 Jan 2027), OUR addition: over sea a deep column airs the sub-cloud layer at least as the small-cloud balance (6.35) asks
     Mb = jnp.where(is_deep, Mb_deep, jnp.where(is_sh, Mb_sh, 0.0))
     Mb = jnp.where(active & (hdiff > 0), jnp.clip(Mb, 0.0, lim), 0.0)
     Mu = Mb[None] * eta; Md = Md1 * Mb[None]
