@@ -1,0 +1,72 @@
+[{"stream_name":"stdout","time":0.808887455,"data":"+ nvidia-smi || true\n"}
+,{"stream_name":"stdout","time":0.863122157,"data":"Sat Jan  2 08:15:25 2027       \n"}
+,{"stream_name":"stdout","time":0.863149373,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":0.863155167,"data":"| NVIDIA-SMI 580.178.04             Driver Version: 580.178.04     CUDA Version: 13.0     |\n"}
+,{"stream_name":"stdout","time":0.863159999,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":0.863164649,"data":"| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n"}
+,{"stream_name":"stdout","time":0.863169486,"data":"| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n"}
+,{"stream_name":"stdout","time":0.863174644,"data":"|                                         |                        |               MIG M. |\n"}
+,{"stream_name":"stdout","time":0.863179506,"data":"|=========================================+========================+======================|\n"}
+,{"stream_name":"stdout","time":1.230358761,"data":"|   0  Tesla T4                       Off |   00000000:00:04.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":1.230405859,"data":"| N/A   57C    P8             11W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":1.230414531,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":1.230419678,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":1.230425041,"data":"|   1  Tesla T4                       Off |   00000000:00:05.0 Off |                    0 |\n"}
+,{"stream_name":"stdout","time":1.2304295490000001,"data":"| N/A   57C    P8             10W /   70W |       0MiB /  15360MiB |      0%      Default |\n"}
+,{"stream_name":"stdout","time":1.230434254,"data":"|                                         |                        |                  N/A |\n"}
+,{"stream_name":"stdout","time":1.230439632,"data":"+-----------------------------------------+------------------------+----------------------+\n"}
+,{"stream_name":"stdout","time":1.23486526,"data":"\n"}
+,{"stream_name":"stdout","time":1.234887571,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":1.234893445,"data":"| Processes:                                                                              |\n"}
+,{"stream_name":"stdout","time":1.234898462,"data":"|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n"}
+,{"stream_name":"stdout","time":1.234903287,"data":"|        ID   ID                                                               Usage      |\n"}
+,{"stream_name":"stdout","time":1.234907726,"data":"|=========================================================================================|\n"}
+,{"stream_name":"stdout","time":1.235600248,"data":"|  No running processes found                                                             |\n"}
+,{"stream_name":"stdout","time":1.235613461,"data":"+-----------------------------------------------------------------------------------------+\n"}
+,{"stream_name":"stdout","time":1.561540961,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":1.562036447,"data":"accelerator asked NvidiaTeslaT4 -\u003e jax for cuda12\n"}
+,{"stream_name":"stdout","time":1.562051764,"data":"+ pip uninstall -y -q jax-cuda13-plugin jax-cuda13-pjrt 2\u003e/dev/null; pip install -q \"jax[cuda12]==0.12.0.1\"\n"}
+,{"stream_name":"stderr","time":49.931493921,"data":"ERROR: pip's dependency resolver does not currently take into account all the packages that are installed. This behaviour is the source of the following dependency conflicts.\n"}
+,{"stream_name":"stderr","time":49.931549273,"data":"bigframes 2.51.0 requires google-cloud-bigquery-storage\u003c3.0.0,\u003e=2.30.0, which is not installed.\n"}
+,{"stream_name":"stderr","time":49.931558525,"data":"ydata-profiling 4.18.4 requires numpy\u003c2.4,\u003e=1.22, but you have numpy 2.5.5 which is incompatible.\n"}
+,{"stream_name":"stderr","time":49.931565885,"data":"dopamine-rl 4.1.2 requires gym\u003c=0.25.2, but you have gym 0.26.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":49.93157223,"data":"moviepy 1.0.3 requires decorator\u003c5.0,\u003e=4.0.2, but you have decorator 5.3.1 which is incompatible.\n"}
+,{"stream_name":"stderr","time":49.93157768,"data":"ydf 0.15.0 requires protobuf\u003c7.0.0,\u003e=5.29.1, but you have protobuf 7.36.2 which is incompatible.\n"}
+,{"stream_name":"stderr","time":49.931582832,"data":"numba 0.61.2 requires numpy\u003c2.3,\u003e=1.24, but you have numpy 2.5.5 which is incompatible.\n"}
+,{"stream_name":"stderr","time":49.931587984,"data":"gradio 6.30.0 requires pillow\u003c13.0,\u003e=8.0, but you have pillow 13.0.0 which is incompatible.\n"}
+,{"stream_name":"stdout","time":50.255010768,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":63.860697911,"data":"[CudaDevice(id=0), CudaDevice(id=1)] 0.12.0.1\n"}
+,{"stream_name":"stdout","time":63.860761746,"data":" \n"}
+,{"stream_name":"stdout","time":63.860767416,"data":"+ free -g; nproc\n"}
+,{"stream_name":"stdout","time":63.874372504,"data":"               total        used        free      shared  buff/cache   available\n"}
+,{"stream_name":"stdout","time":63.874410991,"data":"Mem:              31           1          18           0          11          30\n"}
+,{"stream_name":"stdout","time":63.87441728,"data":"Swap:              0           0           0\n"}
+,{"stream_name":"stdout","time":63.877921475,"data":"4\n"}
+,{"stream_name":"stdout","time":63.878294321,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":63.878312776,"data":"+ pip install -q xarray \"git+https://github.com/google-research/dinosaur@91e07a733ed6b579e4d83c4a9d9225b85ab3fae0\"\n"}
+,{"stream_name":"stdout","time":74.148031291,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":74.148081208,"data":"+ rm -rf repo \u0026\u0026 git clone -q --depth 1 -b cases https://github.com/sridhar13294-rgb/tn-rainfall-map.git repo\n"}
+,{"stream_name":"stdout","time":92.885319229,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":92.885367346,"data":"+ curl -sSL --retry 6 --retry-all-errors --retry-delay 15 -o libm_cycL3_fields.npz https://github.com/sridhar13294-rgb/tn-rainfall-map/releases/download/era5-cases/libm_cycL3_fields.npz \u0026\u0026 python -c \"import zipfile,sys; f=sys.argv[1]; sys.exit(0 if not f.endswith('.npz') or zipfile.is_zipfile(f) else 1)\" libm_cycL3_fields.npz || { echo BAD_DOWNLOAD libm_cycL3_fields.npz; rm -f libm_cycL3_fields.npz; curl -sSL --retry 6 --retry-all-errors --retry-delay 30 -o libm_cycL3_fields.npz https://github.com/sridhar13294-rgb/tn-rainfall-map/releases/download/era5-cases/libm_cycL3_fields.npz; }\n"}
+,{"stream_name":"stdout","time":95.862260795,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":95.862301654,"data":"+ curl -sSL --retry 6 --retry-all-errors --retry-delay 15 -o sst_hr_storms84.npz https://github.com/sridhar13294-rgb/tn-rainfall-map/releases/download/era5-cases/sst_hr_storms84.npz \u0026\u0026 python -c \"import zipfile,sys; f=sys.argv[1]; sys.exit(0 if not f.endswith('.npz') or zipfile.is_zipfile(f) else 1)\" sst_hr_storms84.npz || { echo BAD_DOWNLOAD sst_hr_storms84.npz; rm -f sst_hr_storms84.npz; curl -sSL --retry 6 --retry-all-errors --retry-delay 30 -o sst_hr_storms84.npz https://github.com/sridhar13294-rgb/tn-rainfall-map/releases/download/era5-cases/sst_hr_storms84.npz; }\n"}
+,{"stream_name":"stdout","time":96.756273663,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":96.756309878,"data":"+ curl -sSL --retry 6 --retry-all-errors --retry-delay 15 -o hric_fields.npz https://github.com/sridhar13294-rgb/tn-rainfall-map/releases/download/era5-cases/hric_fields.npz \u0026\u0026 python -c \"import zipfile,sys; f=sys.argv[1]; sys.exit(0 if not f.endswith('.npz') or zipfile.is_zipfile(f) else 1)\" hric_fields.npz || { echo BAD_DOWNLOAD hric_fields.npz; rm -f hric_fields.npz; curl -sSL --retry 6 --retry-all-errors --retry-delay 30 -o hric_fields.npz https://github.com/sridhar13294-rgb/tn-rainfall-map/releases/download/era5-cases/hric_fields.npz; }\n"}
+,{"stream_name":"stdout","time":97.2831659,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":97.283203078,"data":"setup s 96\n"}
+,{"stream_name":"stdout","time":97.283210164,"data":"+ cd repo/scripts/cyclone/mm \u0026\u0026 R5_BOX=-1,361,-91,91 R5_EVERY=6 R5_GANA=/kaggle/working/hric_fields.npz R5_T0=2022-12-06T00 R3D_X64=0 timeout 3600 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_dvf.json Mandous 24 /tmp/g.npz \u003e\u003e /kaggle/working/r5b.log 2\u003e\u00261; python ../../regional/nan_find.py /tmp/g.npz /kaggle/working/dvf_mandous.json | tail -1 | cut -c1-900; rm -f /tmp/g.npz; grep -E 'saved|STOPPED|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log 2\u003e\u00261 | tee job.log\n"}
+,{"stream_name":"stdout","time":832.200462594,"data":"{\"step\": 24, \"h\": 24.0, \"T_bad\": 0, \"T_max\": [308.868, 74, 137.8125, -23.508724578050025, 1, 171], \"T_min\": [182.8199, 8, 146.25, 1.0526295788276347, 0, 0], \"u_bad\": 0, \"u_max\": [75.7736, 24, 187.734375, 50.877059145743075, 0, 1], \"u_min\": [-52.8064, 29, 267.1875, 76.8416396967821, 0, 89], \"v_bad\": 0, \"v_max\": [50.309, 30, 294.609375, 62.10505752574111, 0, 77], \"v_min\": [-55.3727, 32, 244.68749999999997, 54.38581294504936, 1, 857], \"q_bad\": 0, \"q_max\": [0.021, 74, 112.5, 10.87717206498854, 0, -4], \"q_min\": [0.0, 39, 281.25, -4.561394824206751, 1, 1214], \"ps_bad\": 0, \"ps_max\": [105644.2031, 323.4375, 62.806805676556245, 0, -113], \"ps_min\": [52896.582, 79.453125, 34.03501419812739, 1, 5286], \"tl_bad\": 0, \"tl_max\": [314.9545, 137.8125, -23.508724578050025, 1, 171], \"tl_min\": [233.6641, 142.734375, 65.61379497057877, 1, 1020], \"wind1_max\": [22.8, 151.171875, 38.245528233773854, 0, 0], \"wind1\n"}
+,{"stream_name":"stdout","time":832.411598438,"data":"global boundary data saved {'T': (25, 75, 512, 256), 'ps': (25, 512, 256), 'q': (25, 75, 512, 256), 'rain': (25, 512, 256), 'sst': (25, 512, 256), 'tl': (25, 512, 256), 'u': (25, 75, 512, 256), 'v': (25, 75, 512, 256), 'zs': (512, 256), 'land': (512, 256), 'w0': (512, 256), 'ts0': (4, 512, 256)} 718\n"}
+,{"stream_name":"stdout","time":832.414576389,"data":"WARNING landinit: no soil water, skin temperature in the start file -\u003e land starts at the lowest-level air temperature and/or 60 % soil water everywhere (5 Nov: this was the case for every Stage-1 test library)\n"}
+,{"stream_name":"stdout","time":832.414601455,"data":"global boundary data saved {'T': (25, 75, 512, 256), 'ps': (25, 512, 256), 'q': (25, 75, 512, 256), 'rain': (25, 512, 256), 'sst': (25, 512, 256), 'tl': (25, 512, 256), 'u': (25, 75, 512, 256), 'v': (25, 75, 512, 256), 'zs': (512, 256), 'land': (512, 256), 'w0': (512, 256), 'ts0': (4, 512, 256)} 718\n"}
+,{"stream_name":"stdout","time":832.415140953,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":832.415159012,"data":"+ rm -rf repo libm_cycL3_fields.npz sst_hr_storms84.npz hric_fields.npz\n"}
+,{"stream_name":"stdout","time":832.856023558,"data":"exit 0\n"}
+,{"stream_name":"stdout","time":832.8560566579999,"data":"total s 832\n"}
+,{"stream_name":"stderr","time":835.259583559,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":835.25961954,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":835.513531831,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":835.51356006,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":836.404982364,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":837.611408837,"data":"[NbConvertApp] Writing 284533 bytes to __results__.html\n"}
+]
