@@ -11,6 +11,8 @@ for n in range(len(F['ps'])):
             continue
         for nm, f in (('max', np.argmax), ('min', np.argmin)):
             i = np.unravel_index(f(x), x.shape); r[k + '_' + nm] = [round(float(x[i]), 4)] + [int(q) for q in i[:-2]] + [float(lon[i[-2]]), float(lat[i[-1]]), int(land[i[-2], i[-1]]), round(float(zs[i[-2], i[-1]]))]
+    w1 = np.hypot(F['u'][n][-1].astype(float), F['v'][n][-1].astype(float))
+    if np.isfinite(w1).all(): i = np.unravel_index(w1.argmax(), w1.shape); L_ = land > .5; r['wind1_max'] = [round(float(w1[i]), 1), float(lon[i[0]]), float(lat[i[1]]), int(land[i]), round(float(zs[i]))]; r['wind1_land_max'] = round(float(w1[L_].max()), 1); r['land_over_30'] = int((w1[L_] > 30).sum())
     if n: 
         d = F['T'][n].astype(float) - F['T'][n - 1]
         if np.isfinite(d).all(): i = np.unravel_index(np.abs(d).argmax(), d.shape); r['dT'] = [round(float(d[i]), 2), int(i[0]), float(lon[i[1]]), float(lat[i[2]]), int(land[i[1], i[2]]), round(float(zs[i[1], i[2]]))]
