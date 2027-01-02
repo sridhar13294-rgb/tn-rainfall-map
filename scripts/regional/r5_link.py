@@ -333,10 +333,15 @@ def global_lbc(M, state, carry, hours, box=(70.0, 97.0, 0.0, 25.0), every=1):
     def block(c, _):
         c, _ = jax.lax.scan(one, c, None, length=every); return c, cols(c[0], c[1])
     nout = int(round(hours * 3600 / M.dt_s / every))
-    f = jax.jit(lambda s, c: jax.lax.scan(block, (s, c), None, length=nout))
-    carry = dict(carry, doy0=jnp.float32(M.doy0), utc0=jnp.float32(M.utc0))
-    _, traj = f(state, carry); first = jax.jit(cols)(state, carry)
-    out = {k: np.concatenate([np.asarray(first[k])[None], np.asarray(v)], 0) for k, v in traj.items()}
+    n6 = max(int(round(6 * 3600 / M.dt_s / every)), 1)               # 2 Jan (PKGB): run in pieces of 6 h and STOP when values break, no GPU time on a broken run
+    f = jax.jit(lambda s, c, n: jax.lax.scan(block, (s, c), None, length=n), static_argnums=2)
+    carry = dict(carry, doy0=jnp.float32(M.doy0), utc0=jnp.float32(M.utc0)); first = jax.jit(cols)(state, carry)
+    sc, parts, left = (state, carry), [], nout
+    while left > 0:
+        n = min(n6, left); sc, tr = f(*sc, n); parts.append({k: np.asarray(v) for k, v in tr.items()}); left -= n
+        if not np.isfinite(parts[-1]['ps']).all():
+            print('STOPPED: values broke (not finite) within', round((nout - left) * every * M.dt_s / 3600, 1), 'h of the global run', flush=True); break
+    out = {k: np.concatenate([np.asarray(first[k])[None]] + [q[k] for q in parts], 0) for k in first}
     one_ = jnp.ones((1, 1))
     Ak = np.asarray(M.pres(0.0 * one_)[2], np.float64)[:, 0, 0]; Bk = (np.asarray(M.pres(1e5 * one_)[2], np.float64)[:, 0, 0] - Ak) / 1e5
     out.update(lon=np.asarray(M.lon)[ix[0]:ix[-1] + 1], lat=np.asarray(M.lat)[iy[0]:iy[-1] + 1], Ak=Ak, Bk=Bk,
