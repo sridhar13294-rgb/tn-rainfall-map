@@ -2,6 +2,7 @@
 
 usage: sc3_score.py OUT.json CAND BASE [LBDIR ...] [--land land_ref.npz] [--rain data/cases] [--storms A,B]
   CAND / BASE = DIR:PREFIX[+DIR2:PREFIX2 ...]  (files DIR/PREFIX_<storm>.json and ..._rain.npz; the first one that exists wins)
+  --land      = the one fixed coast for all runs (default land_ref_era5.npz, 2 Jan 2027: leaving it out changed landfall errors by up to 58 km); 'own' = each run's own mask.
   LBDIR       = directories holding lb_<storm>.npz; the file whose start time t0 equals the run's t0 is used.
 BASE may be '-' (candidate against the global model only).
 
@@ -195,8 +196,8 @@ def files(spec, storm):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('cand'); a.add_argument('base'); a.add_argument('lb', nargs='+'); a.add_argument('--land'); a.add_argument('--rain', default=ROOT + '/data/cases'); a.add_argument('--storms')
-    a = a.parse_args(); land = np.load(a.land)['land'].astype(float) if a.land else None; res = {}
+    a = argparse.ArgumentParser(); a.add_argument('out'); a.add_argument('cand'); a.add_argument('base'); a.add_argument('lb', nargs='+'); a.add_argument('--land', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'land_ref_era5.npz')); a.add_argument('--rain', default=ROOT + '/data/cases'); a.add_argument('--storms')
+    a = a.parse_args(); land = np.load(a.land)['land'].astype(float) if a.land != 'own' else None; res = {}
     names = a.storms.split(',') if a.storms else sorted({f[len(s.rsplit(':', 1)[1]) + 1:-5] for s in a.cand.split('+') for f in os.listdir(s.rsplit(':', 1)[0]) if f.startswith(s.rsplit(':', 1)[1] + '_') and f.endswith('.json') and files(a.cand, f[len(s.rsplit(':', 1)[1]) + 1:-5])})
     for nm in names:
         out = {}
