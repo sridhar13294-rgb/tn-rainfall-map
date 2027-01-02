@@ -1,6 +1,6 @@
-tn-brk2-dvfdi
-libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz
-R5_BOX=-1,361,-91,91 R5_EVERY=6 R5_GANA=/kaggle/working/hric_fields.npz R5_T0=2022-12-06T00 R3D_X64=0 timeout 3600 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_dvf_di.json Mandous 24 /tmp/g.npz >> /kaggle/working/r5b.log 2>&1; python ../../regional/nan_find.py /tmp/g.npz /kaggle/working/dvfdi_mandous.json | tail -1 | cut -c1-900; rm -f /tmp/g.npz; grep -E 'saved|STOPPED|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
+tn-pkgb2-a
+libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz,landmap.npz,soilw.npz
+R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_pkgb2.json Nivar 120 /kaggle/working/pkgb2_nivar_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_pkgb2.json Michaung 126 /kaggle/working/pkgb2_michaung_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2022-12-06T00 R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_pkgb2.json Mandous 120 /kaggle/working/pkgb2_mandous_lb.npz >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log; python -c "import glob,numpy as np; [np.savez(f,**{k:(v if k!='dt' else np.array(float(v)*6)) if v.ndim==0 or v.shape[0]!=n else v[::6] for k,v in Z.items()}) for f in glob.glob('/kaggle/working/*_lb.npz') for Z in [dict(np.load(f,allow_pickle=True))] for n in [Z['ps'].shape[0]]]"; ls /kaggle/working/*_lb.npz | python -c "import sys,json;json.dump(sys.stdin.read().split(),open('/kaggle/working/pkgb2.json','w'))"
 NvidiaTeslaT4
-4
-#BRK-2: DVF with protected friction 24 h 2027-01-02T06:33Z
+5
+#PKGB2: repaired 80 km set (drag_imp), full length, rules of PKGB unchanged 2027-01-02T08:51Z
