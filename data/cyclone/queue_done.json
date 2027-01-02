@@ -5118,5 +5118,37 @@
   "note": "TROP-1: 80 km old driver, whole tropical belt output (registered 30 Dec)",
   "account": "5",
   "at": "2026-12-29T22:13Z"
+ },
+ {
+  "slug": "tn-pkgb-dev5",
+  "inputs": "libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz,landmap.npz,soilw.npz",
+  "cmd": "R5_T0=2018-11-10T12 R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_pkgb.json Gaja 156 /kaggle/working/pkgb_gaja_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2024-11-26T00 R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_pkgb.json Fengal 144 /kaggle/working/pkgb_fengal_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_pkgb.json Nivar 120 /kaggle/working/pkgb_nivar_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2022-12-06T00 R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_pkgb.json Mandous 120 /kaggle/working/pkgb_mandous_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_pkgb.json Michaung 126 /kaggle/working/pkgb_michaung_lb.npz >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log; python -c \"import glob,numpy as np; [np.savez(f,**{k:(v if k!='dt' else np.array(float(v)*6)) if v.ndim==0 or v.shape[0]!=n else v[::6] for k,v in Z.items()}) for f in glob.glob('/kaggle/working/*_lb.npz') for Z in [dict(np.load(f,allow_pickle=True))] for n in [Z['ps'].shape[0]]]\"; ls /kaggle/working/*_lb.npz | python -c \"import sys,json;json.dump(sys.stdin.read().split(),open('/kaggle/working/pkgb.json','w'))\"",
+  "note": "PACKAGE B at 80 km, 75 levels, five storms, full length. Release 2 Jan 05:38 FIRST, then tn-blm1-dev5 (account 5), tn-x1-b9c-burevi, tn-x1-b9c-ward. tn-ern-* stay held.",
+  "account": "4",
+  "at": "2027-01-02T00:10Z"
+ },
+ {
+  "slug": "tn-blm1-dev5",
+  "inputs": "libm_cycL2_fields.npz,libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz",
+  "cmd": "R5_T0=2018-11-10T12 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Gaja 96 /kaggle/working/blm1_gaja_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2024-11-26T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Fengal 96 /kaggle/working/blm1_fengal_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Nivar 96 /kaggle/working/blm1_nivar_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_T0=2022-12-06T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Mandous 96 /kaggle/working/blm1_mandous_lb.npz >> /kaggle/working/r5b.log 2>&1 ; R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 R5_BOX=-1,361,-30,45 R5_EVERY=18 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_blm.json Michaung 96 /kaggle/working/blm1_michaung_lb.npz >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log; python ../../regional/belt_thin.py /kaggle/working/*_lb.npz; ls /kaggle/working/*_lb.npz | python -c \"import sys,json;json.dump(sys.stdin.read().split(),open('/kaggle/working/blm1.json','w'))\"",
+  "note": "BLM-1: 80 km old driver + bl_mom 1, belt output (registered 30 Dec)",
+  "account": "5",
+  "at": "2027-01-02T00:11Z"
+ },
+ {
+  "slug": "tn-x1-b9c-burevi",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2020112918.npz",
+  "cmd": "R5_GANA=/kaggle/working/startr_2020112918.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_dvf.json Burevi 120 /kaggle/working/lb_burevi.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2020112918.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_burevi.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9c_burevi.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log; python -c \"import glob,numpy as np; [np.savez(f,**{k:(v if k!='dt' else np.array(float(v)*6)) if v.ndim==0 or v.shape[0]!=n else v[::6] for k,v in Z.items()}) for f in glob.glob('/kaggle/working/lb_*.npz') for Z in [dict(np.load(f,allow_pickle=True))] for n in [Z['ps'].shape[0]]]\"",
+  "note": "X1C burevi (registered 29 Dec)",
+  "account": "1",
+  "at": "2027-01-02T00:13Z"
+ },
+ {
+  "slug": "tn-x1-b9c-ward",
+  "inputs": "libm_cycL2_fields.npz,sst_hr_storms84.npz,reg_oro_etopo.npz,startr_2009121012.npz",
+  "cmd": "R5_GANA=/kaggle/working/startr_2009121012.npz R3D_X64=0 timeout 9000 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL2_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_dvf.json Ward 120 /kaggle/working/lb_ward.npz > /kaggle/working/r5b.log 2>&1; R5_MOIST=1 R5_TOFD=1 R5_HRIC=/kaggle/working/startr_2009121012.npz R5_TRKREC=1 R5_CONVEV=5 R5_NPHYS=7 R5_RADEV=2 R3D_X64=0 timeout 21600 python -W ignore ../../regional/r5_run.py /kaggle/working/lb_ward.npz /kaggle/working/reg_oro_etopo.npz ../../../data/cyclone/kaggle_cfg/cand2_d10_sshr_cmb1_ifs2.json 120 /kaggle/working/b9c_ward.json 1 >> /kaggle/working/r5b.log 2>&1; grep -E 'saved|done|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log; python -c \"import glob,numpy as np; [np.savez(f,**{k:(v if k!='dt' else np.array(float(v)*6)) if v.ndim==0 or v.shape[0]!=n else v[::6] for k,v in Z.items()}) for f in glob.glob('/kaggle/working/lb_*.npz') for Z in [dict(np.load(f,allow_pickle=True))] for n in [Z['ps'].shape[0]]]\"",
+  "note": "X1C ward (registered 29 Dec)",
+  "account": "1",
+  "at": "2027-01-02T00:14Z"
  }
 ]
