@@ -1,6 +1,6 @@
-tn-brk-wilt
-libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz,soilw.npz
-R5_BOX=-1,361,-91,91 R5_EVERY=1 R5_T0=2022-12-06T00 R5_GANA=/kaggle/working/hric_fields.npz R5_SOILW=/kaggle/working/soilw.npz R3D_X64=0 timeout 2400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_brk_wilt.json Mandous 3 /tmp/g.npz > /kaggle/working/r5b.log 2>&1; grep -E 'saved|STOPPED|Error' /kaggle/working/r5b.log; python ../../regional/nan_find.py /tmp/g.npz /kaggle/working/brk_wilt.json; tail -2 /kaggle/working/r5b.log
+tn-brk-inilnp
+libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz
+R5_BOX=-1,361,-91,91 R5_EVERY=1 R5_T0=2022-12-06T00 R5_GANA=/kaggle/working/hric_fields.npz R3D_X64=0 timeout 2400 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_brk_inilnp.json Mandous 3 /tmp/g.npz > /kaggle/working/r5b.log 2>&1; grep -E 'saved|STOPPED|Error' /kaggle/working/r5b.log; python ../../regional/nan_find.py /tmp/g.npz /kaggle/working/brk_inilnp.json; tail -2 /kaggle/working/r5b.log
 NvidiaTeslaT4
-5
-#BRK-1: which change breaks the 80 km (registered 2 Jan) 2027-01-02T04:57Z
+1
+#BRK-1: which change breaks the 80 km (registered 2 Jan) 2027-01-02T04:58Z
