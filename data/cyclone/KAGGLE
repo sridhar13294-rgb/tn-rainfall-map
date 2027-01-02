@@ -1,6 +1,6 @@
-tn-brk2-dvf
+tn-brk2-dvfdi
 libm_cycL3_fields.npz,sst_hr_storms84.npz,hric_fields.npz
-R5_BOX=-1,361,-91,91 R5_EVERY=6 R5_GANA=/kaggle/working/hric_fields.npz R5_T0=2022-12-06T00 R3D_X64=0 timeout 3600 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_dvf.json Mandous 24 /tmp/g.npz >> /kaggle/working/r5b.log 2>&1; python ../../regional/nan_find.py /tmp/g.npz /kaggle/working/dvf_mandous.json | tail -1 | cut -c1-900; rm -f /tmp/g.npz; grep -E 'saved|STOPPED|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
+R5_BOX=-1,361,-91,91 R5_EVERY=6 R5_GANA=/kaggle/working/hric_fields.npz R5_T0=2022-12-06T00 R3D_X64=0 timeout 3600 python -W ignore ../../regional/r5_ls.py global /kaggle/working/libm_cycL3_fields.npz ../../../data/cyclone/kaggle_cfg/lib84_rv3_dvf_di.json Mandous 24 /tmp/g.npz >> /kaggle/working/r5b.log 2>&1; python ../../regional/nan_find.py /tmp/g.npz /kaggle/working/dvfdi_mandous.json | tail -1 | cut -c1-900; rm -f /tmp/g.npz; grep -E 'saved|STOPPED|Error' /kaggle/working/r5b.log; tail -2 /kaggle/working/r5b.log
 NvidiaTeslaT4
 4
-#BRK-2: DVF control 24 h 2027-01-02T06:32Z
+#BRK-2: DVF with protected friction 24 h 2027-01-02T06:33Z
